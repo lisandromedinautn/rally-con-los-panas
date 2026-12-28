@@ -4,3 +4,4 @@ datos.json.*
 *.log
 .env
 musica/
+replays/

@@ -19,7 +19,7 @@
     <div id="cards"></div>
     <div class="fila" id="opc"><button id="bazar">Sorpresa</button><button id="bchoq"></button></div>
     <button id="blargar" class="pri">LARGAR</button>
-    <div class="fila"><button id="bprac">Practicar</button><button id="bgar">Garaje</button><button id="baj">Ajustes</button></div>
+    <div class="fila"><button id="bprac">Practicar</button><button id="bgar">Garaje</button><button id="brep">Replays</button><button id="baj">Ajustes</button></div>
     <p id="dir"></p>
   </section>
   <section id="der">
@@ -29,6 +29,7 @@
     <div class="caja" id="chat"><div id="msjs" aria-live="polite"></div><form id="fchat"><input id="ichat" maxlength="120" placeholder="Escribí algo…" autocomplete="off" aria-label="Mensaje"></form></div>
   </section>
 </main>
+<div id="rbar" hidden><input id="rpos" type="range" min="-1200" max="1" step="50" aria-label="Momento del replay"><div class="fila"><button id="rplay">Pausa</button><button id="rvel" aria-label="Velocidad">1×</button><button id="rcam">Cámara</button><button id="rant" aria-label="Auto anterior">◀</button><b id="rauto"></b><button id="rsig" aria-label="Auto siguiente">▶</button><button id="rsal">Salir</button></div><small>Espacio: pausa · ← →: 5 s · ↑ ↓: auto · C: cámara · , . velocidad · H: ocultar todo</small></div>
 <div id="musica" hidden><span aria-hidden="true">♪</span><b id="mtema"></b><button id="mpausa" class="mini">Tocar</button><button id="msig" class="mini">Siguiente</button></div>
 <div id="modal" hidden><div id="mc" role="dialog"></div></div>
 <div id="red" hidden>Sin conexión con el servidor. Reconectando…</div>

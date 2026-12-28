@@ -2,7 +2,7 @@
 
 Rally 3D en el navegador para jugar en red local, hasta 16 jugadores. No necesita internet.
 
-28 tramos en 4 fechas (asfalto, ripio, nieve, arena y tierra), cinco autos, notas de copiloto con voz, campeonato, récords y un modo contra la máquina en `/?solo`.
+28 tramos en 4 fechas (asfalto, ripio, nieve, arena y tierra), 9 de ellos rápidos, con baches y charcos, cinco autos, notas de copiloto con voz, campeonato, récords y un modo contra la máquina en `/?solo`.
 
 ## Jugar
 1. En UNA sola PC (el servidor): doble clic en `JUGAR.bat`. Hace falta Node.js 18 o más nuevo. La primera vez baja las dependencias, así que ahí sí necesita internet.
@@ -13,6 +13,9 @@ Rally 3D en el navegador para jugar en red local, hasta 16 jugadores. No necesit
 ## Controles
 Flechas o WASD, Espacio (freno de mano), R (volver a la pista), C (cámara), Esc (pausa), M (parar la música), N (siguiente tema). También joystick.
 
+## Replays
+Cada carrera se graba sola en `replays/` (quedan las últimas 40). Se ven desde el botón Replays o al terminar una carrera: cinco cámaras, cámara lenta y cambio de auto. H oculta los controles, para grabar la pantalla. Las prácticas quedan solo en el navegador hasta cerrarlo.
+
 ## Música
 Poner archivos mp3, m4a, ogg, wav o flac en la carpeta `musica/`. Aparecen solos y cada jugador los escucha desde esta PC. Esa carpeta no se sube al repositorio.
 
@@ -22,7 +25,7 @@ Poner archivos mp3, m4a, ogg, wav o flac en la carpeta `musica/`. Aparecen solos
 - **No se escucha nada:** hacer clic en la página o tocar una tecla; el navegador bloquea el audio hasta entonces.
 - **Puerto ocupado:** `set PORT=3001` y después `node server.js`.
 
-Puntos y récords quedan en `datos.json`. Pruebas: `npm test`. Rivales automáticos: abrir `http://localhost:3000/?bot=1` en otra ventana visible.
+Puntos y récords quedan en `datos.json`. Pruebas: `npm test`. Rivales automáticos: abrir `http://127.0.0.1:3000/?bot=1` en otra ventana visible.
 
 ## Jugar por internet (túnel)
 1. Abrir `JUGAR.bat` y dejarlo abierto.

@@ -2,6 +2,7 @@ import http from 'node:http'; import zlib from 'node:zlib'; import crypto from '
 import { WebSocketServer } from 'ws';
 import { TRAMOS, tramoPorId, claveRec, N_AUTOS } from './public/js/stages.js';
 import { buildTrack } from './public/js/track.js';
+import { Grabador, resumen } from './public/js/replay.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url)), PUB = path.join(DIR, 'public'), LIB = path.join(DIR, 'node_modules', 'three', 'build'), MUS = process.env.MUSICA || path.join(DIR, 'musica');
 const PORT = +(process.env.PORT || 3000), DATA = process.env.DATOS || path.join(DIR, 'datos.json');
@@ -13,7 +14,7 @@ try { const d = JSON.parse(fs.readFileSync(DATA, 'utf8')); db = { records: d.rec
 catch (e) { if (e.code !== 'ENOENT') { try { fs.copyFileSync(DATA, DATA + '.roto'); } catch {} console.log('datos.json no se pudo leer; guardé una copia en datos.json.roto'); } }
 function guardar() { try { fs.writeFileSync(DATA + '.tmp', JSON.stringify(db, null, 1)); fs.renameSync(DATA + '.tmp', DATA); } catch (e) { console.log('No pude guardar datos:', e.message); } }
 
-// Música: lo que haya en la carpeta musica/ (no va al repo). Se manda por partes para que arranque enseguida
+// Música: lo que haya en la carpeta musica/ (no va al repo). Se manda de a medio mega: arranca enseguida y al cambiar de tema no queda una descarga entera cortada
 const AUD = { '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.wav': 'audio/wav', '.flac': 'audio/flac' };
 const titulo = f => path.parse(f).name.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/[_\s]+/g, ' ').replace(/^[\s\-–]+|[\s\-–]+$/g, '').slice(0, 70);
 function musica(u, q, r) {
@@ -23,16 +24,28 @@ function musica(u, q, r) {
     if (!L.includes(f)) { r.writeHead(404).end('No existe'); return; }
     const p = path.join(MUS, f); fs.stat(p, (e2, st) => {
       if (e2 || !st.isFile()) { r.writeHead(404).end('No existe'); return; } const h = { 'Content-Type': AUD[path.extname(f).toLowerCase()], 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=86400' }, m = /^bytes=(\d*)-(\d*)$/.exec(q.headers.range || ''); let a = 0, b = st.size - 1, cod = 200;
-      if (m && (m[1] || m[2])) { if (m[1]) { a = +m[1]; if (m[2]) b = Math.min(b, +m[2]); } else a = Math.max(0, st.size - +m[2]); if (a > b) { r.writeHead(416, { 'Content-Range': 'bytes */' + st.size }).end(); return; } cod = 206; h['Content-Range'] = `bytes ${a}-${b}/${st.size}`; }
+      if (m && (m[1] || m[2])) { if (m[1]) { a = +m[1]; if (m[2]) b = Math.min(b, +m[2]); } else a = Math.max(0, st.size - +m[2]); if (a > b) { r.writeHead(416, { 'Content-Range': 'bytes */' + st.size }).end(); return; } b = Math.min(b, a + 524287); cod = 206; h['Content-Range'] = `bytes ${a}-${b}/${st.size}`; }
       h['Content-Length'] = b - a + 1; r.writeHead(cod, h); if (q.method === 'HEAD') { r.end(); return; } const s = fs.createReadStream(p, { start: a, end: b }); s.on('error', () => r.destroy()); r.on('close', () => s.destroy()); s.pipe(r);
     });
   });
+}
+// Repeticiones: cada carrera queda en replays/ comprimida; se guardan las últimas MAXREP
+const REPS = process.env.REPLAYS || path.join(DIR, 'replays'), MAXREP = 40, reps = []; // { id, res, gz }, la más nueva primero
+try { for (const f of fs.readdirSync(REPS).filter(f => /^\d{13}\.rep$/.test(f)).sort().reverse().slice(0, MAXREP)) try { const gz = fs.readFileSync(path.join(REPS, f)), id = f.slice(0, 13); reps.push({ id, gz, res: resumen(JSON.parse(zlib.gunzipSync(gz)), id) }); } catch { console.log('Repetición ilegible, la salteo:', f); } } catch {}
+function guardarRep(r) {
+  if (!r) return ''; let n = r.ts; while (reps.some(x => x.id === String(n))) n++; const id = String(n), gz = zlib.gzipSync(JSON.stringify(r)); reps.unshift({ id, gz, res: resumen(r, id) }); const viejas = reps.splice(MAXREP);
+  fs.promises.mkdir(REPS, { recursive: true }).then(() => fs.promises.writeFile(path.join(REPS, id + '.rep'), gz)).then(() => Promise.all(viejas.map(v => fs.promises.unlink(path.join(REPS, v.id + '.rep')).catch(() => {})))).catch(e => console.log('No pude guardar la repetición:', e.message)); return id;
+}
+function replays(u, r) {
+  const h = { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' }; if (u === '/replays/lista.json') { r.writeHead(200, h); r.end(JSON.stringify(reps.map(x => x.res))); return; }
+  const x = reps.find(x => x.id === u.slice(9)); if (!x) { r.writeHead(404).end('No existe'); return; } r.writeHead(200, { ...h, 'Content-Encoding': 'gzip' }); r.end(x.gz);
 }
 const cache = new Map(); // archivos ya comprimidos: por túnel pesan mucho menos
 const server = http.createServer((q, r) => {
   let u; try { u = decodeURIComponent(q.url.split('?')[0]); } catch { r.writeHead(400).end(); return; }
   if (u === '/') u = '/index.html';
   if (u.startsWith('/musica/')) { musica(u, q, r); return; }
+  if (u.startsWith('/replays/')) { replays(u, r); return; }
   const base = u.startsWith('/lib/') ? LIB : PUB, f = path.join(base, u.startsWith('/lib/') ? u.slice(5) : u);
   if (!f.startsWith(base + path.sep)) { r.writeHead(403).end(); return; }
   fs.stat(f, (e, st) => {
@@ -70,7 +83,7 @@ const tiempo = (ms, desde, tr) => { const real = Date.now() - desde; if (real < 
 
 function largar() {
   const ids = [...J.keys()]; for (let i = ids.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0;[ids[i], ids[k]] = [ids[k], ids[i]]; }
-  largo(cfg.tramo); carrera = { n: ++nCarrera, tramo: cfg.tramo, t0: Date.now() + ESPERA, p: new Map(), cierre: 0 };
+  largo(cfg.tramo); carrera = { n: ++nCarrera, tramo: cfg.tramo, t0: Date.now() + ESPERA, p: new Map(), cierre: 0, g: new Grabador(cfg.tramo) };
   ids.forEach((id, slot) => { const j = J.get(id); j.prac = null; j.pos = null; carrera.p.set(id, { j, slot, listo: false, ms: 0 }); });
   todos({ t: 'largada', n: carrera.n, tramo: carrera.tramo, t0: carrera.t0, choques: cfg.choques, grilla: Object.fromEntries([...carrera.p].map(([id, p]) => [id, p.slot])) }); sala();
 }
@@ -85,7 +98,8 @@ function terminar() {
     if (p.ms) { const k = db.camp[p.j.k] ||= { n: p.j.n, pts: 0, v: 0 }; k.n = p.j.n; k.pts += pts; if (i === 0 && ps.length > 1) k.v++; }
     return { id: p.j.id, n: p.j.n, c: p.j.c, ms: p.ms, pts, rec: !!p.rec };
   });
-  guardar(); todos({ t: 'resultados', tramo: c.tramo, filas, camp: campeonato() }); sala();
+  const rep = guardarRep(c.g.cerrar(ps.map(p => ({ id: p.j.id, n: p.j.n, c: p.j.c, a: p.j.a, ms: p.ms }))));
+  guardar(); todos({ t: 'resultados', rep, tramo: c.tramo, filas, camp: campeonato() }); sala();
 }
 
 wss.on('connection', ws => {
@@ -103,7 +117,7 @@ wss.on('connection', ws => {
     }
     if (!j) return; const p = carrera?.p.get(j.id);
     switch (m.t) {
-      case 'p': if (Array.isArray(m.d) && m.d.length === 9 && m.d.every(Number.isFinite)) j.pos = m.d; break;
+      case 'p': if (!Array.isArray(m.d) || m.d.length < 9 || m.d.length > 10 || !m.d.every(Number.isFinite)) break; j.pos = m.d.slice(0, 9); if (p && m.d.length === 10) { const [x, y, z, yaw, vf, st, , prog, fl, t] = m.d; if (t <= Date.now() - carrera.t0 + 2000 && (!p.ms || t < p.ms + 4500)) carrera.g.muestra(j.id, t, x, y, z, yaw, vf, st, prog, fl & 3); } break;
       case 'cfg': if (j.id !== host || carrera) break; if (tramoPorId(m.tramo)) cfg.tramo = m.tramo; if (typeof m.choques === 'boolean') cfg.choques = m.choques; sala(); break;
       case 'largar': if (j.id === host && !carrera) largar(); break;
       case 'cortar': if (j.id === host && carrera) terminar(); break;
@@ -134,6 +148,6 @@ function ips() { const o = []; for (const [n, L] of Object.entries(os.networkInt
 server.on('error', e => { console.log(e.code === 'EADDRINUSE' ? `\n  El puerto ${PORT} ya está en uso. ¿Ya tenés el servidor abierto en otra ventana?\n  Si no, probá otro puerto:  set PORT=3001 && node server.js\n` : e); process.exit(1); });
 wss.on('error', () => {});
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n  RALLY REVANCHA - servidor LAN listo\n\n  En esta PC:      http://localhost:${PORT}`); for (const a of ips()) console.log(`  Los demás:       http://${a}:${PORT}`);
+  console.log(`\n  RALLY REVANCHA - servidor LAN listo\n\n  En esta PC:      http://127.0.0.1:${PORT}`); for (const a of ips()) console.log(`  Los demás:       http://${a}:${PORT}`);
   console.log('\n  Si a los demás no les abre, permití Node.js en el Firewall de Windows (redes privadas).\n  Dejá esta ventana abierta mientras juegan. Ctrl+C para cerrar.\n');
 });

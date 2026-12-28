@@ -9,6 +9,6 @@ if errorlevel 1 (
 )
 if not exist node_modules\three\build\three.module.js call npm install --omit=dev
 if not exist node_modules\ws\package.json call npm install --omit=dev
-start "" /b cmd /c "timeout /t 2 /nobreak >nul & start http://localhost:3000"
+start "" /b cmd /c "timeout /t 2 /nobreak >nul & start http://127.0.0.1:3000"
 node server.js
 pause

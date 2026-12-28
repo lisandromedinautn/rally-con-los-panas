@@ -15,5 +15,5 @@ echo Primero tiene que estar abierto JUGAR.bat.
 echo Pasales a tus amigos la direccion https que termina en trycloudflare.com
 echo Mientras esta ventana siga abierta, cualquiera con el link puede entrar.
 echo.
-"%CF%" tunnel --url http://localhost:3000
+"%CF%" tunnel --url http://127.0.0.1:3000
 pause
