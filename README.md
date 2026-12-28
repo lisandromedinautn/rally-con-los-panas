@@ -2,7 +2,12 @@
 
 Rally 3D en el navegador para jugar en red local, hasta 16 jugadores. No necesita internet.
 
-28 tramos en 4 fechas (asfalto, ripio, nieve, arena y tierra), 9 de ellos rápidos, con baches y charcos, cinco autos, notas de copiloto con voz, campeonato, récords y un modo contra la máquina en `/?solo`.
+28 tramos en 4 fechas (asfalto, ripio, nieve, arena y tierra), 9 de ellos rápidos, con baches y charcos, ocho autos, notas de copiloto con voz, campeonato, récords y un modo contra la máquina en `/?solo`.
+
+## Abrir todo con un clic
+`RALLY.bat` abre el juego y el túnel escondidos, copia el link para los amigos y abre el navegador. La ventana se puede cerrar: sigue andando atrás. Si ya estaba abierto, muestra el mismo link. `APAGAR.bat` cierra todo. Si algo no arranca, el motivo queda en la carpeta `logs/`.
+
+El link cambia cada vez que se apaga y se vuelve a abrir. Para verlo en ventanas a la vista están `JUGAR.bat` y `TUNEL.bat`, como se explica abajo.
 
 ## Jugar
 1. En UNA sola PC (el servidor): doble clic en `JUGAR.bat`. Hace falta Node.js 18 o más nuevo. La primera vez baja las dependencias, así que ahí sí necesita internet.
@@ -11,9 +16,15 @@ Rally 3D en el navegador para jugar en red local, hasta 16 jugadores. No necesit
 4. El primero que entra dirige: elige el tramo y aprieta LARGAR. Puede pasarle el mando a otro.
 
 ## Campeonato
-El que dirige toca "Campeonato de 5 carreras" y elige los tramos en orden. Entre carreras todos ven los resultados, la tabla y el próximo tramo, y larga solo cuando todos tocaron LISTO (el que dirige puede forzarlo con "Largar igual"). Si el servidor se reinicia, el campeonato sigue donde estaba.
+El que dirige toca "Campeonato de 5 carreras" y elige una copa armada (por dificultad, por ambiente o especial) o los cinco tramos en orden. Entre carreras todos ven los resultados, la tabla y el próximo tramo, y larga solo cuando todos tocaron LISTO (el que dirige puede forzarlo con "Largar igual"). Si el servidor se reinicia, el campeonato sigue donde estaba.
 
 El que dirige también puede sacar jugadores desde la lista de la sala; no pueden volver por 5 minutos.
+
+## Reglas
+- Volver a la pista suma 5 segundos, con R, con el botón o cuando el juego te devuelve solo por alejarte del camino.
+- Puntos por carrera: 25, 18, 15, 12, 10, 8, 6, 4, 2 y 1. No llegar no suma.
+- La última carrera del campeonato es la Power Stage: los cinco primeros suman 5, 4, 3, 2 y 1 extra.
+- El auto queda frenado hasta el YA, así que no hay largada en falso.
 
 ## Celular
 Se juega en horizontal, con botones en pantalla. En Android se pone solo en pantalla completa; en iPhone hay que girarlo.
@@ -22,6 +33,8 @@ Se juega en horizontal, con botones en pantalla. En Android se pone solo en pant
 Flechas o WASD, Espacio (freno de mano), R (volver a la pista), C (cámara), Esc (pausa), M (parar la música), N (siguiente tema). También joystick.
 
 ## Replays
+Al terminar cada carrera se ven unos 15 segundos con los mejores momentos: adelantamientos, saltos, derrapes, golpes y la llegada del ganador. Se saltean con Espacio, Esc o el botón Saltar.
+
 Cada carrera se graba sola en `replays/` (quedan las últimas 40). Se ven desde el botón Replays o al terminar una carrera: cinco cámaras, cámara lenta y cambio de auto. H oculta los controles, para grabar la pantalla. Las prácticas quedan solo en el navegador hasta cerrarlo.
 
 ## Música

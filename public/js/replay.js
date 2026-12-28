@@ -8,8 +8,8 @@ export class Grabador {
     let a = this.m.get(id); if (!a) this.m.set(id, a = { d: [], u: new Array(N).fill(0), n: 0 }); t = Math.round(t); if (!(t >= 0) || (a.n && t - a.u[0] < 90) || a.n >= MAX) return;
     const v = [t, x, y, z, yaw, vf, steer, prog, fl]; for (let i = 0; i < N; i++) { const q = Math.round(v[i] * ESC[i]); if (!Number.isFinite(q) || Math.abs(q) > 1e9) return; v[i] = q; } for (let i = 0; i < N; i++) { a.d.push(v[i] - a.u[i]); a.u[i] = v[i]; } a.n++;
   }
-  // autos: [{ id, n, c, a, ms }]; devuelve null si no hay nada que valga la pena ver
-  cerrar(autos) { const L = autos.map(({ id, n, c, a, ms }) => ({ n, c, a, ms: ms || 0, d: this.m.get(id)?.d || [] })).filter(x => x.d.length >= 20 * N).sort((p, q) => (p.ms || 1e12) - (q.ms || 1e12)); return L.length ? { v: TRAZADO, tramo: this.tramo, ts: Date.now(), autos: L } : null; }
+  // autos: [{ id, n, c, a, ms, pen }] (ms ya incluye la penalización); devuelve null si no hay nada que valga la pena ver
+  cerrar(autos) { const L = autos.map(({ id, n, c, a, ms, pen }) => ({ n, c, a, ms: ms || 0, pen: pen || 0, d: this.m.get(id)?.d || [] })).filter(x => x.d.length >= 20 * N).sort((p, q) => (p.ms || 1e12) - (q.ms || 1e12)); return L.length ? { v: TRAZADO, tramo: this.tramo, ts: Date.now(), autos: L } : null; }
 }
 export const resumen = (r, id) => ({ id, v: r.v, tramo: r.tramo, ts: r.ts, autos: r.autos.map(({ n, ms }) => ({ n, ms })) });
 export function decodificar(d) { const n = d.length / N | 0, c = Array.from({ length: N }, () => new Float64Array(n)), u = new Array(N).fill(0); for (let k = 0; k < n; k++) for (let i = 0; i < N; i++) { u[i] += d[k * N + i]; c[i][k] = u[i] / ESC[i]; } const y = c[4]; for (let k = 1; k < n; k++) { while (y[k] - y[k - 1] > Math.PI) y[k] -= 2 * Math.PI; while (y[k] - y[k - 1] < -Math.PI) y[k] += 2 * Math.PI; } return { n, t: c[0], x: c[1], y: c[2], z: c[3], yaw: y, vf: c[5], steer: c[6], prog: c[7], fl: c[8] }; }

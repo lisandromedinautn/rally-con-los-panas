@@ -3,6 +3,8 @@ import { HW, DS } from './track.js';
 export const PASO = 1 / 120;
 // Ajuste de manejo: LATERAL = cuánto dobla, VOLANTE = rapidez de respuesta, FRENO = potencia
 const LATERAL = 1.75, VOLANTE = 9, FRENO = 1.35;
+// Cuestas: BASE = medio largo sobre el que se promedia la pendiente (los quiebres entre polígonos no cuentan), PEGA = cuánto aguanta la suspensión antes de despegar
+const BASE = 1.6, GRAV = 13, PEGA = 1.35;
 const cl = (v, a, b) => v < a ? a : v > b ? b : v;
 export function nuevoAuto(p) {
   return { x: p.x, y: p.y, z: p.z, yaw: p.yaw, vx: 0, vz: 0, vy: 0, w: 0, steer: 0, suelo: true, vf: 0, vl: 0, idx: 0, prog: 0, lat: 0, fuera: false, golpe: 0, caida: 0, bache: 0, agua: 0, ult: null, perdido: 0, near: {}, nl: {} };
@@ -31,7 +33,6 @@ export function paso(c, inp, T, dt) {
   c.steer += cl(inp.steer - c.steer, -(Math.abs(inp.steer) < .05 ? 11 : VOLANTE) * dt, (Math.abs(inp.steer) < .05 ? 11 : VOLANTE) * dt);
   const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), rx = -fz, rz = fx;
   let vf = c.vx * fx + c.vz * fz, vl = c.vx * rx + c.vz * rz; const v = Math.hypot(vf, vl);
-  const y0 = T.height(c.x, c.z);
   if (c.suelo) {
     const slope = (T.height(c.x + fx * 1.4, c.z + fz * 1.4) - T.height(c.x - fx * 1.4, c.z - fz * 1.4)) / 2.8;
     let a = -cl(slope, -.6, .6) * 7;
@@ -51,14 +52,19 @@ export function paso(c, inp, T, dt) {
     const ml = mu * LATERAL * 9.81 * (inp.hb ? .45 : 1) * dt; vl += cl(-vl * 9 * dt, -ml, ml);
     c.vx = fx * vf + rx * vl; c.vz = fz * vf + rz * vl;
   } else c.w *= 1 - .6 * dt;
-  if (pz && pz.tipo === 'bache' && c.ult !== pz && v > 7) { const F = Math.min(1, v / 34) * (.55 + pz.r * .6); c.bache = F; c.vy = Math.max(c.vy, 0) + 2.5 * F; c.vx *= 1 - .05 * F; c.vz *= 1 - .05 * F; c.w += (Math.sign((pz.x - c.x) * rx + (pz.z - c.z) * rz) || 1) * -.32 * F; } if (pz) c.ult = pz;
+  if (pz && pz.tipo === 'bache' && c.ult !== pz && v > 7) { const F = Math.min(1, v / 34) * (.55 + pz.r * .6); c.bache = F; c.vy = Math.max(c.vy, 0) + 2.5 * F; c.vx *= 1 - .05 * F; c.vz *= 1 - .05 * F; c.w += (Math.sign((pz.x - c.x) * rx + (pz.z - c.z) * rz) || 1) * -.32 * F; c.suelo = false; } if (pz) c.ult = pz;
   c.yaw += c.w * dt; c.x += c.vx * dt; c.z += c.vz * dt;
   c.golpe = 0; c.caida = 0;
   T.solidos(c.x, c.z, p => { const F = choque(c, p.x, p.z, p.r, .25); if (F > c.golpe) c.golpe = F; });
-  const y1 = T.height(c.x, c.z);
-  c.vy -= 13 * dt; c.y += c.vy * dt;
-  if (c.y <= y1) { const vg = cl((y1 - y0) / dt, -16, 16); if (!c.suelo && vg - c.vy > 3) c.caida = vg - c.vy; c.y = y1; c.vy = vg; c.suelo = true; }
-  else c.suelo = c.y - y1 < .1;
+  const y1 = T.height(c.x, c.z), vh = Math.hypot(c.vx, c.vz), dx = vh > .5 ? c.vx / vh : 0, dz = vh > .5 ? c.vz / vh : 0, tope = c.fuera ? 5 : 16;
+  const vg = cl((T.height(c.x + dx * BASE, c.z + dz * BASE) - T.height(c.x - dx * BASE, c.z - dz * BASE)) / (2 * BASE) * vh, -16, tope);
+  if (c.suelo) { // sigue el piso, salvo que la loma se le vaya más rápido de lo que cae
+    const comba = (2 * y1 - T.height(c.x + dx * 3, c.z + dz * 3) - T.height(c.x - dx * 3, c.z - dz * 3)) / 9;
+    c.y = y1; c.vy = vg; if (vh * vh * comba > GRAV * PEGA) c.suelo = false;
+  } else {
+    c.vy -= GRAV * (1 + Math.max(0, c.y - y1 - .9)) * dt; c.y += c.vy * dt;
+    if (c.y <= y1) { if (vg - c.vy > 3) c.caida = vg - c.vy; c.y = y1; c.vy = vg; c.suelo = true; }
+  }
   c.vf = c.vx * Math.sin(c.yaw) + c.vz * Math.cos(c.yaw); c.vl = -c.vx * Math.cos(c.yaw) + c.vz * Math.sin(c.yaw);
   // progreso por búsqueda local: no se puede cortar camino
   const nl = T.refine(c.x, c.z, c.idx, 14, c.nl); c.idx = nl.i; c.lat = nl.lat;

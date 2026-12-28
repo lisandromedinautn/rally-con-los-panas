@@ -3,10 +3,11 @@ import { WebSocketServer } from 'ws';
 import { TRAMOS, tramoPorId, claveRec, N_AUTOS } from './public/js/stages.js';
 import { buildTrack } from './public/js/track.js';
 import { Grabador, resumen } from './public/js/replay.js';
+import { puntosDe, penas } from './public/js/reglas.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url)), PUB = path.join(DIR, 'public'), LIB = path.join(DIR, 'node_modules', 'three', 'build'), MUS = process.env.MUSICA || path.join(DIR, 'musica');
 const PORT = +(process.env.PORT || 3000), DATA = process.env.DATOS || path.join(DIR, 'datos.json');
-const ESPERA = +(process.env.ESPERA || 8000), CIERRE = +(process.env.CIERRE || 90000), MAX = 16, PUNTOS = [10, 8, 6, 5, 4, 3, 2, 1];
+const ESPERA = +(process.env.ESPERA || 8000), CIERRE = +(process.env.CIERRE || 90000), MAX = 16;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2' };
 
 let db = { records: {}, camp: {} };
@@ -102,13 +103,13 @@ function revisar() {
   if (ps.every(p => p.listo) || (carrera.cierre && Date.now() > carrera.cierre) || Date.now() > carrera.t0 + 15 * 60000) terminar();
 }
 function terminar() {
-  const c = carrera; carrera = null; const ps = [...c.p.values()].sort((a, b) => (a.ms || 1e12) - (b.ms || 1e12));
+  const c = carrera, power = !!copa && c.copa === copa && copa.i === CARRERAS - 1; carrera = null; const ps = [...c.p.values()].sort((a, b) => (a.ms || 1e12) - (b.ms || 1e12));
   const filas = ps.map((p, i) => {
-    const pts = p.ms ? (PUNTOS[i] || 0) : 0;
+    const pts = p.ms ? puntosDe(i, power) : 0;
     if (p.ms) { const k = db.camp[p.j.k] ||= { n: p.j.n, pts: 0, v: 0 }; k.n = p.j.n; k.pts += pts; if (i === 0 && ps.length > 1) k.v++; }
-    return { id: p.j.id, n: p.j.n, c: p.j.c, ms: p.ms, pts, rec: !!p.rec };
+    return { id: p.j.id, n: p.j.n, c: p.j.c, ms: p.ms, pen: p.pen || 0, pts, rec: !!p.rec };
   });
-  const rep = guardarRep(c.g.cerrar(ps.map(p => ({ id: p.j.id, n: p.j.n, c: p.j.c, a: p.j.a, ms: p.ms }))));
+  const rep = guardarRep(c.g.cerrar(ps.map(p => ({ id: p.j.id, n: p.j.n, c: p.j.c, a: p.j.a, ms: p.ms, pen: p.pen }))));
   let final = null; desmarcar();
   if (copa && c.copa === copa) {
     ps.forEach((p, i) => { const k = copa.tabla[p.j.k] ||= { n: p.j.n, pts: 0, v: 0 }; k.n = p.j.n; k.pts += filas[i].pts; if (p.ms && i === 0) k.v++; });
@@ -134,7 +135,7 @@ wss.on('connection', ws => {
     }
     if (!j) return; const p = carrera?.p.get(j.id);
     switch (m.t) {
-      case 'p': if (!Array.isArray(m.d) || m.d.length < 9 || m.d.length > 10 || !m.d.every(Number.isFinite)) break; j.pos = m.d.slice(0, 9); if (p && m.d.length === 10) { const [x, y, z, yaw, vf, st, , prog, fl, t] = m.d; if (t <= Date.now() - carrera.t0 + 2000 && (!p.ms || t < p.ms + 4500)) carrera.g.muestra(j.id, t, x, y, z, yaw, vf, st, prog, fl & 3); } break;
+      case 'p': if (!Array.isArray(m.d) || m.d.length < 9 || m.d.length > 10 || !m.d.every(Number.isFinite)) break; j.pos = m.d.slice(0, 9); if (p && m.d.length === 10) { const [x, y, z, yaw, vf, st, , prog, fl, t] = m.d; if (t <= Date.now() - carrera.t0 + 2000 && (!p.ms || t < p.ms - p.pen + 4500)) carrera.g.muestra(j.id, t, x, y, z, yaw, vf, st, prog, fl & 3); } break;
       case 'cfg': if (j.id !== host || carrera || copa) break; if (tramoPorId(m.tramo)) cfg.tramo = m.tramo; if (typeof m.choques === 'boolean') cfg.choques = m.choques; sala(); break;
       case 'largar': if (j.id === host && !carrera) largar(); break;
       case 'copa': if (j.id !== host || carrera || copa || !Array.isArray(m.tramos) || m.tramos.length !== CARRERAS || !m.tramos.every(fijo)) break; desmarcar(); cfg.tramo = m.tramos[0]; guardarCopa({ tramos: m.tramos, i: 0, gan: [], ult: null, tabla: {} }); sala(); break;
@@ -145,15 +146,15 @@ wss.on('connection', ws => {
       case 'host': if (j.id === host && J.has(m.id)) { host = m.id; sala(); } break;
       case 'sacar': { const q = J.get(m.id); if (j.id !== host || !q || q === j) break; sacados.set(q.k, Date.now() + AFUERA); todos({ t: 'chat', n: '', m: `${j.n} sacó a ${q.n}` }); chau(q.ws, q.k); break; }
       case 'fin': {
-        if (!p || p.listo || m.n !== carrera.n) break; const ms = tiempo(m.ms, carrera.t0, carrera.tramo); if (!ms) break;
-        p.ms = ms; p.listo = true; p.rec = record(carrera.tramo, j, ms);
+        if (!p || p.listo || m.n !== carrera.n) break; let ms = tiempo(m.ms, carrera.t0, carrera.tramo); if (!ms) break;
+        p.pen = penas(m.r); ms += p.pen; p.ms = ms; p.listo = true; p.rec = record(carrera.tramo, j, ms);
         const puesto = [...carrera.p.values()].filter(q => q.ms && q.ms < ms).length + 1;
         if (!carrera.cierre) carrera.cierre = Date.now() + CIERRE;
         todos({ t: 'llego', id: j.id, name: j.n, ms, puesto, rec: p.rec, cierre: carrera.cierre }); sala(); revisar(); break;
       }
       case 'abandono': if (p && !p.listo) { p.listo = true; todos({ t: 'chat', n: '', m: j.n + ' abandonó' }); sala(); revisar(); } break;
       case 'prac': j.pos = null; j.prac = m.tramo && tramoPorId(m.tramo) && (!p || p.listo) ? { tramo: m.tramo, t0: Date.now() + (Math.max(0, Math.min(5000, m.en | 0))) } : null; sala(); break;
-      case 'pracfin': { if (!j.prac) break; const { tramo, t0 } = j.prac, ms = tiempo(m.ms, t0, tramo); j.prac = null; if (!ms) break; const rec = record(tramo, j, ms); if (rec) todos({ t: 'chat', n: '', m: `¡${j.n} hizo récord en ${tramoPorId(tramo).nombre}!` }); manda(j, { t: 'pracok', ms, tramo, rec: rec, top: db.records[claveRec(tramo)].slice(0, 5).map(({ n, ms }) => ({ n, ms })) }); sala(); break; }
+      case 'pracfin': { if (!j.prac) break; const { tramo, t0 } = j.prac, real = tiempo(m.ms, t0, tramo), ms = real && real + penas(m.r); j.prac = null; if (!ms) break; const rec = record(tramo, j, ms); if (rec) todos({ t: 'chat', n: '', m: `¡${j.n} hizo récord en ${tramoPorId(tramo).nombre}!` }); manda(j, { t: 'pracok', ms, tramo, rec: rec, top: db.records[claveRec(tramo)].slice(0, 5).map(({ n, ms }) => ({ n, ms })) }); sala(); break; }
       case 'chat': { const s = limpio(m.m, 120); if (s) todos({ t: 'chat', n: j.n, c: j.c, m: s }); break; }
     }
   });

@@ -9,7 +9,7 @@
   <ol id="puestos"></ol><canvas id="mapa" width="360" height="360"></canvas>
   <div id="vel"><b>0</b><span>km/h</span><i id="marcha">1</i><div id="rpm"><u></u></div></div>
   <div id="avance"><i></i></div><div id="grande"></div><div id="aviso"></div>
-  <button id="bpausa" aria-label="Pausa">II</button><button id="bvolver" aria-label="Volver a la pista">↺ Pista</button>
+  <button id="bpausa" aria-label="Pausa">II</button><button id="bvolver" aria-label="Volver a la pista">↺ Pista +5s</button>
   <div id="tactil" hidden><button data-k="izq">◀</button><button data-k="der">▶</button><button data-k="mano">MANO</button><button data-k="freno">FRENO</button><button data-k="gas">GAS</button></div>
 </div>
 <main id="menu" hidden>
@@ -33,6 +33,7 @@
   </section>
 </main>
 <div id="rbar" hidden><input id="rpos" type="range" min="-1200" max="1" step="50" aria-label="Momento del replay"><div class="fila"><button id="rplay">Pausa</button><button id="rvel" aria-label="Velocidad">1×</button><button id="rcam">Cámara</button><button id="rant" aria-label="Auto anterior">◀</button><b id="rauto"></b><button id="rsig" aria-label="Auto siguiente">▶</button><button id="rsal">Salir</button></div><small>Espacio: pausa · ← →: 5 s · ↑ ↓: auto · C: cámara · , . velocidad · H: ocultar todo</small></div>
+<div id="hl" hidden><div id="hlcorte"></div><b>Mejores momentos</b><p id="hltxt"></p><span id="hlpts"></span><button id="hlsal">Saltar</button></div>
 <div id="musica" hidden><span aria-hidden="true">♪</span><b id="mtema"></b><button id="mpausa" class="mini">Tocar</button><button id="msig" class="mini">Siguiente</button></div>
 <div id="modal" hidden><div id="mc" role="dialog"></div></div>
 <div id="red" hidden>Sin conexión con el servidor. Reconectando…</div>

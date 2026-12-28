@@ -5,3 +5,5 @@ datos.json.*
 .env
 musica/
 replays/
+.rally.json
+logs/
