@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es" data-solo><head><meta charset="utf-8"><title>Rally Revancha</title>
+<meta name="claude:search" content="Juego de rally 3D low-poly en el navegador, en español. Se corre contra cinco rivales en tramos de tierra, barro, asfalto, arena, nieve y noche, con notas de copiloto, campeonato y récords. Juego de carreras arcade de autos, time attack, teclado, joystick o táctil.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0c1c22">
+<link rel="icon" href="icono.svg"><link rel="stylesheet" href="style.css"></head><body>
+<canvas id="cv"></canvas>
+<div id="hud" hidden>
+  <div id="reloj">0:00.000</div><div id="notas"></div>
+  <ol id="puestos"></ol><canvas id="mapa" width="360" height="360"></canvas>
+  <div id="vel"><b>0</b><span>km/h</span><i id="marcha">1</i><div id="rpm"><u></u></div></div>
+  <div id="avance"><i></i></div><div id="grande"></div><div id="aviso"></div>
+  <button id="bpausa" aria-label="Pausa">II</button>
+  <div id="tactil" hidden><button data-k="izq">◀</button><button data-k="der">▶</button><button data-k="mano">MANO</button><button data-k="freno">FRENO</button><button data-k="gas">GAS</button></div>
+</div>
+<main id="menu" hidden>
+  <section id="izq">
+    <h1><span>RALLY</span>REVANCHA</h1>
+    <div id="tramo"></div>
+    <div id="cards"></div>
+    <div class="fila" id="opc"><button id="bazar">Sorpresa</button><button id="bchoq"></button></div>
+    <button id="blargar" class="pri">LARGAR</button>
+    <div class="fila"><button id="bprac">Practicar</button><button id="bgar">Garaje</button><button id="baj">Ajustes</button></div>
+    <p id="dir"></p><claude-share></claude-share>
+  </section>
+  <section id="der">
+    <div class="caja"><h2>En la sala <em id="cuantos"></em></h2><ul id="jug"></ul></div>
+    <div class="caja"><h2>Campeonato <button id="breset" class="mini">Reiniciar</button></h2><ol id="camp"></ol></div>
+    <div class="caja"><h2>Récords del tramo</h2><ol id="rec"></ol></div>
+    <div class="caja" id="chat"><div id="msjs" aria-live="polite"></div><form id="fchat"><input id="ichat" maxlength="120" placeholder="Escribí algo…" autocomplete="off" aria-label="Mensaje"></form></div>
+  </section>
+</main>
+<div id="modal" hidden><div id="mc" role="dialog"></div></div>
+<div id="red" hidden>Sin conexión con el servidor. Reconectando…</div>
+<div id="carga">Cargando…</div>
+<script type="module" src="js/main.js"></script></body></html>

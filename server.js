@@ -1,0 +1,121 @@
+import http from 'node:http'; import zlib from 'node:zlib'; import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
+import { TRAMOS, tramoPorId } from './public/js/stages.js';
+import { buildTrack } from './public/js/track.js';
+
+const DIR = path.dirname(fileURLToPath(import.meta.url)), PUB = path.join(DIR, 'public'), LIB = path.join(DIR, 'node_modules', 'three', 'build');
+const PORT = +(process.env.PORT || 3000), DATA = process.env.DATOS || path.join(DIR, 'datos.json');
+const ESPERA = +(process.env.ESPERA || 8000), CIERRE = +(process.env.CIERRE || 90000), MAX = 16, PUNTOS = [10, 8, 6, 5, 4, 3, 2, 1];
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+
+let db = { records: {}, camp: {} };
+try { const d = JSON.parse(fs.readFileSync(DATA, 'utf8')); db = { records: d.records || {}, camp: d.camp || {} }; }
+catch (e) { if (e.code !== 'ENOENT') { try { fs.copyFileSync(DATA, DATA + '.roto'); } catch {} console.log('datos.json no se pudo leer; guardé una copia en datos.json.roto'); } }
+function guardar() { try { fs.writeFileSync(DATA + '.tmp', JSON.stringify(db, null, 1)); fs.renameSync(DATA + '.tmp', DATA); } catch (e) { console.log('No pude guardar datos:', e.message); } }
+
+const cache = new Map(); // archivos ya comprimidos: por túnel pesan mucho menos
+const server = http.createServer((q, r) => {
+  let u; try { u = decodeURIComponent(q.url.split('?')[0]); } catch { r.writeHead(400).end(); return; }
+  if (u === '/') u = '/index.html';
+  const base = u.startsWith('/lib/') ? LIB : PUB, f = path.join(base, u.startsWith('/lib/') ? u.slice(5) : u);
+  if (!f.startsWith(base + path.sep)) { r.writeHead(403).end(); return; }
+  fs.stat(f, (e, st) => {
+    if (e || !st.isFile()) { r.writeHead(404).end('No existe'); return; }
+    const v = f + st.mtimeMs, listo = o => {
+      const h = { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache', ETag: o.tag, Vary: 'Accept-Encoding' };
+      if (q.headers['if-none-match']?.includes(o.tag.slice(1, -1))) { r.writeHead(304, h).end(); return; }
+      if (/\bgzip\b/.test(q.headers['accept-encoding'] || '')) { r.writeHead(200, { ...h, 'Content-Encoding': 'gzip' }); r.end(o.gz); } else { r.writeHead(200, h); r.end(o.b); }
+    };
+    if (cache.get(f)?.v === v) { listo(cache.get(f)); return; }
+    fs.readFile(f, (e2, b) => { if (e2) { r.writeHead(500).end(); return; } zlib.gzip(b, (e3, gz) => { if (e3) { r.writeHead(500).end(); return; } const o = { v, b, gz, tag: '"' + crypto.createHash('sha1').update(b).digest('hex').slice(0, 16) + '"' }; cache.set(f, o); listo(o); }); });
+  });
+});
+const wss = new WebSocketServer({ server, maxPayload: 4096 });
+
+const J = new Map(); // id -> jugador
+let sig = 1, host = 0, cfg = { tramo: TRAMOS[0].id, choques: true }, carrera = null, nCarrera = 0;
+const largos = new Map(), largo = id => { if (!largos.has(id)) { if (largos.size > 200) largos.clear(); largos.set(id, buildTrack(tramoPorId(id)).len); } return largos.get(id); };
+const manda = (j, m) => { if (j.ws.readyState === 1) j.ws.send(typeof m === 'string' ? m : JSON.stringify(m)); };
+const todos = m => { const s = JSON.stringify(m); for (const j of J.values()) manda(j, s); };
+const limpio = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n);
+const campeonato = () => Object.values(db.camp).sort((a, b) => b.pts - a.pts || b.v - a.v).slice(0, 20).map(c => ({ n: c.n, pts: c.pts, v: c.v }));
+function sala() {
+  todos({ t: 'sala', host, cfg, corriendo: !!carrera, camp: campeonato(), rec: (db.records[cfg.tramo] || []).slice(0, 10).map(({ n, ms }) => ({ n, ms })),
+    j: [...J.values()].map(j => ({ id: j.id, n: j.n, c: j.c, a: j.a, en: !!(carrera && carrera.p.has(j.id) && !carrera.p.get(j.id).listo), pr: !!j.prac })) });
+}
+function record(tr, j, ms) {
+  const L = db.records[tr] ||= [], prev = L.find(r => r.k === j.k); if (prev && prev.ms <= ms) return false;
+  if (prev) { prev.ms = ms; prev.n = j.n; } else L.push({ k: j.k, n: j.n, ms }); L.sort((a, b) => a.ms - b.ms); L.length = Math.min(L.length, 50); guardar(); return L[0].k === j.k;
+}
+// El tiempo lo mide el cliente (al milisegundo); el servidor lo contrasta con su propio reloj
+const tiempo = (ms, desde, tr) => { const real = Date.now() - desde; if (real < largo(tr) / 62 * 1000) return 0; ms = Math.round(+ms); return Number.isFinite(ms) && Math.abs(ms - real) < 1500 ? ms : real; };
+
+function largar() {
+  const ids = [...J.keys()]; for (let i = ids.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0;[ids[i], ids[k]] = [ids[k], ids[i]]; }
+  largo(cfg.tramo); carrera = { n: ++nCarrera, tramo: cfg.tramo, t0: Date.now() + ESPERA, p: new Map(), cierre: 0 };
+  ids.forEach((id, slot) => { const j = J.get(id); j.prac = null; j.pos = null; carrera.p.set(id, { j, slot, listo: false, ms: 0 }); });
+  todos({ t: 'largada', n: carrera.n, tramo: carrera.tramo, t0: carrera.t0, choques: cfg.choques, grilla: Object.fromEntries([...carrera.p].map(([id, p]) => [id, p.slot])) }); sala();
+}
+function revisar() {
+  if (!carrera) return; const ps = [...carrera.p.values()];
+  if (ps.every(p => p.listo) || (carrera.cierre && Date.now() > carrera.cierre) || Date.now() > carrera.t0 + 15 * 60000) terminar();
+}
+function terminar() {
+  const c = carrera; carrera = null; const ps = [...c.p.values()].sort((a, b) => (a.ms || 1e12) - (b.ms || 1e12));
+  const filas = ps.map((p, i) => {
+    const pts = p.ms ? (PUNTOS[i] || 0) : 0;
+    if (p.ms) { const k = db.camp[p.j.k] ||= { n: p.j.n, pts: 0, v: 0 }; k.n = p.j.n; k.pts += pts; if (i === 0 && ps.length > 1) k.v++; }
+    return { id: p.j.id, n: p.j.n, c: p.j.c, ms: p.ms, pts, rec: !!p.rec };
+  });
+  guardar(); todos({ t: 'resultados', tramo: c.tramo, filas, camp: campeonato() }); sala();
+}
+
+wss.on('connection', ws => {
+  let j = null; ws.vivo = true; ws.on('pong', () => ws.vivo = true); ws.on('error', () => {});
+  ws.on('message', raw => {
+    let m; try { m = JSON.parse(raw); } catch { return; } if (!m || typeof m !== 'object') return;
+    if (m.t === 'reloj') { ws.send(JSON.stringify({ t: 'reloj', c: m.c, s: Date.now() })); return; }
+    if (m.t === 'hola') {
+      const datos = { n: limpio(m.n, 14) || 'Piloto', c: (m.c | 0) % 10, a: (m.a | 0) % 3 };
+      if (j) { Object.assign(j, datos); sala(); return; }
+      if (J.size >= MAX) { ws.send(JSON.stringify({ t: 'lleno', max: MAX })); ws.close(); return; }
+      j = { id: sig++, ws, k: limpio(m.k, 40) || 'x' + sig + Math.random(), pos: null, prac: null, ...datos };
+      J.set(j.id, j); if (!J.has(host)) host = j.id;
+      manda(j, { t: 'bienvenida', id: j.id, ip: ips(), puerto: PORT }); sala(); return;
+    }
+    if (!j) return; const p = carrera?.p.get(j.id);
+    switch (m.t) {
+      case 'p': if (Array.isArray(m.d) && m.d.length === 9 && m.d.every(Number.isFinite)) j.pos = m.d; break;
+      case 'cfg': if (j.id !== host || carrera) break; if (tramoPorId(m.tramo)) cfg.tramo = m.tramo; if (typeof m.choques === 'boolean') cfg.choques = m.choques; sala(); break;
+      case 'largar': if (j.id === host && !carrera) largar(); break;
+      case 'cortar': if (j.id === host && carrera) terminar(); break;
+      case 'reset': if (j.id === host) { db.camp = {}; guardar(); sala(); } break;
+      case 'host': if (j.id === host && J.has(m.id)) { host = m.id; sala(); } break;
+      case 'fin': {
+        if (!p || p.listo || m.n !== carrera.n) break; const ms = tiempo(m.ms, carrera.t0, carrera.tramo); if (!ms) break;
+        p.ms = ms; p.listo = true; p.rec = record(carrera.tramo, j, ms);
+        const puesto = [...carrera.p.values()].filter(q => q.ms && q.ms < ms).length + 1;
+        if (!carrera.cierre) carrera.cierre = Date.now() + CIERRE;
+        todos({ t: 'llego', id: j.id, name: j.n, ms, puesto, rec: p.rec, cierre: carrera.cierre }); sala(); revisar(); break;
+      }
+      case 'abandono': if (p && !p.listo) { p.listo = true; todos({ t: 'chat', n: '', m: j.n + ' abandonó' }); sala(); revisar(); } break;
+      case 'prac': j.pos = null; j.prac = m.tramo && tramoPorId(m.tramo) && (!p || p.listo) ? { tramo: m.tramo, t0: Date.now() + (Math.max(0, Math.min(5000, m.en | 0))) } : null; sala(); break;
+      case 'pracfin': { if (!j.prac) break; const { tramo, t0 } = j.prac, ms = tiempo(m.ms, t0, tramo); j.prac = null; if (!ms) break; const rec = record(tramo, j, ms); if (rec) todos({ t: 'chat', n: '', m: `¡${j.n} hizo récord en ${tramoPorId(tramo).nombre}!` }); manda(j, { t: 'pracok', ms, tramo, rec: rec, top: db.records[tramo].slice(0, 5).map(({ n, ms }) => ({ n, ms })) }); sala(); break; }
+      case 'chat': { const s = limpio(m.m, 120); if (s) todos({ t: 'chat', n: j.n, c: j.c, m: s }); break; }
+    }
+  });
+  ws.on('close', () => { if (!j) return; J.delete(j.id); const p = carrera?.p.get(j.id); if (p && !p.listo) p.listo = true; if (host === j.id) host = J.keys().next().value || 0; sala(); revisar(); });
+});
+setInterval(() => { // posiciones a 20 Hz
+  if (!carrera) return; const d = []; for (const [id, p] of carrera.p) if (p.j.pos && J.has(id)) d.push([id, ...p.j.pos]);
+  if (d.length) todos({ t: 'pos', s: Date.now(), n: carrera.n, d }); revisar();
+}, 50);
+setInterval(() => { for (const w of wss.clients) { if (!w.vivo) { w.terminate(); continue; } w.vivo = false; w.ping(); } }, 8000);
+
+function ips() { const o = []; for (const [n, L] of Object.entries(os.networkInterfaces())) for (const a of L) if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254')) o.push({ a: a.address, v: /virtual|vethernet|vmware|vbox|wsl|docker|tailscale|zerotier|radmin|hamachi/i.test(n) || a.address.startsWith('192.168.56.') }); return o.sort((a, b) => a.v - b.v).map(x => x.a); }
+server.on('error', e => { console.log(e.code === 'EADDRINUSE' ? `\n  El puerto ${PORT} ya está en uso. ¿Ya tenés el servidor abierto en otra ventana?\n  Si no, probá otro puerto:  set PORT=3001 && node server.js\n` : e); process.exit(1); });
+wss.on('error', () => {});
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`\n  RALLY REVANCHA - servidor LAN listo\n\n  En esta PC:      http://localhost:${PORT}`); for (const a of ips()) console.log(`  Los demás:       http://${a}:${PORT}`);
+  console.log('\n  Si a los demás no les abre, permití Node.js en el Firewall de Windows (redes privadas).\n  Dejá esta ventana abierta mientras juegan. Ctrl+C para cerrar.\n');
+});

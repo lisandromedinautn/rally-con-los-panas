@@ -1,0 +1,30 @@
+# Rally Revancha (LAN)
+
+Rally 3D en el navegador para jugar en red local, hasta 16 jugadores. No necesita internet.
+
+24 tramos en 11 paisajes, tres autos, notas de copiloto con voz, campeonato, récords y un modo contra la máquina en `/?solo`.
+
+## Jugar
+1. En UNA sola PC (el servidor): doble clic en `JUGAR.bat`. Hace falta Node.js 18 o más nuevo. La primera vez baja las dependencias, así que ahí sí necesita internet.
+2. Si Windows pregunta por el Firewall, permitir Node.js en redes **privadas**.
+3. Los demás abren en Chrome o Edge la dirección que muestra la ventana negra, por ejemplo `http://192.168.1.50:3000`.
+4. El primero que entra dirige: elige el tramo y aprieta LARGAR. Puede pasarle el mando a otro.
+
+## Controles
+Flechas o WASD, Espacio (freno de mano), R (volver a la pista), C (cámara), Esc (pausa). También joystick.
+
+## Si algo falla
+- **No les abre a los demás:** misma red, red de Windows en "Privada" y Node.js permitido en el Firewall. Algunos Wi-Fi de invitados bloquean la conexión entre PC.
+- **Anda lento:** Ajustes, Gráficos, Baja. En Chrome, activar la aceleración por hardware.
+- **Puerto ocupado:** `set PORT=3001` y después `node server.js`.
+
+Puntos y récords quedan en `datos.json`. Pruebas: `npm test`. Rivales automáticos: abrir `http://localhost:3000/?bot=1` en otra ventana visible.
+
+## Jugar por internet (túnel)
+1. Abrir `JUGAR.bat` y dejarlo abierto.
+2. Abrir `TUNEL.bat` (usa cloudflared, sin cuenta) y pasar el link `https://….trycloudflare.com`.
+3. Tener paciencia: el link puede tardar unos minutos en empezar a abrir. No cerrar la ventana.
+4. Cerrar esa ventana corta el acceso. Sirve cualquier otro túnel HTTP con WebSocket que apunte al puerto 3000.
+
+## Licencias de terceros
+three.js y ws (MIT). Tipografía Saira Condensed (OFL, ver `public/fuentes/LICENCIA.txt`).

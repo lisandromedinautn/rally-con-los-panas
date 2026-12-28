@@ -1,0 +1,48 @@
+// Modo web: reemplaza al servidor y corre rivales con la misma física que el jugador
+import { nuevoAuto, paso, piloto, reubicar, PASO } from './physics.js';
+import { DS } from './track.js';
+import { TRAMOS, tramoPorId } from './stages.js';
+const NOM = ['Tano', 'Colo', 'Vasco', 'Rusa', 'Pampa'], PUNTOS = [10, 8, 6, 5, 4, 3], HAB = [[.3, .36, .42, .48, .54], [.46, .53, .6, .67, .74], [.8, .9, 1, 1.1, 1.2]], DIF = ['fácil', 'normal', 'difícil'];
+export function crearSolo({ R, yo, lee, guarda, pista }) {
+  const cfg = { tramo: TRAMOS[0].id, choques: true, dif: lee('dif', 1) }; let C = null, camp = lee('scamp', {}), timers = [];
+  const bots = () => NOM.map((n, i) => ({ id: i + 2, n, c: (yo.c + 1 + i * 2) % 10 === yo.c ? (yo.c + 5) % 10 : (yo.c + 1 + i * 2) % 10, a: i % 3 }));
+  const orden = () => Object.values(camp).sort((a, b) => b.pts - a.pts), recs = t => lee('srec.' + t, []);
+  const sala = () => R.sala({ host: 1, cfg: { ...cfg }, dif: DIF[cfg.dif], corriendo: !!C, camp: orden(), rec: recs(cfg.tramo), j: [{ id: 1, n: yo.n, c: yo.c, a: yo.a }, ...bots()].map(j => ({ ...j, en: !!C && !C.ms[j.id] })) });
+  const record = (t, ms) => { const L = recs(t), ok = !L.length || ms < L[0].ms; L.push({ n: yo.n, ms }); L.sort((a, b) => a.ms - b.ms); guarda('srec.' + t, L.slice(0, 10)); return ok; };
+  const cancelar = () => { timers.forEach(clearTimeout); timers = []; C = null; };
+  function avanzar(b, hasta) { // simula un rival hasta ese instante de carrera
+    const T = C.T; while (b.t + PASO * 1000 <= hasta && !C.ms[b.id]) {
+      const c = b.c; if (!(b.k++ % 4)) { b.inp = piloto(c, T, b.hab, b.carril); } paso(c, b.inp, T, PASO); b.t += PASO * 1000;
+      if (c.perdido > 2 || (c.vf < 1 && b.t > 4000 && (b.quieto += PASO) > 2)) { reubicar(c, T, c.prog); b.quieto = 0; } else if (c.vf > 3) b.quieto = 0;
+      if (c.prog >= T.finish) C.ms[b.id] = Math.round(b.t);
+    }
+  }
+  const puesto = ms => Object.values(C.ms).filter(x => x < ms).length + 1;
+  function terminar() {
+    if (!C) return; const c = C, J = [{ id: 1, n: yo.n, c: yo.c }, ...bots()].map(j => ({ ...j, ms: c.ms[j.id] || 0 })).sort((a, b) => (a.ms || 1e12) - (b.ms || 1e12));
+    const filas = J.map((j, i) => { const pts = j.ms ? PUNTOS[i] : 0, k = camp[j.id] ||= { n: j.n, pts: 0 }; k.n = j.n; k.pts += pts; return { ...j, pts, rec: j.id === 1 && c.rec }; });
+    guarda('scamp', camp); cancelar(); R.resultados({ tramo: c.tramo, filas }); sala();
+  }
+  return {
+    cuadro(now) { // cada cuadro: mueve rivales y los reporta como si vinieran de la red
+      if (!C || !C.T) return; const t = now - C.t0; if (t < 0) return;
+      for (const b of C.b) { const antes = C.ms[b.id]; if (t - b.t > 400 && !document.hidden) b.t = Math.max(b.t, t - 400); avanzar(b, t); if (!antes && C.ms[b.id]) R.llego({ id: b.id, name: b.n, ms: C.ms[b.id], puesto: puesto(C.ms[b.id]), cierre: 0 }); }
+      R.pos({ n: 1, s: now, d: C.b.map(({ id, c, inp }) => [id, c.x, c.y, c.z, c.yaw, c.vf, c.steer, c.w, c.prog, (inp.brake ? 1 : 0) | (c.suelo ? 0 : 2)]) });
+    },
+    pausa(ms) { if (C) { C.t0 += ms; } },
+    tx(m) {
+      if (m.t === 'hola') { R.bienvenida({ id: 1, ip: [] }); sala(); }
+      else if (m.t === 'cfg') { if (m.tramo && tramoPorId(m.tramo)) cfg.tramo = m.tramo; if ('choques' in m) { cfg.dif = (cfg.dif + 1) % 3; guarda('dif', cfg.dif); } sala(); }
+      else if (m.t === 'largar') {
+        cancelar(); const t0 = performance.now() + 4500, G = { 1: 5 }, B = bots(); B.forEach((b, i) => G[b.id] = 4 - i); C = { tramo: cfg.tramo, t0, ms: {}, b: [], T: null };
+        R.largada({ n: 1, tramo: cfg.tramo, t0, choques: true, grilla: G }); C.T = pista(); C.t0 = performance.now() + 4000; R.hora(C.t0);
+        C.b = B.map((b, i) => { const c = nuevoAuto(C.T.grilla(G[b.id])); c.idx = C.T.nearest(c.x, c.z, {}).i; c.prog = c.idx; return { ...b, c, t: 0, k: i, quieto: 0, hab: HAB[cfg.dif][i], carril: [-2.2, 2, -1, 1.2, 0][i], inp: { steer: 0, gas: 0, brake: 0 } }; }); sala();
+      }
+      else if (m.t === 'fin' && C) { C.ms[1] = m.ms; C.rec = record(C.tramo, m.ms); R.llego({ id: 1, name: yo.n, ms: m.ms, puesto: puesto(m.ms), rec: C.rec, cierre: 0 }); timers.push(setTimeout(() => { if (!C) return; for (const b of C.b) avanzar(b, m.ms + 90000); terminar(); }, 4500)); }
+      else if (m.t === 'abandono' || m.t === 'cortar') { cancelar(); sala(); }
+      else if (m.t === 'reset') { camp = {}; guarda('scamp', camp); sala(); }
+      else if (m.t === 'prac') { cancelar(); this.pr = m.tramo; }
+      else if (m.t === 'pracfin') { const rec = record(this.pr, m.ms); R.pracok({ ms: m.ms, rec, top: recs(this.pr) }); }
+    },
+  };
+}

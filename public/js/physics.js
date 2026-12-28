@@ -1,0 +1,72 @@
+// Física arcade del auto. Sin dependencias: la usan el juego, el piloto automático y los tests.
+import { HW, DS } from './track.js';
+export const PASO = 1 / 120;
+// Ajuste de manejo: LATERAL = cuánto dobla, VOLANTE = rapidez de respuesta, FRENO = potencia
+const LATERAL = 1.75, VOLANTE = 9, FRENO = 1.35;
+const cl = (v, a, b) => v < a ? a : v > b ? b : v;
+export function nuevoAuto(p) {
+  return { x: p.x, y: p.y, z: p.z, yaw: p.yaw, vx: 0, vz: 0, vy: 0, w: 0, steer: 0, suelo: true, vf: 0, vl: 0, idx: 0, prog: 0, lat: 0, fuera: false, golpe: 0, caida: 0, perdido: 0, near: {}, nl: {} };
+}
+export function reubicar(c, T, s) { const p = T.pose(cl(s, 0, T.n - 1), 0); c.x = p.x; c.y = p.y; c.z = p.z; c.yaw = p.yaw; c.vx = c.vz = c.vy = c.w = c.vf = c.vl = 0; c.suelo = true; c.perdido = 0; c.idx = Math.round(s); }
+
+export function choque(c, ox, oz, or, rebote) {
+  // auto = dos círculos (trompa y cola); devuelve la fuerza del impacto
+  let F = 0; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+  for (const e of [1.15, -1.15]) {
+    const cx = c.x + fx * e, cz = c.z + fz * e; let dx = cx - ox, dz = cz - oz; const R = .88 + or, d = Math.hypot(dx, dz);
+    if (d >= R) continue; if (d < 1e-4) { dx = 1; dz = 0; } else { dx /= d; dz /= d; }
+    c.x += dx * (R - d); c.z += dz * (R - d);
+    const vn = c.vx * dx + c.vz * dz;
+    if (vn < 0) { c.vx -= (1 + rebote) * vn * dx; c.vz -= (1 + rebote) * vn * dz; const lev = e * (fz * dx - fx * dz); c.w = cl(c.w + lev * -vn * .16, -4, 4); F = Math.max(F, -vn); }
+  }
+  return F;
+}
+
+export function paso(c, inp, T, dt) {
+  const near = T.nearest(c.x, c.z, c.near), mt = T.T.mu;
+  c.fuera = Math.abs(near.lat) > HW + .6;
+  const mu = c.fuera ? Math.min(mt, .95) * .78 : mt;
+  c.steer += cl(inp.steer - c.steer, -(Math.abs(inp.steer) < .05 ? 11 : VOLANTE) * dt, (Math.abs(inp.steer) < .05 ? 11 : VOLANTE) * dt);
+  const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), rx = -fz, rz = fx;
+  let vf = c.vx * fx + c.vz * fz, vl = c.vx * rx + c.vz * rz; const v = Math.hypot(vf, vl);
+  const y0 = T.height(c.x, c.z);
+  if (c.suelo) {
+    const slope = (T.height(c.x + fx * 1.4, c.z + fz * 1.4) - T.height(c.x - fx * 1.4, c.z - fz * 1.4)) / 2.8;
+    let a = -cl(slope, -.6, .6) * 7;
+    if (inp.gas > 0) a += inp.gas * Math.min(mu * 8.6, 205 / Math.max(Math.abs(vf), 5));
+    if (inp.brake > 0) { if (vf > .8) a -= inp.brake * mu * 10.5 * FRENO; else if (vf > -9) a -= inp.brake * 5; }
+    if (inp.hb && Math.abs(vf) > .3) a -= Math.sign(vf) * mu * 3.6;
+    a -= vf * Math.abs(vf) * .0016 + cl(vf * 2, -.4, .4);
+    if (c.fuera) a -= vf * .2;
+    const nv = vf + a * dt;
+    vf = (!inp.gas && !inp.brake && Math.abs(vf) < .25) ? 0 : nv;
+    // dirección: el auto puede rotar más de lo que agarra => derrapa
+    const ang = .58 / (1 + Math.pow(v / 30, 2) * .45) * c.steer, lim = mu * LATERAL * 9.81 * (inp.hb ? 1.9 : 1.35) / Math.max(v, 4);
+    let wt = cl(-vf * Math.tan(ang) / 2.5, -lim, lim);
+    if (inp.hb && v > 5) wt -= c.steer * .5;
+    if (v > 4 && vf > 0) wt -= cl(Math.atan2(vl, vf), -.9, .9) * (inp.hb ? .5 : 1.7);
+    c.w += (wt - c.w) * Math.min(1, (inp.hb ? 6 : 10) * dt);
+    const ml = mu * LATERAL * 9.81 * (inp.hb ? .45 : 1) * dt; vl += cl(-vl * 9 * dt, -ml, ml);
+    c.vx = fx * vf + rx * vl; c.vz = fz * vf + rz * vl;
+  } else c.w *= 1 - .6 * dt;
+  c.yaw += c.w * dt; c.x += c.vx * dt; c.z += c.vz * dt;
+  c.golpe = 0; c.caida = 0;
+  T.solidos(c.x, c.z, p => { const F = choque(c, p.x, p.z, p.r, .25); if (F > c.golpe) c.golpe = F; });
+  const y1 = T.height(c.x, c.z);
+  c.vy -= 13 * dt; c.y += c.vy * dt;
+  if (c.y <= y1) { const vg = cl((y1 - y0) / dt, -16, 16); if (!c.suelo && vg - c.vy > 3) c.caida = vg - c.vy; c.y = y1; c.vy = vg; c.suelo = true; }
+  else c.suelo = c.y - y1 < .1;
+  c.vf = c.vx * Math.sin(c.yaw) + c.vz * Math.cos(c.yaw); c.vl = -c.vx * Math.cos(c.yaw) + c.vz * Math.sin(c.yaw);
+  // progreso por búsqueda local: no se puede cortar camino
+  const nl = T.refine(c.x, c.z, c.idx, 14, c.nl); c.idx = nl.i; c.lat = nl.lat;
+  if (nl.d < 26) { c.prog = nl.i + nl.f; c.perdido = 0; } else c.perdido += dt;
+}
+
+// piloto automático (tests y ?bot=1)
+export function piloto(c, T, hab = .8, carril = 0) {
+  const v = Math.max(0, c.vf), look = Math.min(T.n - 1, c.idx + Math.round((5 + v * .42) / DS) + 1);
+  let e = Math.atan2(T.px[look] - Math.cos(T.hd[look]) * carril - c.x, T.pz[look] + Math.sin(T.hd[look]) * carril - c.z) - c.yaw; e = Math.atan2(Math.sin(e), Math.cos(e));
+  const mu = T.T.mu; let vm = 60;
+  for (let j = 0; j < 45; j++) { const i = c.idx + j; if (i >= T.n) break; const k = Math.abs(T.k[i]); if (k > .001) vm = Math.min(vm, Math.sqrt(mu * 9.81 * hab / k + 2 * mu * 6 * j * DS)); }
+  return { steer: cl(-e * 3.2, -1, 1), gas: v < vm ? 1 : 0, brake: v > vm + 1.5 ? 1 : 0, hb: false };
+}

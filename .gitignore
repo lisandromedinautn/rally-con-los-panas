@@ -1,0 +1,5 @@
+node_modules/
+datos.json
+datos.json.*
+*.log
+.env
