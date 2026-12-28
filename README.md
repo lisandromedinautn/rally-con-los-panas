@@ -10,6 +10,14 @@ Rally 3D en el navegador para jugar en red local, hasta 16 jugadores. No necesit
 3. Los demás abren en Chrome o Edge la dirección que muestra la ventana negra, por ejemplo `http://192.168.1.50:3000`.
 4. El primero que entra dirige: elige el tramo y aprieta LARGAR. Puede pasarle el mando a otro.
 
+## Campeonato
+El que dirige toca "Campeonato de 5 carreras" y elige los tramos en orden. Entre carreras todos ven los resultados, la tabla y el próximo tramo, y larga solo cuando todos tocaron LISTO (el que dirige puede forzarlo con "Largar igual"). Si el servidor se reinicia, el campeonato sigue donde estaba.
+
+El que dirige también puede sacar jugadores desde la lista de la sala; no pueden volver por 5 minutos.
+
+## Celular
+Se juega en horizontal, con botones en pantalla. En Android se pone solo en pantalla completa; en iPhone hay que girarlo.
+
 ## Controles
 Flechas o WASD, Espacio (freno de mano), R (volver a la pista), C (cámara), Esc (pausa), M (parar la música), N (siguiente tema). También joystick.
 

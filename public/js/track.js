@@ -159,12 +159,12 @@ export function buildTrack(st) {
     }
   }
   t.solidos = (x, z, fn) => { const a = x >> 3, b = z >> 3; for (let j = b - 1; j <= b + 1; j++) for (let i = a - 1; i <= a + 1; i++) { const L = hash.get(i + ',' + j); if (L) for (const p of L) fn(p); } };
-  // baches y charcos (en la nieve, placas de hielo): siempre de un lado, para que quede por dónde esquivar
-  { const D = { RIPIO: [15, 5], TIERRA: [12, 7], BARRO: [11, 11], ARENA: [8, 1.5], ASFALTO: [4, 5], SAL: [3, 5], NIEVE: [3, 7] }[T.sup] || [8, 3], km = n * DS / 1000, B = rng(sd * 977 + 5), hielo = T.sup === 'NIEVE', L = t.baches = [], porI = new Map(), usado = new Uint8Array(n), saltos = notes.filter(q => q.salto);
+  // dos baches por tramo, y charcos (en la nieve, placas de hielo): siempre de un lado, para que quede por dónde esquivar
+  { const D = { RIPIO: 5, TIERRA: 7, BARRO: 11, ARENA: 1.5, ASFALTO: 5, SAL: 5, NIEVE: 7 }[T.sup] || 3, km = n * DS / 1000, B = rng(sd * 977 + 5), hielo = T.sup === 'NIEVE', L = t.baches = [], porI = new Map(), usado = new Uint8Array(n), saltos = notes.filter(q => q.salto);
     const pon = (tipo, i, lat, r, la) => { const a = hd[i], b = { tipo, i, lat, r, la, x: px[i] - Math.cos(a) * lat, z: pz[i] + Math.sin(a) * lat, s: Math.sin(a), c: Math.cos(a), sem: L.length }; L.push(b); const m = Math.ceil(la / DS) + 1; for (let j = i - m; j <= i + m; j++) { if (!porI.has(j)) porI.set(j, []); porI.get(j).push(b); usado[Math.max(0, Math.min(n - 1, j))] = 1; } }, libre = (i, m) => { for (let j = i - m; j <= i + m; j++) if (usado[Math.max(0, Math.min(n - 1, j))]) return false; return !saltos.some(q => Math.abs(q.i - i) < 16); };
-    for (const [tipo, dens] of [['charco', D[1] * (T.arido && !hielo && T.sup !== 'SAL' ? .3 : 1)], ['bache', D[0] * (st.rapido ? .6 : 1)]]) for (let q = Math.round(km * dens), v = 0; q > 0 && v < 2000; v++) {
+    for (const [tipo, dens] of [['charco', D * (T.arido && !hielo && T.sup !== 'SAL' ? .3 : 1)], ['bache', 0]]) for (let q = tipo === 'bache' ? 2 : Math.round(km * dens), v = 0; q > 0 && v < 2000; v++) {
       const i = start + 22 + (B() * (finish - start - 40) | 0); if (!libre(i, 7) || Math.abs(k[i]) > 1 / 24) continue; const lado = B() < .5 ? -1 : 1; q--;
-      if (tipo === 'charco') { const r = 1.3 + B() * .85; pon(hielo ? 'hielo' : 'charco', i, lado * (HW - .5 - r - B() * .7), r, r * (1.15 + B() * .8)); } else for (let c = 1 + (B() * 2.6 | 0), j = i; c > 0; c--, j += 1 + (B() * 2 | 0)) { const r = .52 + B() * .42; pon('bache', j, lado * (.7 + B() * 3), r, r * (.9 + B() * .5)); }
+      if (tipo === 'charco') { const r = 1.3 + B() * .85; pon(hielo ? 'hielo' : 'charco', i, lado * (HW - .5 - r - B() * .7), r, r * (1.15 + B() * .8)); } else { const r = .52 + B() * .42; pon('bache', i, lado * (.7 + B() * 3), r, r * (.9 + B() * .5)); }
     }
     t.pozo = (x, z, i) => { const P = porI.get(i); if (P) for (const b of P) { const dx = x - b.x, dz = z - b.z, u = (dx * b.s + dz * b.c) / b.la, v = (-dx * b.c + dz * b.s) / b.r; if (u * u + v * v < 1) return b; } return null; };
     // pisa: el auto tiene 1,6 m de ancho; devuelve qué toca alguna de sus ruedas

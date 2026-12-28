@@ -10,7 +10,7 @@ const ESPERA = +(process.env.ESPERA || 8000), CIERRE = +(process.env.CIERRE || 9
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2' };
 
 let db = { records: {}, camp: {} };
-try { const d = JSON.parse(fs.readFileSync(DATA, 'utf8')); db = { records: d.records || {}, camp: d.camp || {} }; }
+try { const d = JSON.parse(fs.readFileSync(DATA, 'utf8')); db = { records: d.records || {}, camp: d.camp || {}, copa: d.copa || null }; }
 catch (e) { if (e.code !== 'ENOENT') { try { fs.copyFileSync(DATA, DATA + '.roto'); } catch {} console.log('datos.json no se pudo leer; guardé una copia en datos.json.roto'); } }
 function guardar() { try { fs.writeFileSync(DATA + '.tmp', JSON.stringify(db, null, 1)); fs.renameSync(DATA + '.tmp', DATA); } catch (e) { console.log('No pude guardar datos:', e.message); } }
 
@@ -64,15 +64,25 @@ const wss = new WebSocketServer({ server, maxPayload: 4096 });
 // Huella del juego: si cambia al reiniciar, las páginas que quedaron abiertas se recargan solas
 const VER = (() => { const h = crypto.createHash('sha1'); for (const d of [PUB, path.join(PUB, 'js')]) for (const f of fs.readdirSync(d).sort()) if (/\.(js|css|html)$/.test(f)) h.update(fs.readFileSync(path.join(d, f))); return h.digest('hex').slice(0, 10); })();
 const J = new Map(); // id -> jugador
+const AFUERA = 5 * 60000, sacados = new Map(); // clave -> hasta cuándo no puede volver a entrar
+const chau = (ws, k) => { ws.send(JSON.stringify({ t: 'sacado', min: Math.ceil((sacados.get(k) - Date.now()) / 60000) })); ws.close(); setTimeout(() => ws.terminate(), 1500); };
 let sig = 1, host = 0, cfg = { tramo: TRAMOS[0].id, choques: true }, carrera = null, nCarrera = 0;
 const largos = new Map(), largo = id => { if (!largos.has(id)) { if (largos.size > 200) largos.clear(); largos.set(id, buildTrack(tramoPorId(id)).len); } return largos.get(id); };
 const manda = (j, m) => { if (j.ws.readyState === 1) j.ws.send(typeof m === 'string' ? m : JSON.stringify(m)); };
 const todos = m => { const s = JSON.stringify(m); for (const j of J.values()) manda(j, s); };
 const limpio = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n);
 const campeonato = () => Object.values(db.camp).sort((a, b) => b.pts - a.pts || b.v - a.v).slice(0, 20).map(c => ({ n: c.n, pts: c.pts, v: c.v }));
+// Campeonato armado de antemano: CARRERAS tramos seguidos, con tabla propia. Larga solo cuando todos marcaron LISTO
+const CARRERAS = 5, fijo = t => TRAMOS.some(x => x.id === t), ordenar = o => Object.entries(o).sort((a, b) => b[1].pts - a[1].pts || b[1].v - a[1].v); let copa = null;
+{ const c = db.copa; if (c && Array.isArray(c.tramos) && c.tramos.length === CARRERAS && c.tramos.every(fijo) && c.i >= 0 && c.i < CARRERAS && c.tabla) { copa = c; cfg.tramo = c.tramos[c.i]; } }
+const tablaCopa = c => ordenar(c.tabla).map(([k, x]) => ({ id: [...J.values()].find(j => j.k === k)?.id || 0, n: x.n, pts: x.pts, v: x.v }));
+const verCopa = () => copa && { tramos: copa.tramos, i: copa.i, gan: copa.gan, ult: copa.ult, tabla: tablaCopa(copa) };
+function guardarCopa(c) { copa = c; db.copa = c; guardar(); }
+const desmarcar = () => { for (const j of J.values()) j.listo = false; };
+function siListos() { if (copa && !carrera && J.size && [...J.values()].every(j => j.listo)) largar(); }
 function sala() {
-  todos({ t: 'sala', host, cfg, corriendo: !!carrera, camp: campeonato(), rec: (db.records[claveRec(cfg.tramo)] || []).slice(0, 10).map(({ n, ms }) => ({ n, ms })),
-    j: [...J.values()].map(j => ({ id: j.id, n: j.n, c: j.c, a: j.a, en: !!(carrera && carrera.p.has(j.id) && !carrera.p.get(j.id).listo), pr: !!j.prac })) });
+  todos({ t: 'sala', host, cfg, corriendo: !!carrera, copa: verCopa(), camp: campeonato(), rec: (db.records[claveRec(cfg.tramo)] || []).slice(0, 10).map(({ n, ms }) => ({ n, ms })),
+    j: [...J.values()].map(j => ({ id: j.id, n: j.n, c: j.c, a: j.a, en: !!(carrera && carrera.p.has(j.id) && !carrera.p.get(j.id).listo), pr: !!j.prac, li: !!j.listo })) });
 }
 function record(tr, j, ms) {
   const L = db.records[claveRec(tr)] ||= [], prev = L.find(r => r.k === j.k); if (prev && prev.ms <= ms) return false;
@@ -82,8 +92,8 @@ function record(tr, j, ms) {
 const tiempo = (ms, desde, tr) => { const real = Date.now() - desde; if (real < largo(tr) / 62 * 1000) return 0; ms = Math.round(+ms); return Number.isFinite(ms) && Math.abs(ms - real) < 1500 ? ms : real; };
 
 function largar() {
-  const ids = [...J.keys()]; for (let i = ids.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0;[ids[i], ids[k]] = [ids[k], ids[i]]; }
-  largo(cfg.tramo); carrera = { n: ++nCarrera, tramo: cfg.tramo, t0: Date.now() + ESPERA, p: new Map(), cierre: 0, g: new Grabador(cfg.tramo) };
+  desmarcar();  const ids = [...J.keys()]; for (let i = ids.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0;[ids[i], ids[k]] = [ids[k], ids[i]]; }
+  largo(cfg.tramo); carrera = { n: ++nCarrera, tramo: cfg.tramo, t0: Date.now() + ESPERA, p: new Map(), cierre: 0, copa, g: new Grabador(cfg.tramo) };
   ids.forEach((id, slot) => { const j = J.get(id); j.prac = null; j.pos = null; carrera.p.set(id, { j, slot, listo: false, ms: 0 }); });
   todos({ t: 'largada', n: carrera.n, tramo: carrera.tramo, t0: carrera.t0, choques: cfg.choques, grilla: Object.fromEntries([...carrera.p].map(([id, p]) => [id, p.slot])) }); sala();
 }
@@ -99,7 +109,13 @@ function terminar() {
     return { id: p.j.id, n: p.j.n, c: p.j.c, ms: p.ms, pts, rec: !!p.rec };
   });
   const rep = guardarRep(c.g.cerrar(ps.map(p => ({ id: p.j.id, n: p.j.n, c: p.j.c, a: p.j.a, ms: p.ms }))));
-  guardar(); todos({ t: 'resultados', rep, tramo: c.tramo, filas, camp: campeonato() }); sala();
+  let final = null; desmarcar();
+  if (copa && c.copa === copa) {
+    ps.forEach((p, i) => { const k = copa.tabla[p.j.k] ||= { n: p.j.n, pts: 0, v: 0 }; k.n = p.j.n; k.pts += filas[i].pts; if (p.ms && i === 0) k.v++; });
+    copa.gan.push(ps[0]?.ms ? ps[0].j.n : ''); copa.ult = { tramo: c.tramo, rep, filas }; copa.i++;
+    if (copa.i >= CARRERAS) { final = { tabla: tablaCopa(copa), tramos: copa.tramos, gan: copa.gan }; guardarCopa(null); } else cfg.tramo = copa.tramos[copa.i];
+  }
+  guardar(); sala(); todos({ t: 'resultados', rep, tramo: c.tramo, filas, camp: campeonato(), copa: !!copa, final });
 }
 
 wss.on('connection', ws => {
@@ -110,6 +126,7 @@ wss.on('connection', ws => {
     if (m.t === 'hola') {
       const datos = { n: limpio(m.n, 14) || 'Piloto', c: Math.abs(m.c | 0) % 10, a: Math.abs(m.a | 0) % N_AUTOS };
       if (j) { Object.assign(j, datos); sala(); return; }
+      if (sacados.get(limpio(m.k, 40)) > Date.now()) { chau(ws, limpio(m.k, 40)); return; }
       if (J.size >= MAX) { ws.send(JSON.stringify({ t: 'lleno', max: MAX })); ws.close(); return; }
       j = { id: sig++, ws, k: limpio(m.k, 40) || 'x' + sig + Math.random(), pos: null, prac: null, ...datos };
       J.set(j.id, j); if (!J.has(host)) host = j.id;
@@ -118,11 +135,15 @@ wss.on('connection', ws => {
     if (!j) return; const p = carrera?.p.get(j.id);
     switch (m.t) {
       case 'p': if (!Array.isArray(m.d) || m.d.length < 9 || m.d.length > 10 || !m.d.every(Number.isFinite)) break; j.pos = m.d.slice(0, 9); if (p && m.d.length === 10) { const [x, y, z, yaw, vf, st, , prog, fl, t] = m.d; if (t <= Date.now() - carrera.t0 + 2000 && (!p.ms || t < p.ms + 4500)) carrera.g.muestra(j.id, t, x, y, z, yaw, vf, st, prog, fl & 3); } break;
-      case 'cfg': if (j.id !== host || carrera) break; if (tramoPorId(m.tramo)) cfg.tramo = m.tramo; if (typeof m.choques === 'boolean') cfg.choques = m.choques; sala(); break;
+      case 'cfg': if (j.id !== host || carrera || copa) break; if (tramoPorId(m.tramo)) cfg.tramo = m.tramo; if (typeof m.choques === 'boolean') cfg.choques = m.choques; sala(); break;
       case 'largar': if (j.id === host && !carrera) largar(); break;
+      case 'copa': if (j.id !== host || carrera || copa || !Array.isArray(m.tramos) || m.tramos.length !== CARRERAS || !m.tramos.every(fijo)) break; desmarcar(); cfg.tramo = m.tramos[0]; guardarCopa({ tramos: m.tramos, i: 0, gan: [], ult: null, tabla: {} }); sala(); break;
+      case 'copafin': if (j.id !== host || !copa) break; guardarCopa(null); desmarcar(); todos({ t: 'chat', n: '', m: j.n + ' canceló el campeonato' }); sala(); break;
+      case 'listo': if (!copa || carrera) break; j.listo = m.v !== false; sala(); siListos(); break;
       case 'cortar': if (j.id === host && carrera) terminar(); break;
       case 'reset': if (j.id === host) { db.camp = {}; guardar(); sala(); } break;
       case 'host': if (j.id === host && J.has(m.id)) { host = m.id; sala(); } break;
+      case 'sacar': { const q = J.get(m.id); if (j.id !== host || !q || q === j) break; sacados.set(q.k, Date.now() + AFUERA); todos({ t: 'chat', n: '', m: `${j.n} sacó a ${q.n}` }); chau(q.ws, q.k); break; }
       case 'fin': {
         if (!p || p.listo || m.n !== carrera.n) break; const ms = tiempo(m.ms, carrera.t0, carrera.tramo); if (!ms) break;
         p.ms = ms; p.listo = true; p.rec = record(carrera.tramo, j, ms);
@@ -136,7 +157,7 @@ wss.on('connection', ws => {
       case 'chat': { const s = limpio(m.m, 120); if (s) todos({ t: 'chat', n: j.n, c: j.c, m: s }); break; }
     }
   });
-  ws.on('close', () => { if (!j) return; J.delete(j.id); const p = carrera?.p.get(j.id); if (p && !p.listo) p.listo = true; if (host === j.id) host = J.keys().next().value || 0; sala(); revisar(); });
+  ws.on('close', () => { if (!j) return; J.delete(j.id); const p = carrera?.p.get(j.id); if (p && !p.listo) p.listo = true; if (host === j.id) host = J.keys().next().value || 0; sala(); revisar(); siListos(); });
 });
 setInterval(() => { // posiciones a 20 Hz
   if (!carrera) return; const d = []; for (const [id, p] of carrera.p) if (p.j.pos && J.has(id)) d.push([id, ...p.j.pos]);

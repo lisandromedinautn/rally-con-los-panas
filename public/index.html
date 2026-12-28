@@ -8,7 +8,7 @@
   <ol id="puestos"></ol><canvas id="mapa" width="360" height="360"></canvas>
   <div id="vel"><b>0</b><span>km/h</span><i id="marcha">1</i><div id="rpm"><u></u></div></div>
   <div id="avance"><i></i></div><div id="grande"></div><div id="aviso"></div>
-  <button id="bpausa" aria-label="Pausa">II</button>
+  <button id="bpausa" aria-label="Pausa">II</button><button id="bvolver" aria-label="Volver a la pista">↺ Pista</button>
   <div id="tactil" hidden><button data-k="izq">◀</button><button data-k="der">▶</button><button data-k="mano">MANO</button><button data-k="freno">FRENO</button><button data-k="gas">GAS</button></div>
 </div>
 <main id="menu" hidden>
@@ -19,12 +19,14 @@
     <div id="cards"></div>
     <div class="fila" id="opc"><button id="bazar">Sorpresa</button><button id="bchoq"></button></div>
     <button id="blargar" class="pri">LARGAR</button>
+    <button id="bcopa">Campeonato de 5 carreras</button>
     <div class="fila"><button id="bprac">Practicar</button><button id="bgar">Garaje</button><button id="brep">Replays</button><button id="baj">Ajustes</button></div>
     <p id="dir"></p>
   </section>
+  <section id="copa" hidden></section>
   <section id="der">
     <div class="caja"><h2>En la sala <em id="cuantos"></em></h2><ul id="jug"></ul></div>
-    <div class="caja"><h2>Campeonato <button id="breset" class="mini">Reiniciar</button></h2><ol id="camp"></ol></div>
+    <div class="caja"><h2><span id="tcamp">Puntos</span> <button id="breset" class="mini">Reiniciar</button></h2><ol id="camp"></ol></div>
     <div class="caja"><h2>Récords del tramo</h2><ol id="rec"></ol></div>
     <div class="caja" id="chat"><div id="msjs" aria-live="polite"></div><form id="fchat"><input id="ichat" maxlength="120" placeholder="Escribí algo…" autocomplete="off" aria-label="Mensaje"></form></div>
   </section>
@@ -33,5 +35,6 @@
 <div id="musica" hidden><span aria-hidden="true">♪</span><b id="mtema"></b><button id="mpausa" class="mini">Tocar</button><button id="msig" class="mini">Siguiente</button></div>
 <div id="modal" hidden><div id="mc" role="dialog"></div></div>
 <div id="red" hidden>Sin conexión con el servidor. Reconectando…</div>
+<div id="girar"><i aria-hidden="true"></i><b>Girá el teléfono</b><p>Se juega mejor en horizontal.</p><button id="bgirar" class="mini">Pantalla completa</button><button id="bigual" class="mini">Seguir en vertical</button></div>
 <div id="carga">Cargando…</div>
 <script type="module" src="js/main.js"></script></body></html>
