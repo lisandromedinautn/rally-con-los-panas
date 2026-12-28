@@ -1,10 +1,11 @@
 import * as THREE from '../lib/three.module.js';
-import { temaDe, FECHAS, TRAMOS, tramoPorId } from './stages.js';
+import { temaDe, FECHAS, TRAMOS, tramoPorId, claveRec, N_AUTOS } from './stages.js';
 import { buildTrack, trazado, DS, HW } from './track.js';
 import { nuevoAuto, paso, piloto, reubicar, choque, PASO } from './physics.js';
 import { crearMundo, dirDe } from './world.js';
 import { crearAuto, animarAuto, ponerEntorno, COLORES, MODELOS, hexa } from './car.js';
 import * as A from './audio.js';
+import * as Mu from './musica.js';
 import { crearSolo } from './solo.js';
 
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), BOT = Q.has('bot'), SOLO = Q.has('solo') || 'solo' in document.documentElement.dataset; let solo = null;
@@ -12,8 +13,8 @@ const lee = (k, d) => { try { const v = localStorage.getItem('rr.' + k); return 
 const el = (t, p = {}, ...h) => { const e = Object.assign(document.createElement(t), p); e.append(...h); return e; };
 const fmt = ms => { ms = Math.max(0, Math.round(ms)); return `${ms / 60000 | 0}:${String((ms / 1000 | 0) % 60).padStart(2, '0')}.${String(ms % 1000).padStart(3, '0')}`; };
 const uno = lee('yo', null), yo = { n: '', c: Math.random() * 10 | 0, a: 0, ...(uno || {}) }; let clave = lee('clave', null); if (!clave) { clave = Math.random().toString(36).slice(2) + Date.now().toString(36); guarda('clave', clave); }
-if (BOT) { yo.n = 'Bot ' + (Q.get('bot') || ''); yo.c = (+Q.get('bot') || 0) % 10; yo.a = (+Q.get('bot') || 0) % 3; clave = 'bot' + Q.get('bot') + Math.random(); }
-const aj = { cal: 2, vol: .8, voz: true, cam: 0, ...lee('aj', {}) }; A.ajustes(aj);
+if (BOT) { yo.n = 'Bot ' + (Q.get('bot') || ''); yo.c = (+Q.get('bot') || 0) % 10; yo.a = (+Q.get('bot') || 0) % N_AUTOS; clave = 'bot' + Q.get('bot') + Math.random(); }
+const aj = { cal: 2, vol: .8, mus: .5, voz: true, cam: 0, ...lee('aj', {}) }; A.ajustes(aj); Mu.ajustar({ vol: aj.mus });
 
 // ---------- escena ----------
 let ren; try { ren = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: true, powerPreference: 'high-performance' }); } catch { $('carga').textContent = 'Este navegador no tiene WebGL. Activá la aceleración por hardware o probá con Chrome.'; throw new Error('sin WebGL'); }
@@ -40,7 +41,7 @@ function cargar(tid) {
   esc.background = W.niebla; vista = th.vista || 1; esc.fog = new THREE.Fog(W.niebla, DIST[aj.cal] * (th.vista ? .04 : .22), DIST[aj.cal] * vista); dirSol.copy(dirDe(th)); reflejos(th); clima(th); borrarHuellas(); hemi.color.set(th.noche ? 0x8fa4dd : 0xe9f3ff); hemi.groundColor.set(th.ground[0]).lerp(new THREE.Color(0xffffff), .35); hemi.intensity = th.amb; sol.color.set(th.sol); sol.intensity = th.solI; foco.intensity = th.noche ? 700 : 0; polvo.material.color.set(th.polvo); dibujarMapa();
 }
 // reflejos de la pintura: cielo y suelo del tramo
-function reflejos(th) { const e = new THREE.Scene(), g = new THREE.SphereGeometry(50, 24, 16), p = g.attributes.position, col = [], a = new THREE.Color(th.cielo[1]), b = new THREE.Color(th.cielo[0]), s = new THREE.Color(th.road[0]), k = new THREE.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 50; y > 0 ? k.lerpColors(a, b, Math.pow(y, .6)) : k.lerpColors(a, s, Math.min(1, -y * 6)).multiplyScalar(.7); col.push(k.r, k.g, k.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }); e.add(new THREE.Mesh(g, m)); const lg = new THREE.SphereGeometry(7, 8, 8), lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(th.sol).multiplyScalar(th.noche ? 2 : 6) }), l = new THREE.Mesh(lg, lm); l.position.copy(dirSol).multiplyScalar(40); e.add(l); const rt = pmrem.fromScene(e, .02); ponerEntorno(rt.texture, th.noche ? .9 : .75); envRT?.dispose(); envRT = rt; for (const x of [g, m, lg, lm]) x.dispose(); }
+function reflejos(th) { const e = new THREE.Scene(), g = new THREE.SphereGeometry(50, 64, 40), p = g.attributes.position, col = [], a = new THREE.Color(th.cielo[1]), b = new THREE.Color(th.cielo[0]), s = new THREE.Color(th.road[0]), k = new THREE.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 50; const an = Math.atan2(p.getZ(i), p.getX(i)); y > 0 && y < .1 + .07 * Math.sin(an * 5) + .05 * Math.sin(an * 13 + 1) ? k.set(th.ground[1]).multiplyScalar(.45) : y > 0 ? k.lerpColors(a, b, Math.pow(y, .6)) : k.lerpColors(a, s, Math.min(1, -y * 6)).multiplyScalar(.7); col.push(k.r, k.g, k.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }); e.add(new THREE.Mesh(g, m)); const lg = new THREE.SphereGeometry(7, 8, 8), lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(th.sol).multiplyScalar(th.noche ? 2 : 6) }), l = new THREE.Mesh(lg, lm); l.position.copy(dirSol).multiplyScalar(40); e.add(l); const rt = pmrem.fromScene(e, .02); ponerEntorno(rt.texture, th.noche ? .9 : .75); envRT?.dispose(); envRT = rt; for (const x of [g, m, lg, lm]) x.dispose(); }
 // nieve, hojas o ceniza cayendo alrededor de la cámara
 const NC = 420, cg = new THREE.BufferGeometry(), cpos = new Float32Array(NC * 3).map(() => Math.random() * 44), cm = new THREE.PointsMaterial({ size: .13, transparent: true, opacity: .85, depthWrite: false }), nieve = new THREE.Points(cg, cm); cg.setAttribute('position', new THREE.BufferAttribute(cpos, 3)); nieve.frustumCulled = false; nieve.visible = false; esc.add(nieve); let cae = 1.6;
 function clima(th) { const c = th.sup === 'NIEVE' ? ['nieve', 0xffffff] : th.cae; nieve.visible = !!c && aj.cal > 0; if (c) { cm.color.set(c[1]); cm.size = c[0] === 'hojas' ? .2 : .12; cae = c[0] === 'nieve' ? 2.2 : 1.1; } }
@@ -62,16 +63,16 @@ function conectar() {
   ws.onclose = () => { $('red').hidden = false; id = 0; if (fase !== 'menu' && modo === 'carrera') { alMenu(); msj('', 'Se cortó la conexión y quedaste fuera de la carrera.'); } setTimeout(conectar, 1500); };
   ws.onmessage = e => { const m = JSON.parse(e.data); R[m.t]?.(m); };
 }
-const hola = () => tx({ t: 'hola', k: clave, n: yo.n, c: yo.c, a: yo.a });
+let verServ = ''; const hola = () => tx({ t: 'hola', v: 1, k: clave, n: yo.n, c: yo.c, a: yo.a });
 if (!SOLO) setInterval(() => tx({ t: 'reloj', c: performance.now() }), 5000);
 const R = {
   reloj(m) { const n = performance.now(), r = n - m.c; if (r <= mejor) { mejor = r; off = m.s - (m.c + r / 2); } else mejor += .5; },
   lleno(m) { modal(el('h3', { textContent: 'Sala llena' }), el('p', { textContent: `Ya hay ${m.max} jugadores.` })); },
   hora(t) { t0 = t; },
-  bienvenida(m) { id = m.id; if (SOLO) { $('dir').textContent = 'Corrés contra cinco rivales. Tus puntos y récords quedan en este navegador.'; return; } const h = location.hostname, l = /^(localhost|127\.|\[)/.test(h), L = l ? m.ip : [h]; $('dir').replaceChildren('Para sumarse, abrir: ', ...L.slice(0, 2).flatMap((a, i) => [i ? ' o ' : '', el('b', { textContent: l ? `http://${a}:${m.puerto}` : location.origin })])); },
+  bienvenida(m) { if (verServ && m.v && m.v !== verServ) { location.reload(); return; } verServ = m.v; id = m.id; if (SOLO) { $('dir').textContent = 'Corrés contra cinco rivales. Tus puntos y récords quedan en este navegador.'; return; } const h = location.hostname, l = /^(localhost|127\.|\[)/.test(h), L = l ? m.ip : [h]; $('dir').replaceChildren('Para sumarse, abrir: ', ...L.slice(0, 2).flatMap((a, i) => [i ? ' o ' : '', el('b', { textContent: l ? `http://${a}:${m.puerto}` : location.origin })])); },
   sala(m) { S = m; if (fase === 'menu') { previa(); } pintarSala(); },
   largada(m) {
-    if (!(id in m.grilla)) return; cerrarModal(); A.iniciar(); cargar(m.tramo); modo = 'carrera'; nRace = m.n; choques = m.choques; cierre = 0; sacarOtros(); empezar(m.t0 - off, T.grilla(m.grilla[id]));
+    if (!(id in m.grilla)) return; cerrarModal(); A.iniciar(); cargar(m.tramo); modo = 'carrera'; nRace = m.n; choques = m.choques; cierre = 0; sacarOtros(); empezar(m.t0 - off, T.grilla(m.grilla[id])); setTimeout(() => { if (A.dichas().estado !== 'running') aviso('Tocá una tecla para activar el sonido', 5000); }, 700);
     for (const [i, s] of Object.entries(m.grilla)) if (+i !== id) { const j = jugador(+i); if (!j) continue; const g = crearAuto(j.a, j.c, j.n, j.id % 99); g.rotation.order = 'YXZ'; esc.add(g); const p = T.grilla(s); otros.set(+i, { id: +i, g, n: j.n, col: j.c, x: p.x, y: p.y, z: p.z, yaw: p.yaw, vf: 0, steer: 0, w: 0, prog: T.start, ms: 0, fl: 0, ts: 0 }); }
   },
   pos(m) { if (fase === 'menu' || modo !== 'carrera' || m.n !== nRace) return; for (const [i, x, y, z, yaw, vf, steer, w, prog, fl] of m.d) { const o = otros.get(i); if (o) o.p = { x, y, z, yaw, vf, steer, w, prog, fl, ts: m.s }; } },
@@ -120,19 +121,19 @@ function garaje(primera) {
   n.onkeydown = e => { if (e.key === 'Enter') ok(); }; pinta();
   modal(el('h3', { textContent: primera ? 'Rally Revancha' : 'Garaje' }), el('label', {}, 'Piloto', n), el('label', {}, 'Auto (todos corren igual)', mods), el('label', {}, 'Colores', cols), ...(primera ? [teclas()] : []), boton(primera ? 'ENTRAR' : 'LISTO', ok, 'pri')); n.focus();
 }
-const teclas = () => el('div', { className: 'tec' }, ...[['Flechas o WASD', 'manejar'], ['Espacio', 'freno de mano'], ['R', 'volver a la pista'], ['C', 'cambiar cámara'], ['Esc', 'pausa'], ['Joystick', 'gatillos, stick y A']].flatMap(([a, b]) => [el('b', { textContent: a }), el('span', { textContent: b })]));
+const teclas = () => el('div', { className: 'tec' }, ...[['Flechas o WASD', 'manejar'], ['Espacio', 'freno de mano'], ['R', 'volver a la pista'], ['C', 'cambiar cámara'], ...(Mu.estado().hay ? [['M / N', 'música: parar / siguiente']] : []), ['Esc', 'pausa'], ['Joystick', 'gatillos, stick y A']].flatMap(([a, b]) => [el('b', { textContent: a }), el('span', { textContent: b })]));
 function ajustesUI() {
-  const cal = el('div', { className: 'fila' }), voz = el('div', { className: 'fila' }), v = el('input', { type: 'range', min: 0, max: 1, step: .05, value: aj.vol, oninput() { aj.vol = +v.value; sv(); } }), sv = () => { guarda('aj', aj); A.ajustes(aj); };
+  const cal = el('div', { className: 'fila' }), voz = el('div', { className: 'fila' }), v = el('input', { type: 'range', min: 0, max: 1, step: .05, value: aj.vol, oninput() { aj.vol = +v.value; sv(); } }), vm = el('input', { type: 'range', min: 0, max: 1, step: .05, value: aj.mus, oninput() { aj.mus = +vm.value; sv(); Mu.ajustar({ vol: aj.mus }); } }), sv = () => { guarda('aj', aj); A.ajustes(aj); };
   const pinta = () => { cal.replaceChildren(...['Baja', 'Media', 'Alta'].map((t, i) => boton(t, () => { aj.cal = i; sv(); calidad(); if (fase === 'menu') previa(); pinta(); }, aj.cal === i ? 'on' : ''))); voz.replaceChildren(...['Sí', 'No'].map((t, i) => boton(t, () => { aj.voz = !i; sv(); pinta(); }, aj.voz === !i ? 'on' : ''))); }; pinta();
-  modal(el('h3', { textContent: 'Ajustes' }), el('label', {}, 'Volumen', v), el('label', {}, 'Voz del copiloto', voz), el('label', {}, 'Gráficos', cal), teclas(), boton('Listo', cerrarModal));
+  modal(el('h3', { textContent: 'Ajustes' }), el('label', {}, 'Volumen del juego', v), ...(Mu.estado().hay ? [el('label', {}, 'Volumen de la música', vm)] : []), el('label', {}, 'Voz del copiloto', voz), el('label', {}, 'Gráficos', cal), teclas(), boton('Listo', cerrarModal));
 }
 function menuPausa() { if (fase === 'menu') return; pausa = true; modal(el('h3', { textContent: modo === 'carrera' && !SOLO ? 'La carrera sigue' : 'Pausa' }), boton('Seguir', cerrarModal, 'pri'), ...(modo === 'practica' ? [boton('Empezar de nuevo', () => { cerrarModal(); practicar(T.st.id); })] : []), boton(modo === 'carrera' ? 'Abandonar' : 'Volver a la sala', () => { cerrarModal(); if (modo === 'carrera') tx({ t: 'abandono' }); alMenu(); })); }
 $('bpausa').onclick = menuPausa;
 
 // ---------- carrera ----------
-function empezar(cuando, p) { fase = 'cuenta'; t0 = cuando; simT = 0; fin = null; notaI = 0; cb = -1; verA = 0; ultGolpe = 0; ponerMio(p); clavePrevia = ''; $('menu').hidden = true; $('hud').hidden = false; $('carga').hidden = true; $('aviso').textContent = ''; $('grande').replaceChildren(); document.activeElement?.blur(); camOk = false; }
+function empezar(cuando, p) { fase = 'cuenta'; Mu.ajustar({ carrera: true }); t0 = cuando; simT = 0; fin = null; notaI = 0; cb = -1; verA = 0; ultGolpe = 0; ponerMio(p); clavePrevia = ''; $('menu').hidden = true; $('hud').hidden = false; $('carga').hidden = true; $('aviso').textContent = ''; $('grande').replaceChildren(); document.activeElement?.blur(); camOk = false; }
 function practicar(tid = S?.cfg.tramo) { if (!tid) return; A.iniciar(); cargar(tid); modo = 'practica'; sacarOtros(); tx({ t: 'prac', tramo: tid, en: 3000 }); empezar(performance.now() + 3000, T.pose(T.start - 3, 0)); }
-function alMenu() { if (modo === 'practica') tx({ t: 'prac' }); fase = 'menu'; modo = ''; sacarOtros(); $('hud').hidden = true; $('menu').hidden = !yo.n; clavePrevia = ''; A.motor(0, 0, 0, 1, 0, false); previa(); pintarSala(); camOk = false; }
+function alMenu() { if (modo === 'practica') tx({ t: 'prac' }); fase = 'menu'; modo = ''; Mu.ajustar({ carrera: false }); sacarOtros(); $('hud').hidden = true; $('menu').hidden = !yo.n; clavePrevia = ''; A.motor(0, 0, 0, 1, 0, false); previa(); pintarSala(); camOk = false; }
 let tg = 0, ta = 0; function grande(t, s = '', ms = 1200) { $('grande').replaceChildren(t, ...(s ? [el('small', { textContent: s })] : [])); clearTimeout(tg); tg = setTimeout(() => $('grande').replaceChildren(), ms); }
 function aviso(t, ms = 3500) { $('aviso').textContent = t; clearTimeout(ta); ta = setTimeout(() => $('aviso').textContent = '', ms); }
 
@@ -140,12 +141,18 @@ const K = {}, MAPA = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'freno', KeyS: 'f
 const escribe = e => /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && !e.repeat) { if (fase !== 'menu') pausa ? cerrarModal() : menuPausa(); else if (yo.n && id) cerrarModal(); return; }
+  if (!escribe(e) && !e.repeat && !e.ctrlKey && !e.metaKey) { if (e.code === 'KeyM') Mu.alternar(); if (e.code === 'KeyN') Mu.siguiente(); }
   if (escribe(e) || fase === 'menu' || pausa) return; const k = MAPA[e.code]; if (k) { K[k] = 1; e.preventDefault(); }
   if (e.repeat) return; if (e.code === 'KeyR') volver(); if (e.code === 'KeyC') camara(); if (fase === 'fin' && (k === 'izq' || k === 'der')) verA += k === 'der' ? 1 : -1;
 });
 addEventListener('keyup', e => { const k = MAPA[e.code]; if (k) K[k] = 0; }); addEventListener('blur', () => { for (const k in K) K[k] = 0; });
 function volver() { if (fase === 'corre') { reubicar(c, T, Math.min(c.prog, T.finish - 2)); camOk = false; } } function camara() { aj.cam = (aj.cam + 1) % 3; guarda('aj', aj); }
 if (matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches) { document.body.classList.add('tactil'); $('tactil').hidden = false; for (const b of $('tactil').children) { b.onpointerdown = e => { b.setPointerCapture(e.pointerId); K[b.dataset.k] = 1; }; b.onpointerup = b.onpointercancel = () => K[b.dataset.k] = 0; b.oncontextmenu = e => e.preventDefault(); } }
+// el navegador bloquea el audio hasta que haya un clic o una tecla: el que solo espera la largada lo activa al manejar
+for (const t of ['pointerup', 'keydown']) addEventListener(t, () => A.iniciar());
+// música: arranca con el primer clic o tecla (los navegadores no dejan antes)
+function pintarMusica(nuevo) { const m = Mu.estado(); $('musica').hidden = !m.hay; if (!m.hay) return; $('mtema').textContent = m.tema; $('mpausa').textContent = m.suena ? 'Parar' : 'Tocar'; if (nuevo && fase !== 'menu') aviso('♪ ' + m.tema, 3000); }
+if (!BOT && !('solo' in document.documentElement.dataset)) { Mu.cargar(pintarMusica); $('mpausa').onclick = Mu.alternar; $('msig').onclick = Mu.siguiente; const g = e => { if (e.target.closest?.('#musica') || e.code === 'KeyM' || e.code === 'KeyN') return; Mu.iniciar(); if (Mu.estado().suena) for (const t of ['pointerup', 'keydown']) removeEventListener(t, g); }; for (const t of ['pointerup', 'keydown']) addEventListener(t, g); }
 let padAnt = {};
 function entrada() {
   if (BOT || (Q.has('test') && window.__auto)) { inp = piloto(c, T, .72); return; }
@@ -169,7 +176,7 @@ function simular(now) {
       c.x = a[0] + (c.x - a[0]) * .6; c.z = a[1] + (c.z - a[1]) * .6; c.vx = a[2] + (c.vx - a[2]) * .6; c.vz = a[3] + (c.vz - a[3]) * .6; if (F > c.golpe) c.golpe = F;
     }
     const f = Math.max(c.golpe, c.caida * .5); if (f > 2.5 && simT - ultGolpe > 180) { ultGolpe = simT; A.golpe(f); sacudon = Math.min(.5, f * .03); for (let i = 0; i < 8; i++) echar(c.x, c.y + .4, c.z, 0, 0, 1); }
-    if (fase === 'corre' && c.prog >= T.finish) { const u = c.prog > prev ? (T.finish - prev) / (c.prog - prev) : 1, ms = Math.round(simT - PASO * 1000 * (1 - Math.max(0, Math.min(1, u)))); fase = 'fin'; fin = { ms, t: now }; if (modo === 'carrera') tx({ t: 'fin', n: nRace, ms }); else { tx({ t: 'pracfin', ms }); const k = 'mt.' + T.st.id, a = lee(k, 0); if (!a || ms < a) guarda(k, ms); grande(fmt(ms), a ? (ms < a ? `Mejoraste ${((a - ms) / 1000).toFixed(3)} s` : `A ${((ms - a) / 1000).toFixed(3)} s de tu mejor`) : 'Primer tiempo', 6000); setTimeout(() => { if (fase === 'fin' && modo === 'practica' && !pausa) menuPausa(); }, 3500); } A.fanfarria(true); }
+    if (fase === 'corre' && c.prog >= T.finish) { const u = c.prog > prev ? (T.finish - prev) / (c.prog - prev) : 1, ms = Math.round(simT - PASO * 1000 * (1 - Math.max(0, Math.min(1, u)))); fase = 'fin'; fin = { ms, t: now }; if (modo === 'carrera') tx({ t: 'fin', n: nRace, ms }); else { tx({ t: 'pracfin', ms }); const k = 'mt.' + claveRec(T.st.id), a = lee(k, 0); if (!a || ms < a) guarda(k, ms); grande(fmt(ms), a ? (ms < a ? `Mejoraste ${((a - ms) / 1000).toFixed(3)} s` : `A ${((ms - a) / 1000).toFixed(3)} s de tu mejor`) : 'Primer tiempo', 6000); setTimeout(() => { if (fase === 'fin' && modo === 'practica' && !pausa) menuPausa(); }, 3500); } A.fanfarria(true); }
     if (c.perdido > 2.2 && fase === 'corre') { volver(); aviso('De vuelta a la pista'); }
   }
   return (meta - simT) / 1000;
@@ -187,7 +194,7 @@ function remotos(dt) {
 let camOk = false, cyaw = 0, sacudon = 0; const cp = new THREE.Vector3(), cl = new THREE.Vector3();
 function mover(o, dt) {
   const s = Math.sin(o.yaw), k = Math.cos(o.yaw);
-  if (fase === 'menu') { const a = o.yaw + .62 + Math.sin(performance.now() / 9000) * .28; cam.position.set(o.x + Math.sin(a) * 6.4, 0, o.z + Math.cos(a) * 6.4); cam.position.y = Math.max(o.y + 1.55, T.height(cam.position.x, cam.position.z) + .7); cam.lookAt(o.x, o.y + .75, o.z); if (cam.fov !== 48) { cam.fov = 48; cam.updateProjectionMatrix(); } return; }
+  if (fase === 'menu') { const a = o.yaw + .62 + Math.sin(performance.now() / 9000) * .28; cam.position.set(o.x + Math.sin(a) * 5.9, 0, o.z + Math.cos(a) * 5.9); cam.position.y = Math.max(o.y + 1.45, T.height(cam.position.x, cam.position.z) + .7); cam.lookAt(o.x, o.y + .75, o.z); if (cam.fov !== 48) { cam.fov = 48; cam.updateProjectionMatrix(); } return; }
   if (!camOk) cyaw = o.yaw; const v = Math.abs(o.vf), mv = o.vx !== undefined && v > 6 && o.vf > 0 ? Math.atan2(o.vx, o.vz) : o.yaw; let ob = Math.atan2(Math.sin(mv - o.yaw), Math.cos(mv - o.yaw)) * .45 + o.yaw; let d = Math.atan2(Math.sin(ob - cyaw), Math.cos(ob - cyaw)); cyaw += d * (camOk ? 1 - Math.exp(-6.5 * dt) : 1);
   const fov = 62 + Math.min(18, v * .38); if (Math.abs(fov - cam.fov) > .05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); } const S = Math.sin(cyaw), C = Math.cos(cyaw);
   if (aj.cam === 2 && fase !== 'fin') { cam.position.set(o.x + s * .45, o.y + 1.42, o.z + k * .45); cl.set(o.x + s * 20, o.y + 1.1 - Math.sin(mio.userData.px || 0) * 14, o.z + k * 20); camOk = true; }
@@ -195,14 +202,14 @@ function mover(o, dt) {
   if (sacudon > .003) { cam.position.x += (Math.random() - .5) * sacudon; cam.position.y += (Math.random() - .5) * sacudon; sacudon *= Math.exp(-7 * dt); } cam.lookAt(cl);
 }
 // ---------- HUD ----------
-const ANG = [0, 175, 112, 82, 56, 36, 18], NOM = ['', 'horquilla', 'dos', 'tres', 'cuatro', 'cinco', 'seis'];
+const ANG = [0, 175, 112, 82, 56, 36, 18];
 function icono(n) {
   if (n.salto) return '<svg viewBox="0 0 88 88"><path d="M12 62Q44 22 76 62" fill="none" stroke="currentColor" stroke-width="8"/><path d="M44 12v18M36 22l8 9 8-9" fill="none" stroke="currentColor" stroke-width="6"/></svg>';
   const a = ANG[n.sev] * Math.PI / 180, r = 13 + n.sev * n.sev * 2.4, L = Math.min(r * a, 36), aa = n.sev === 1 ? a : L / r; let x = 0, y = 0, P = [[0, 24], [0, 0]]; for (let i = 1; i <= 10; i++) { const t = aa * i / 10; P.push([(1 - Math.cos(t)) * r, -Math.sin(t) * r]); } const f = [Math.sin(aa), -Math.cos(aa)], u = P.at(-1); if (n.sev > 1) P.push([u[0] + f[0] * 5, u[1] + f[1] * 5]); const e = P.at(-1), xs = P.map(p => p[0]), ys = P.map(p => p[1]), ox = 42 - (Math.min(...xs) + Math.max(...xs)) / 2 * n.dir, oy = 42 - (Math.min(...ys) + Math.max(...ys)) / 2; const pt = ([x, y]) => `${(x * n.dir + ox).toFixed(1)} ${(y + oy).toFixed(1)}`, w = 9, tip = [e[0] + f[0] * 12, e[1] + f[1] * 12];
   return `<svg viewBox="0 0 88 88"><path d="M${P.map(pt).join('L')}" fill="none" stroke="currentColor" stroke-width="8"/><path d="M${pt(tip)}L${pt([e[0] - f[1] * w, e[1] + f[0] * w])}L${pt([e[0] + f[1] * w, e[1] - f[0] * w])}Z" fill="currentColor"/></svg>`;
 }
 let notaV = ''; function notas() {
-  const N = T.notes; while (notaI < N.length && c.idx > N[notaI].i + N[notaI].n * .7) notaI++; const V = []; for (let i = notaI; i < N.length && V.length < 2; i++) { const d = (N[i].i - c.idx) * DS; if (d < 40 + Math.max(0, c.vf) * 3.4) { V.push(N[i]); if (!N[i].dicha || N[i].dicha !== t0) { N[i].dicha = t0; if (!V[1] || true) A.decir(N[i].salto ? 'salto' : N[i].sev === 1 ? 'horquilla ' + (N[i].dir > 0 ? 'derecha' : 'izquierda') : (N[i].dir > 0 ? 'derecha ' : 'izquierda ') + NOM[N[i].sev]); } } else break; }
+  const N = T.notes; while (notaI < N.length && c.idx > N[notaI].i + N[notaI].n * .7) notaI++; const V = []; for (let i = notaI; i < N.length && V.length < 2; i++) { const d = (N[i].i - c.idx) * DS; if (d < 40 + Math.max(0, c.vf) * 3.4) { V.push(N[i]); if (!N[i].dicha || N[i].dicha !== t0) { N[i].dicha = t0; if (!V[1] || true) A.decir(N[i].salto ? 'salto' : (N[i].dir > 0 ? 'd' : 'i') + N[i].sev); } } else break; }
   const k = V.map(n => n.i).join() + fase; if (k === notaV) return; notaV = k; $('notas').innerHTML = fase === 'fin' ? '' : V.map(n => `<div class="nota${!n.salto && n.sev <= 2 ? ' dura' : ''}">${icono(n)}${n.salto || n.sev === 1 ? '' : `<b>${n.sev}</b>`}</div>`).join('');
 }
 const fondo = document.createElement('canvas'); let mp = null; fondo.width = fondo.height = 360;
@@ -211,7 +218,7 @@ let th = 0; function hud(now) {
   $('reloj').textContent = fmt(fin ? fin.ms : fase === 'cuenta' ? 0 : simT); if (now - th < 90) return; th = now;
   notas(); const v = Math.abs(c.vf), m = A.marcha(c.vf); $('vel').firstChild.textContent = Math.round(v * 3.6); $('marcha').textContent = c.vf < -.5 ? 'R' : m.g; $('rpm').firstChild.style.transform = `scaleX(${v < 1 && !inp.gas ? .12 : m.rpm})`; $('avance').firstChild.style.transform = `scaleX(${Math.max(0, Math.min(1, (c.prog - T.start) / (T.finish - T.start)))})`;
   const g = $('mapa').getContext('2d'); g.clearRect(0, 0, 360, 360); g.drawImage(fondo, 0, 0); const P = (x, z, col, r) => { g.fillStyle = col; g.strokeStyle = '#0c1c22'; g.lineWidth = 4; g.beginPath(); g.arc(...mp(x, z), r, 0, 7); g.fill(); g.stroke(); }; for (const o of otros.values()) P(o.x, o.z, hexa(COLORES[o.col][0]), 9); P(c.x, c.z, '#ff7a1a', 12);
-  if (modo === 'carrera') { const L = [{ id, n: yo.n, col: yo.c, prog: c.prog, ms: fin?.ms || 0, vf: c.vf }, ...otros.values()].sort((a, b) => (a.ms || 1e12) - (b.ms || 1e12) || b.prog - a.prog), p = L[0]; $('puestos').replaceChildren(...L.slice(0, 16).map((o, i) => el('li', { className: o.id === id ? 'yo' : '' }, String(i + 1), punto(o.col), el('span', { textContent: o.n }), el('small', { textContent: o.ms ? fmt(o.ms) : i && !p.ms ? `+${((p.prog - o.prog) * DS / Math.max(12, o.vf)).toFixed(1)}` : '' })))); if (cierre && fase !== 'menu') { const q = Math.ceil((cierre - now) / 1000); if (q > 0 && q <= 90 && !$('aviso').textContent) aviso(fase === 'fin' ? `Esperando a los demás · ${q} s · ◀ ▶ para mirar` : `Quedan ${q} s para llegar`, 950); } } else $('puestos').replaceChildren(...(lee('mt.' + T.st.id, 0) ? [el('li', {}, 'Tu mejor', el('small', { textContent: fmt(lee('mt.' + T.st.id, 0)) }))] : []));
+  if (modo === 'carrera') { const L = [{ id, n: yo.n, col: yo.c, prog: c.prog, ms: fin?.ms || 0, vf: c.vf }, ...otros.values()].sort((a, b) => (a.ms || 1e12) - (b.ms || 1e12) || b.prog - a.prog), p = L[0]; $('puestos').replaceChildren(...L.slice(0, 16).map((o, i) => el('li', { className: o.id === id ? 'yo' : '' }, String(i + 1), punto(o.col), el('span', { textContent: o.n }), el('small', { textContent: o.ms ? fmt(o.ms) : i && !p.ms ? `+${((p.prog - o.prog) * DS / Math.max(12, o.vf)).toFixed(1)}` : '' })))); if (cierre && fase !== 'menu') { const q = Math.ceil((cierre - now) / 1000); if (q > 0 && q <= 90 && !$('aviso').textContent) aviso(fase === 'fin' ? `Esperando a los demás · ${q} s · ◀ ▶ para mirar` : `Quedan ${q} s para llegar`, 950); } } else $('puestos').replaceChildren(...(lee('mt.' + claveRec(T.st.id), 0) ? [el('li', {}, 'Tu mejor', el('small', { textContent: fmt(lee('mt.' + claveRec(T.st.id), 0)) }))] : []));
 }
 // ---------- bucle ----------
 let ant = performance.now(), envio = 0, lentos = 0, cuadros = 0, tq = 0;

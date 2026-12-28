@@ -1,14 +1,14 @@
 // Modo web: reemplaza al servidor y corre rivales con la misma física que el jugador
 import { nuevoAuto, paso, piloto, reubicar, PASO } from './physics.js';
 import { DS } from './track.js';
-import { TRAMOS, tramoPorId } from './stages.js';
+import { TRAMOS, tramoPorId, claveRec, N_AUTOS } from './stages.js';
 const NOM = ['Tano', 'Colo', 'Vasco', 'Rusa', 'Pampa'], PUNTOS = [10, 8, 6, 5, 4, 3], HAB = [[.3, .36, .42, .48, .54], [.46, .53, .6, .67, .74], [.8, .9, 1, 1.1, 1.2]], DIF = ['fácil', 'normal', 'difícil'];
 export function crearSolo({ R, yo, lee, guarda, pista }) {
   const cfg = { tramo: TRAMOS[0].id, choques: true, dif: lee('dif', 1) }; let C = null, camp = lee('scamp', {}), timers = [];
-  const bots = () => NOM.map((n, i) => ({ id: i + 2, n, c: (yo.c + 1 + i * 2) % 10 === yo.c ? (yo.c + 5) % 10 : (yo.c + 1 + i * 2) % 10, a: i % 3 }));
-  const orden = () => Object.values(camp).sort((a, b) => b.pts - a.pts), recs = t => lee('srec.' + t, []);
+  const bots = () => NOM.map((n, i) => ({ id: i + 2, n, c: (yo.c + 1 + i * 2) % 10 === yo.c ? (yo.c + 5) % 10 : (yo.c + 1 + i * 2) % 10, a: (yo.a + 1 + i) % N_AUTOS }));
+  const orden = () => Object.values(camp).sort((a, b) => b.pts - a.pts), recs = t => lee('srec.' + claveRec(t), []);
   const sala = () => R.sala({ host: 1, cfg: { ...cfg }, dif: DIF[cfg.dif], corriendo: !!C, camp: orden(), rec: recs(cfg.tramo), j: [{ id: 1, n: yo.n, c: yo.c, a: yo.a }, ...bots()].map(j => ({ ...j, en: !!C && !C.ms[j.id] })) });
-  const record = (t, ms) => { const L = recs(t), ok = !L.length || ms < L[0].ms; L.push({ n: yo.n, ms }); L.sort((a, b) => a.ms - b.ms); guarda('srec.' + t, L.slice(0, 10)); return ok; };
+  const record = (t, ms) => { const L = recs(t), ok = !L.length || ms < L[0].ms; L.push({ n: yo.n, ms }); L.sort((a, b) => a.ms - b.ms); guarda('srec.' + claveRec(t), L.slice(0, 10)); return ok; };
   const cancelar = () => { timers.forEach(clearTimeout); timers = []; C = null; };
   function avanzar(b, hasta) { // simula un rival hasta ese instante de carrera
     const T = C.T; while (b.t + PASO * 1000 <= hasta && !C.ms[b.id]) {

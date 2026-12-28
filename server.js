@@ -1,22 +1,38 @@
 import http from 'node:http'; import zlib from 'node:zlib'; import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { TRAMOS, tramoPorId } from './public/js/stages.js';
+import { TRAMOS, tramoPorId, claveRec, N_AUTOS } from './public/js/stages.js';
 import { buildTrack } from './public/js/track.js';
 
-const DIR = path.dirname(fileURLToPath(import.meta.url)), PUB = path.join(DIR, 'public'), LIB = path.join(DIR, 'node_modules', 'three', 'build');
+const DIR = path.dirname(fileURLToPath(import.meta.url)), PUB = path.join(DIR, 'public'), LIB = path.join(DIR, 'node_modules', 'three', 'build'), MUS = process.env.MUSICA || path.join(DIR, 'musica');
 const PORT = +(process.env.PORT || 3000), DATA = process.env.DATOS || path.join(DIR, 'datos.json');
 const ESPERA = +(process.env.ESPERA || 8000), CIERRE = +(process.env.CIERRE || 90000), MAX = 16, PUNTOS = [10, 8, 6, 5, 4, 3, 2, 1];
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2' };
 
 let db = { records: {}, camp: {} };
 try { const d = JSON.parse(fs.readFileSync(DATA, 'utf8')); db = { records: d.records || {}, camp: d.camp || {} }; }
 catch (e) { if (e.code !== 'ENOENT') { try { fs.copyFileSync(DATA, DATA + '.roto'); } catch {} console.log('datos.json no se pudo leer; guardé una copia en datos.json.roto'); } }
 function guardar() { try { fs.writeFileSync(DATA + '.tmp', JSON.stringify(db, null, 1)); fs.renameSync(DATA + '.tmp', DATA); } catch (e) { console.log('No pude guardar datos:', e.message); } }
 
+// Música: lo que haya en la carpeta musica/ (no va al repo). Se manda por partes para que arranque enseguida
+const AUD = { '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.wav': 'audio/wav', '.flac': 'audio/flac' };
+const titulo = f => path.parse(f).name.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/[_\s]+/g, ' ').replace(/^[\s\-–]+|[\s\-–]+$/g, '').slice(0, 70);
+function musica(u, q, r) {
+  fs.readdir(MUS, (e, L) => {
+    L = (L || []).filter(f => AUD[path.extname(f).toLowerCase()]); const f = u.slice(8);
+    if (f === 'lista.json') { r.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' }); r.end(JSON.stringify(L.map(f => ({ f, t: titulo(f) })))); return; }
+    if (!L.includes(f)) { r.writeHead(404).end('No existe'); return; }
+    const p = path.join(MUS, f); fs.stat(p, (e2, st) => {
+      if (e2 || !st.isFile()) { r.writeHead(404).end('No existe'); return; } const h = { 'Content-Type': AUD[path.extname(f).toLowerCase()], 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=86400' }, m = /^bytes=(\d*)-(\d*)$/.exec(q.headers.range || ''); let a = 0, b = st.size - 1, cod = 200;
+      if (m && (m[1] || m[2])) { if (m[1]) { a = +m[1]; if (m[2]) b = Math.min(b, +m[2]); } else a = Math.max(0, st.size - +m[2]); if (a > b) { r.writeHead(416, { 'Content-Range': 'bytes */' + st.size }).end(); return; } cod = 206; h['Content-Range'] = `bytes ${a}-${b}/${st.size}`; }
+      h['Content-Length'] = b - a + 1; r.writeHead(cod, h); if (q.method === 'HEAD') { r.end(); return; } const s = fs.createReadStream(p, { start: a, end: b }); s.on('error', () => r.destroy()); r.on('close', () => s.destroy()); s.pipe(r);
+    });
+  });
+}
 const cache = new Map(); // archivos ya comprimidos: por túnel pesan mucho menos
 const server = http.createServer((q, r) => {
   let u; try { u = decodeURIComponent(q.url.split('?')[0]); } catch { r.writeHead(400).end(); return; }
   if (u === '/') u = '/index.html';
+  if (u.startsWith('/musica/')) { musica(u, q, r); return; }
   const base = u.startsWith('/lib/') ? LIB : PUB, f = path.join(base, u.startsWith('/lib/') ? u.slice(5) : u);
   if (!f.startsWith(base + path.sep)) { r.writeHead(403).end(); return; }
   fs.stat(f, (e, st) => {
@@ -32,6 +48,8 @@ const server = http.createServer((q, r) => {
 });
 const wss = new WebSocketServer({ server, maxPayload: 4096 });
 
+// Huella del juego: si cambia al reiniciar, las páginas que quedaron abiertas se recargan solas
+const VER = (() => { const h = crypto.createHash('sha1'); for (const d of [PUB, path.join(PUB, 'js')]) for (const f of fs.readdirSync(d).sort()) if (/\.(js|css|html)$/.test(f)) h.update(fs.readFileSync(path.join(d, f))); return h.digest('hex').slice(0, 10); })();
 const J = new Map(); // id -> jugador
 let sig = 1, host = 0, cfg = { tramo: TRAMOS[0].id, choques: true }, carrera = null, nCarrera = 0;
 const largos = new Map(), largo = id => { if (!largos.has(id)) { if (largos.size > 200) largos.clear(); largos.set(id, buildTrack(tramoPorId(id)).len); } return largos.get(id); };
@@ -40,11 +58,11 @@ const todos = m => { const s = JSON.stringify(m); for (const j of J.values()) ma
 const limpio = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n);
 const campeonato = () => Object.values(db.camp).sort((a, b) => b.pts - a.pts || b.v - a.v).slice(0, 20).map(c => ({ n: c.n, pts: c.pts, v: c.v }));
 function sala() {
-  todos({ t: 'sala', host, cfg, corriendo: !!carrera, camp: campeonato(), rec: (db.records[cfg.tramo] || []).slice(0, 10).map(({ n, ms }) => ({ n, ms })),
+  todos({ t: 'sala', host, cfg, corriendo: !!carrera, camp: campeonato(), rec: (db.records[claveRec(cfg.tramo)] || []).slice(0, 10).map(({ n, ms }) => ({ n, ms })),
     j: [...J.values()].map(j => ({ id: j.id, n: j.n, c: j.c, a: j.a, en: !!(carrera && carrera.p.has(j.id) && !carrera.p.get(j.id).listo), pr: !!j.prac })) });
 }
 function record(tr, j, ms) {
-  const L = db.records[tr] ||= [], prev = L.find(r => r.k === j.k); if (prev && prev.ms <= ms) return false;
+  const L = db.records[claveRec(tr)] ||= [], prev = L.find(r => r.k === j.k); if (prev && prev.ms <= ms) return false;
   if (prev) { prev.ms = ms; prev.n = j.n; } else L.push({ k: j.k, n: j.n, ms }); L.sort((a, b) => a.ms - b.ms); L.length = Math.min(L.length, 50); guardar(); return L[0].k === j.k;
 }
 // El tiempo lo mide el cliente (al milisegundo); el servidor lo contrasta con su propio reloj
@@ -76,12 +94,12 @@ wss.on('connection', ws => {
     let m; try { m = JSON.parse(raw); } catch { return; } if (!m || typeof m !== 'object') return;
     if (m.t === 'reloj') { ws.send(JSON.stringify({ t: 'reloj', c: m.c, s: Date.now() })); return; }
     if (m.t === 'hola') {
-      const datos = { n: limpio(m.n, 14) || 'Piloto', c: (m.c | 0) % 10, a: (m.a | 0) % 3 };
+      const datos = { n: limpio(m.n, 14) || 'Piloto', c: Math.abs(m.c | 0) % 10, a: Math.abs(m.a | 0) % N_AUTOS };
       if (j) { Object.assign(j, datos); sala(); return; }
       if (J.size >= MAX) { ws.send(JSON.stringify({ t: 'lleno', max: MAX })); ws.close(); return; }
       j = { id: sig++, ws, k: limpio(m.k, 40) || 'x' + sig + Math.random(), pos: null, prac: null, ...datos };
       J.set(j.id, j); if (!J.has(host)) host = j.id;
-      manda(j, { t: 'bienvenida', id: j.id, ip: ips(), puerto: PORT }); sala(); return;
+      manda(j, { t: 'bienvenida', id: j.id, v: VER, ip: ips(), puerto: PORT }); sala(); if (!m.v) manda(j, { t: 'chat', n: '', m: 'Hay una versión nueva del juego: apretá F5.' }); return;
     }
     if (!j) return; const p = carrera?.p.get(j.id);
     switch (m.t) {
@@ -100,7 +118,7 @@ wss.on('connection', ws => {
       }
       case 'abandono': if (p && !p.listo) { p.listo = true; todos({ t: 'chat', n: '', m: j.n + ' abandonó' }); sala(); revisar(); } break;
       case 'prac': j.pos = null; j.prac = m.tramo && tramoPorId(m.tramo) && (!p || p.listo) ? { tramo: m.tramo, t0: Date.now() + (Math.max(0, Math.min(5000, m.en | 0))) } : null; sala(); break;
-      case 'pracfin': { if (!j.prac) break; const { tramo, t0 } = j.prac, ms = tiempo(m.ms, t0, tramo); j.prac = null; if (!ms) break; const rec = record(tramo, j, ms); if (rec) todos({ t: 'chat', n: '', m: `¡${j.n} hizo récord en ${tramoPorId(tramo).nombre}!` }); manda(j, { t: 'pracok', ms, tramo, rec: rec, top: db.records[tramo].slice(0, 5).map(({ n, ms }) => ({ n, ms })) }); sala(); break; }
+      case 'pracfin': { if (!j.prac) break; const { tramo, t0 } = j.prac, ms = tiempo(m.ms, t0, tramo); j.prac = null; if (!ms) break; const rec = record(tramo, j, ms); if (rec) todos({ t: 'chat', n: '', m: `¡${j.n} hizo récord en ${tramoPorId(tramo).nombre}!` }); manda(j, { t: 'pracok', ms, tramo, rec: rec, top: db.records[claveRec(tramo)].slice(0, 5).map(({ n, ms }) => ({ n, ms })) }); sala(); break; }
       case 'chat': { const s = limpio(m.m, 120); if (s) todos({ t: 'chat', n: j.n, c: j.c, m: s }); break; }
     }
   });

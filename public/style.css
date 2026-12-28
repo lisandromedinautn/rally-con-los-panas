@@ -42,3 +42,7 @@ h1{font-size:66px;line-height:.8;padding-bottom:4px;transform:skewX(-6deg);trans
 #menu #der{padding:22px 22px 22px 60px;width:350px}
 @media(max-width:900px){#menu #der{padding:14px;width:50%}}@media(max-width:560px){#menu #der{width:100%}}
 #fechas{gap:5px}#fechas button{padding:7px 3px;font-size:15px;line-height:1.05}#fechas button.on{background:var(--o);border-color:var(--o2);color:#1d0d00}#cards canvas{width:72px;height:50px}#cards button{height:82px}#cards button span,#cards button small{max-width:none}#cards button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+#musica{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:9px;align-items:center;max-width:min(440px,calc(100vw - 800px));background:#0c1c22d9;border:1px solid var(--l);border-radius:8px;padding:7px 11px;font-size:15px;z-index:2}#musica>span{color:var(--o2)}#mtema{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#musica button{flex:none}#hud:not([hidden])~#musica{display:none}
+@media(max-width:1180px){#musica{max-width:300px}#mtema{display:none}}@media(max-width:900px){#musica{display:none}}
+@media(max-height:800px){h1{font-size:48px}h1 span{font-size:30px}#menu section{gap:8px;padding-top:14px;padding-bottom:12px}#cards button{height:70px}#blargar{padding:7px;font-size:26px}}

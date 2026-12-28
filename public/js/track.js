@@ -10,7 +10,9 @@ export function noise(x, y, s) {
 export const sstep = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const RAD = [0, 15, 24, 38, 58, 90, 140];
 
-// Tramo dibujado: la curva del dibujo a escala, con curvas chicas encima para que haya manejo
+// Tramo dibujado: la curva del dibujo a escala, con curvas suaves encima y, en algunas partes, lugares CERRADOS (chicanas y codos)
+// CERRADO: metros que se aparta el camino en esos lugares; RMIN: radio más chico permitido
+const CERRADO = 1, RMIN = 13;
 function trazadoRuta(st) {
   const P = st.ruta.split(' ').map(c => c.split(',').map(Number)), at = i => P[Math.max(0, Math.min(P.length - 1, i))], base = [];
   for (let i = 0; i < P.length - 1; i++) { const a = at(i - 1), b = at(i), c = at(i + 1), e = at(i + 2), p = [b, [b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6], [c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6], c]; for (let q = 0; q < 60; q++) { const t = q / 60, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; base.push([-(w[0] * p[0][0] + w[1] * p[1][0] + w[2] * p[2][0] + w[3] * p[3][0]), -(w[0] * p[0][1] + w[1] * p[1][1] + w[2] * p[2][1] + w[3] * p[3][1])]); } }
@@ -19,15 +21,15 @@ function trazadoRuta(st) {
   const curvaDe = (L, i) => { const a = L[i - 1], b = L[i], c = L[i + 1], x = Math.atan2(b[0] - a[0], b[1] - a[1]), y = Math.atan2(c[0] - b[0], c[1] - b[1]); return -Math.atan2(Math.sin(y - x), Math.cos(y - x)) / DS; };
   const largo = L => { let s = 0; for (let i = 1; i < L.length; i++) s += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return s; }, l0 = largo(base), nPts = Math.round(st.largo / DS), sd = st.seed;
   for (let att = 0; att < 60; att++) {
-    const amp = (st.zigzag ? 44 : 11 + st.dif * 3.4) * (1 - att * .012), onda = st.zigzag || 215 - st.dif * 15; let k = st.largo / l0 * .95, L;
+    const amp = (st.zigzag ? 44 : 11 + st.dif * 3.4) * (1 - att * .012), onda = st.zigzag || 215 - st.dif * 15, Q = rng(sd * 131 + att * 17), nc = Math.max(3, Math.round(st.largo / 1000 * (.45 + st.dif * .1))), cerr = Array.from({ length: nc }, (_, i) => { const codo = Q() < .45, H = codo ? 50 + Q() * 12 : 88 + Q() * 22; return { s: .07 + .86 * (i + .25 + Q() * .5) / nc, codo, H, l: 92 + Q() * 22, a: (codo ? 27 + Q() * 9 : 15 + Q() * 5) * (Q() < .5 ? 1 : -1) * CERRADO * (1 - Math.max(0, att - 12) * .018) }; }); let k = st.largo / l0 * .95, L;
     for (let it = 0; it < 6; it++) {
       const B = remuestrear(base.map(p => [p[0] * k, p[1] * k]), DS), n = B.length, D = []; let fase = 0;
-      for (let i = 0; i < n; i++) { const s = i * DS, a = B[Math.max(0, i - 1)], b = B[Math.min(n - 1, i + 1)], h = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; fase += 2 * Math.PI * DS / (onda * (.72 + .6 * noise(s / 170, att, sd + 3))); const e = sstep(.22, .6, noise(s / 230, att + .5, sd + 4)) * sstep(60, 170, s) * sstep(60, 170, (n - 1 - i) * DS), w = amp * (.7 + .7 * noise(s / 120, att, sd + 6)) * e * Math.sin(fase); D.push([B[i][0] + (b[1] - a[1]) / h * w, B[i][1] - (b[0] - a[0]) / h * w]); }
+      for (let i = 0; i < n; i++) { const s = i * DS, a = B[Math.max(0, i - 1)], b = B[Math.min(n - 1, i + 1)], h = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; fase += 2 * Math.PI * DS / (onda * (.72 + .6 * noise(s / 170, att, sd + 3))); const e = sstep(.22, .6, noise(s / 230, att + .5, sd + 4)) * sstep(60, 170, s) * sstep(60, 170, (n - 1 - i) * DS), w = amp * (.7 + .7 * noise(s / 120, att, sd + 6)) * e * Math.sin(fase), z = cerr.reduce((o, c) => { const d = s - c.s * (n - 1) * DS; if (Math.abs(d) >= c.H) return o; const v = Math.cos(Math.PI * d / 2 / c.H) ** 2; return [o[0] + c.a * (c.codo ? v : Math.min(1, v * 1.6) * Math.sin(2 * Math.PI * d / c.l)), Math.max(o[1], Math.min(1, v * 1.5))]; }, [0, 0]), w2 = w * (1 - z[1] * .7) + z[0]; D.push([B[i][0] + (b[1] - a[1]) / h * w2, B[i][1] - (b[0] - a[0]) / h * w2]); }
       L = remuestrear(D, DS); const m = largo(L) / st.largo; if (Math.abs(m - 1) < .002) break; k /= m;
     }
-    // ninguna curva más cerrada que 15 m de radio
-    for (let v = 0; v < 400; v++) { let mal = 0; for (let i = 1; i < L.length - 1; i++) if (Math.abs(curvaDe(L, i)) > 1 / 15) { mal++; for (let j = Math.max(1, i - 3); j <= Math.min(L.length - 2, i + 3); j++) L[j] = [L[j][0] * .5 + (L[j - 1][0] + L[j + 1][0]) * .25, L[j][1] * .5 + (L[j - 1][1] + L[j + 1][1]) * .25]; } if (!mal) break; }
-    L = remuestrear(L, DS); const u = L.length - 1, a = [L[0][0] - L[2][0], L[0][1] - L[2][1]], b = [L[u][0] - L[u - 2][0], L[u][1] - L[u - 2][1]], ha = Math.hypot(...a), hb = Math.hypot(...b);
+    // ninguna curva más cerrada que RMIN
+    for (let r = 0; r < 3; r++) { for (let v = 0; v < 400; v++) { let mal = 0; for (let i = 1; i < L.length - 1; i++) if (Math.abs(curvaDe(L, i)) > 1 / RMIN) { mal++; for (let j = Math.max(1, i - 3); j <= Math.min(L.length - 2, i + 3); j++) L[j] = [L[j][0] * .5 + (L[j - 1][0] + L[j + 1][0]) * .25, L[j][1] * .5 + (L[j - 1][1] + L[j + 1][1]) * .25]; } if (!mal) break; }
+    L = remuestrear(L, DS); } const u = L.length - 1, a = [L[0][0] - L[2][0], L[0][1] - L[2][1]], b = [L[u][0] - L[u - 2][0], L[u][1] - L[u - 2][1]], ha = Math.hypot(...a), hb = Math.hypot(...b);
     const pre = [], post = []; for (let i = 24; i > 0; i--) pre.push([L[0][0] + a[0] / ha * i * DS, L[0][1] + a[1] / ha * i * DS]); for (let i = 1; i <= 26; i++) post.push([L[u][0] + b[0] / hb * i * DS, L[u][1] + b[1] / hb * i * DS]); L = [...pre, ...L, ...post];
     const n = L.length, px = new Float32Array(n), pz = new Float32Array(n), hd = new Float32Array(n), kk = new Float32Array(n); L.forEach((p, i) => { px[i] = p[0]; pz[i] = p[1]; });
     for (let i = 0; i < n; i++) { const p = L[Math.max(0, i - 1)], q = L[Math.min(n - 1, i + 1)]; let h = Math.atan2(q[0] - p[0], q[1] - p[1]); if (i) { while (h - hd[i - 1] > Math.PI) h -= 2 * Math.PI; while (h - hd[i - 1] < -Math.PI) h += 2 * Math.PI; } hd[i] = h; }
