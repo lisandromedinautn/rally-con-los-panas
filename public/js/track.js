@@ -1,5 +1,5 @@
 // Generador determinístico de tramos (sin dependencias: corre en Node y en el navegador)
-import { TEMAS } from './stages.js';
+import { temaDe } from './stages.js';
 export const DS = 3, HW = 5, CS = 4, FAR = 72;
 export function rng(a) { a |= 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const h2 = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -10,7 +10,36 @@ export function noise(x, y, s) {
 export const sstep = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const RAD = [0, 15, 24, 38, 58, 90, 140];
 
-export function trazado(seed, largo, tipo) {
+// Tramo dibujado: la curva del dibujo a escala, con curvas chicas encima para que haya manejo
+function trazadoRuta(st) {
+  const P = st.ruta.split(' ').map(c => c.split(',').map(Number)), at = i => P[Math.max(0, Math.min(P.length - 1, i))], base = [];
+  for (let i = 0; i < P.length - 1; i++) { const a = at(i - 1), b = at(i), c = at(i + 1), e = at(i + 2), p = [b, [b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6], [c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6], c]; for (let q = 0; q < 60; q++) { const t = q / 60, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; base.push([-(w[0] * p[0][0] + w[1] * p[1][0] + w[2] * p[2][0] + w[3] * p[3][0]), -(w[0] * p[0][1] + w[1] * p[1][1] + w[2] * p[2][1] + w[3] * p[3][1])]); } }
+  base.push([-P.at(-1)[0], -P.at(-1)[1]]);
+  const remuestrear = (L, paso) => { const o = [L[0]]; let falta = paso, a = L[0]; for (let i = 1; i < L.length;) { const b = L[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d >= falta) { const f = falta / d; a = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; o.push(a); falta = paso; } else { falta -= d; a = b; i++; } } return o; };
+  const curvaDe = (L, i) => { const a = L[i - 1], b = L[i], c = L[i + 1], x = Math.atan2(b[0] - a[0], b[1] - a[1]), y = Math.atan2(c[0] - b[0], c[1] - b[1]); return -Math.atan2(Math.sin(y - x), Math.cos(y - x)) / DS; };
+  const largo = L => { let s = 0; for (let i = 1; i < L.length; i++) s += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return s; }, l0 = largo(base), nPts = Math.round(st.largo / DS), sd = st.seed;
+  for (let att = 0; att < 60; att++) {
+    const amp = (st.zigzag ? 44 : 11 + st.dif * 3.4) * (1 - att * .012), onda = st.zigzag || 215 - st.dif * 15; let k = st.largo / l0 * .95, L;
+    for (let it = 0; it < 6; it++) {
+      const B = remuestrear(base.map(p => [p[0] * k, p[1] * k]), DS), n = B.length, D = []; let fase = 0;
+      for (let i = 0; i < n; i++) { const s = i * DS, a = B[Math.max(0, i - 1)], b = B[Math.min(n - 1, i + 1)], h = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; fase += 2 * Math.PI * DS / (onda * (.72 + .6 * noise(s / 170, att, sd + 3))); const e = sstep(.22, .6, noise(s / 230, att + .5, sd + 4)) * sstep(60, 170, s) * sstep(60, 170, (n - 1 - i) * DS), w = amp * (.7 + .7 * noise(s / 120, att, sd + 6)) * e * Math.sin(fase); D.push([B[i][0] + (b[1] - a[1]) / h * w, B[i][1] - (b[0] - a[0]) / h * w]); }
+      L = remuestrear(D, DS); const m = largo(L) / st.largo; if (Math.abs(m - 1) < .002) break; k /= m;
+    }
+    // ninguna curva más cerrada que 15 m de radio
+    for (let v = 0; v < 400; v++) { let mal = 0; for (let i = 1; i < L.length - 1; i++) if (Math.abs(curvaDe(L, i)) > 1 / 15) { mal++; for (let j = Math.max(1, i - 3); j <= Math.min(L.length - 2, i + 3); j++) L[j] = [L[j][0] * .5 + (L[j - 1][0] + L[j + 1][0]) * .25, L[j][1] * .5 + (L[j - 1][1] + L[j + 1][1]) * .25]; } if (!mal) break; }
+    L = remuestrear(L, DS); const u = L.length - 1, a = [L[0][0] - L[2][0], L[0][1] - L[2][1]], b = [L[u][0] - L[u - 2][0], L[u][1] - L[u - 2][1]], ha = Math.hypot(...a), hb = Math.hypot(...b);
+    const pre = [], post = []; for (let i = 24; i > 0; i--) pre.push([L[0][0] + a[0] / ha * i * DS, L[0][1] + a[1] / ha * i * DS]); for (let i = 1; i <= 26; i++) post.push([L[u][0] + b[0] / hb * i * DS, L[u][1] + b[1] / hb * i * DS]); L = [...pre, ...L, ...post];
+    const n = L.length, px = new Float32Array(n), pz = new Float32Array(n), hd = new Float32Array(n), kk = new Float32Array(n); L.forEach((p, i) => { px[i] = p[0]; pz[i] = p[1]; });
+    for (let i = 0; i < n; i++) { const p = L[Math.max(0, i - 1)], q = L[Math.min(n - 1, i + 1)]; let h = Math.atan2(q[0] - p[0], q[1] - p[1]); if (i) { while (h - hd[i - 1] > Math.PI) h -= 2 * Math.PI; while (h - hd[i - 1] < -Math.PI) h += 2 * Math.PI; } hd[i] = h; }
+    for (let i = 1; i < n - 1; i++) kk[i] = -(hd[i + 1] - hd[i - 1]) / (2 * DS);
+    let ok = true; for (let i = 0; ok && i < n; i += 2) for (let j = i + 14; j < n; j += 2) { const dx = px[i] - px[j], dz = pz[i] - pz[j], min = j - i < 40 ? 24 : 34; if (dx * dx + dz * dz < min * min) { ok = false; break; } } if (!ok) continue;
+    const notes = []; for (let i = 26; i < n - 30;) { if (Math.abs(kk[i]) < 1 / 170) { i++; continue; } const d = Math.sign(kk[i]); let j = i, pico = 0, ang = 0; while (j < n - 26 && kk[j] * d > 1 / 190) { pico = Math.max(pico, Math.abs(kk[j])); ang += Math.abs(kk[j]) * DS; j++; } const Rm = 1 / pico; if (ang > .22) notes.push({ i, n: Math.max(4, j - i), dir: d, sev: Rm < 21 && ang > 2 ? 1 : Rm < 30 ? 2 : Rm < 47 ? 3 : Rm < 74 ? 4 : Rm < 115 ? 5 : 6 }); i = Math.max(j, i + 1); }
+    return { n, px, pz, hd, k: kk, notes, R: rng(sd * 7919 + att) };
+  }
+  throw new Error('No se pudo armar ' + st.nombre);
+}
+export function trazado(st) {
+  if (st.ruta) return trazadoRuta(st); const { seed, largo, tipo } = st;
   for (let att = 0; att < 400; att++) {
     const R = rng(seed * 7919 + att), curv = [], notes = [], N = Math.round(largo / DS);
     const recta = L => { for (let i = 0; i < L / DS; i++) curv.push(0); };
@@ -50,7 +79,7 @@ export function trazado(seed, largo, tipo) {
 }
 
 export function buildTrack(st) {
-  const T = TEMAS[st.tema], { n, px, pz, hd, k, notes, R } = trazado(st.seed, st.largo, st.tipo), sd = st.seed;
+  const T = temaDe(st), { n, px, pz, hd, k, notes, R } = trazado(st), sd = st.seed;
   const hills = (x, z) => T.amp * (noise(x / 210, z / 210, sd) * 1.5 + noise(x / 75, z / 75, sd + 1) * .55 + noise(x / 19, z / 19, sd + 2) * .06);
   let py = new Float32Array(n); for (let i = 0; i < n; i++) py[i] = hills(px[i], pz[i]);
   for (let p = 0; p < 3; p++) { const q = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0, w = 0; for (let j = -14; j <= 14; j++) { const m = i + j; if (m >= 0 && m < n) { s += py[m]; w++; } } q[i] = s / w; } py = q; }

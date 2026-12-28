@@ -2,7 +2,7 @@
 
 Rally 3D en el navegador para jugar en red local, hasta 16 jugadores. No necesita internet.
 
-24 tramos en 11 paisajes, tres autos, notas de copiloto con voz, campeonato, récords y un modo contra la máquina en `/?solo`.
+28 tramos en 4 fechas (asfalto, ripio, nieve, arena y tierra), tres autos, notas de copiloto con voz, campeonato, récords y un modo contra la máquina en `/?solo`.
 
 ## Jugar
 1. En UNA sola PC (el servidor): doble clic en `JUGAR.bat`. Hace falta Node.js 18 o más nuevo. La primera vez baja las dependencias, así que ahí sí necesita internet.

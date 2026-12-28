@@ -6,10 +6,10 @@ const con = (n, k) => new Promise((ok, no) => { const s = new WebSocket('ws://lo
 try {
   await w(900); const a = await con('Ana<b>', 'ka'), b = await con('Beto', 'kb'), c = await con('Caro', 'kc'); await w(100);
   assert.equal(a.last('sala').host, a.id); assert.equal(a.last('sala').j[0].n, 'Anab');
-  b.tx({ t: 'largar' }); b.tx({ t: 'cfg', tramo: 'blanco' }); a.s.send('basura{'); a.tx(null); await w(100);
-  assert(!b.last('largada'), 'solo el host larga'); assert.equal(a.last('sala').cfg.tramo, 'zorro');
-  a.tx({ t: 'cfg', tramo: 'blanco', choques: false }); a.tx({ t: 'largar' }); await w(150);
-  const L = c.last('largada'); assert.equal(L.tramo, 'blanco'); assert.equal(new Set(Object.values(L.grilla)).size, 3);
+  b.tx({ t: 'largar' }); b.tx({ t: 'cfg', tramo: 'f3-lago' }); a.s.send('basura{'); a.tx(null); await w(100);
+  assert(!b.last('largada'), 'solo el host larga'); assert.equal(a.last('sala').cfg.tramo, 'f1-caracol');
+  a.tx({ t: 'cfg', tramo: 'f3-lago', choques: false }); a.tx({ t: 'largar' }); await w(150);
+  const L = c.last('largada'); assert.equal(L.tramo, 'f3-lago'); assert.equal(new Set(Object.values(L.grilla)).size, 3);
   a.tx({ t: 'p', d: [1, 2, 3, 0, 0, 0, 5, 9, 0] }); await w(400); assert.equal(b.last('pos').d[0][0], a.id);
   a.tx({ t: 'fin', n: L.n, ms: 1000 }); await w(100); assert(!a.last('llego'), 'tiempo imposible rechazado');
   b.s.close(); await w(100); a.tx({ t: 'abandono' }); c.tx({ t: 'abandono' }); await w(150);

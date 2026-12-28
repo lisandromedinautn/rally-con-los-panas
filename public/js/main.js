@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.module.js';
-import { TEMAS, TRAMOS, tramoPorId } from './stages.js';
+import { temaDe, FECHAS, TRAMOS, tramoPorId } from './stages.js';
 import { buildTrack, trazado, DS, HW } from './track.js';
 import { nuevoAuto, paso, piloto, reubicar, choque, PASO } from './physics.js';
 import { crearMundo, dirDe } from './world.js';
@@ -36,7 +36,7 @@ const otros = new Map(); // id -> auto remoto
 const jugador = i => S?.j.find(j => j.id === i);
 function cargar(tid) {
   if (T && T.st.id === tid && calW === aj.cal) return; if (W) { esc.remove(W.g); W.liberar(); }
-  const st = tramoPorId(tid), th = TEMAS[st.tema]; T = buildTrack(st); W = crearMundo(T, aj.cal); calW = aj.cal; esc.add(W.g);
+  const st = tramoPorId(tid), th = temaDe(st); T = buildTrack(st); W = crearMundo(T, aj.cal); calW = aj.cal; esc.add(W.g);
   esc.background = W.niebla; vista = th.vista || 1; esc.fog = new THREE.Fog(W.niebla, DIST[aj.cal] * (th.vista ? .04 : .22), DIST[aj.cal] * vista); dirSol.copy(dirDe(th)); reflejos(th); clima(th); borrarHuellas(); hemi.color.set(th.noche ? 0x8fa4dd : 0xe9f3ff); hemi.groundColor.set(th.ground[0]).lerp(new THREE.Color(0xffffff), .35); hemi.intensity = th.amb; sol.color.set(th.sol); sol.intensity = th.solI; foco.intensity = th.noche ? 700 : 0; polvo.material.color.set(th.polvo); dibujarMapa();
 }
 // reflejos de la pintura: cielo y suelo del tramo
@@ -89,14 +89,20 @@ function msj(n, t) { const d = $('msjs'); d.append(el('div', {}, ...(n ? [el('b'
 const boton = (t, f, cl = '') => el('button', { textContent: t, onclick: f, className: cl });
 function modal(...h) { $('mc').replaceChildren(...h); $('modal').hidden = false; } function cerrarModal() { $('modal').hidden = true; pausa = false; }
 let clavePrevia = ''; const cartas = [];
-function mapita(cv, t) { const { n, px, pz } = trazado(t.seed, t.largo, t.tipo), g = cv.getContext('2d'); let a = 1e9, b = -1e9, e = 1e9, f = -1e9; for (let i = 0; i < n; i++) { a = Math.min(a, -px[i]); b = Math.max(b, -px[i]); e = Math.min(e, -pz[i]); f = Math.max(f, -pz[i]); } const k = 88 / Math.max(b - a, f - e); g.lineJoin = g.lineCap = 'round'; for (const [w, s] of [[11, '#0c1c22cc'], [5, '#fff']]) { g.lineWidth = w; g.strokeStyle = s; g.beginPath(); for (let i = 0; i < n; i += 4) g.lineTo(56 + (-px[i] - (a + b) / 2) * k, 56 + (-pz[i] - (e + f) / 2) * k); g.stroke(); } }
+const pest = []; let fechaV = 0, tramoVisto = '';
+function verFecha(f) { fechaV = f; pest.forEach((b, i) => { b.className = i === f ? 'on' : ''; b.setAttribute('aria-pressed', i === f); }); cartas.forEach((b, i) => b.hidden = TRAMOS[i].fecha !== f); $('cards').scrollTop = 0; }
+function mapita(cv, t) { const { n, px, pz } = trazado(t), g = cv.getContext('2d'); let a = 1e9, b = -1e9, e = 1e9, f = -1e9; for (let i = 24; i < n - 26; i++) { a = Math.min(a, -px[i]); b = Math.max(b, -px[i]); e = Math.min(e, -pz[i]); f = Math.max(f, -pz[i]); } const k = Math.min(136 / (b - a), 88 / (f - e)), P = i => [80 + (-px[i] - (a + b) / 2) * k, 56 + (-pz[i] - (e + f) / 2) * k]; g.lineJoin = g.lineCap = 'round'; for (const [w, s] of [[11, '#0c1c22cc'], [5, '#fff']]) { g.lineWidth = w; g.strokeStyle = s; g.beginPath(); for (let i = 24; i < n - 26; i += 4) g.lineTo(...P(i)); g.stroke(); } const [x, y] = P(24), [u, v] = P(n - 27); g.lineWidth = 2; g.strokeStyle = '#fff'; g.fillStyle = '#17a04d'; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillRect(u - 8, v - 8, 16, 16); g.fillStyle = '#15161a'; g.fillRect(u - 8, v - 8, 8, 8); g.fillRect(u, v, 8, 8); g.strokeStyle = '#15161a'; g.strokeRect(u - 8, v - 8, 16, 16); }
 function previa() { if (!S || fase !== 'menu') return; const k = [S.cfg.tramo, yo.a, yo.c, yo.n, aj.cal, id].join(); if (k === clavePrevia && T?.st.id === S.cfg.tramo) return; clavePrevia = k; cargar(S.cfg.tramo); ponerMio(T.pose(T.start - 4, 0)); $('carga').hidden = true; }
 const punto = i => { const e = el('i', { className: 'pt' }); e.style.background = hexa(COLORES[i][0]); e.style.setProperty('--s', hexa(COLORES[i][1])); return e; };
 const lista = (id, L, vac) => $(id).replaceChildren(...(L.length ? L : [el('li', { className: 'vac', textContent: vac })]));
 function pintarSala() {
   if (!S || !T) return; const soy = S.host === id, st = tramoPorId(S.cfg.tramo), hn = jugador(S.host)?.n || '';
-  $('tramo').replaceChildren(el('b', { textContent: st.nombre }), el('small', {}, el('i', { textContent: TEMAS[st.tema].sup + (TEMAS[st.tema].noche ? ' · NOCHE' : '') }), `${((T.st.id === st.id ? T.len : st.largo - 150) / 1000).toFixed(1)} km`));
-  if (!cartas.length) TRAMOS.forEach((t, i) => { const b = el('button', { onclick: () => tx({ t: 'cfg', tramo: t.id }) }, el('canvas', { width: 112, height: 112 }), el('span', { textContent: t.nombre }), el('small', { textContent: TEMAS[t.tema].sup.toLowerCase() + (TEMAS[t.tema].noche ? ', noche' : '') + ' · ' + ((t.largo - 150) / 1000).toFixed(1) + ' km' })); const q = TEMAS[t.tema]; b.style.setProperty('--k', `linear-gradient(${hexa(q.cielo[0])}, ${hexa(q.cielo[1])} 48%, ${hexa(q.ground[0])} 49%, ${hexa(q.ground[1])})`); cartas.push(b); $('cards').append(b); setTimeout(() => mapita(b.firstChild, t), 60 + i * 35); }); cartas.forEach((b, i) => { const on = TRAMOS[i].id === st.id; b.disabled = !soy || S.corriendo; if (on && b.className !== 'on') { const d = $('cards'); d.scrollTop = Math.max(0, b.offsetTop - d.offsetTop - 70); } b.className = on ? 'on' : ''; });
+  $('tramo').replaceChildren(el('b', { textContent: st.nombre }), el('small', {}, el('i', { textContent: temaDe(st).sup + (temaDe(st).noche ? ' · NOCHE' : '') }), st.dif ? `Dificultad ${st.dif}/5 · ` : '', `${((T.st.id === st.id ? T.len : st.largo - 150) / 1000).toFixed(1)} km`));
+  if (!cartas.length) {
+    FECHAS.forEach((f, i) => { const b = boton(f, () => verFecha(i)); b.title = 'Fecha ' + (i + 1); pest.push(b); $('fechas').append(b); });
+    TRAMOS.forEach((t, i) => { const q = temaDe(t), b = el('button', { onclick: () => tx({ t: 'cfg', tramo: t.id }) }, el('canvas', { width: 160, height: 112 }), el('span', { textContent: t.num + '. ' + t.nombre }), el('small', { textContent: `${t.amb} · ${(t.largo / 1000).toFixed(1)} km · dif. ${t.dif}` })); b.style.setProperty('--k', `linear-gradient(${hexa(q.cielo[0])}, ${hexa(q.cielo[1])} 48%, ${hexa(q.ground[0])} 49%, ${hexa(q.ground[1])})`); cartas.push(b); $('cards').append(b); setTimeout(() => mapita(b.firstChild, t), 60 + i * 35); });
+  }
+  if (st.id !== tramoVisto) { tramoVisto = st.id; verFecha(st.fecha ?? fechaV); } cartas.forEach((b, i) => { b.disabled = !soy || S.corriendo; b.className = TRAMOS[i].id === st.id ? 'on' : ''; });
   $('bazar').disabled = $('bchoq').disabled = !soy || S.corriendo; $('bchoq').textContent = SOLO ? 'Rivales: ' + S.dif : 'Choques: ' + (S.cfg.choques ? 'sí' : 'no');
   const L = $('blargar'); L.disabled = !soy; L.textContent = S.corriendo ? (soy ? 'TERMINAR CARRERA' : 'CARRERA EN CURSO') : soy ? 'LARGAR' : 'ESPERANDO'; L.style.fontSize = S.corriendo || !soy ? '22px' : ''; L.title = soy ? '' : `Larga ${hn}`; $('breset').hidden = !soy;
   $('cuantos').textContent = S.j.length; lista('jug', S.j.map(j => { const h = j.id === S.host, li = el('li', { className: j.id === id ? 'yo' : '' }, punto(j.c), el('span', { textContent: j.n }), el('small', { textContent: h ? (SOLO ? 'vos' : 'dirige') : j.en ? 'corriendo' : j.pr ? 'practicando' : '' })); if (soy && !h && !SOLO) li.append(el('button', { className: 'mini', textContent: 'Dar mando', onclick: () => tx({ t: 'host', id: j.id }) })); return li; }), 'Nadie todavía');

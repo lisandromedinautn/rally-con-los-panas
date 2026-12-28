@@ -41,3 +41,4 @@ h1{font-size:66px;line-height:.8;padding-bottom:4px;transform:skewX(-6deg);trans
 @media(max-width:900px){#cards{max-height:260px}h1{font-size:46px}h1 span{font-size:30px}#menu section{padding:14px}}
 #menu #der{padding:22px 22px 22px 60px;width:350px}
 @media(max-width:900px){#menu #der{padding:14px;width:50%}}@media(max-width:560px){#menu #der{width:100%}}
+#fechas{gap:5px}#fechas button{padding:7px 3px;font-size:15px;line-height:1.05}#fechas button.on{background:var(--o);border-color:var(--o2);color:#1d0d00}#cards canvas{width:72px;height:50px}#cards button{height:82px}#cards button span,#cards button small{max-width:none}#cards button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
