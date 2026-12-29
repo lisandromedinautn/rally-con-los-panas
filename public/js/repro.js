@@ -22,10 +22,11 @@ export function crearRepro({ esc, cam, pista, apoyar, echar, mojar }) {
     cerrar() { if (!R) return; for (const a of R.autos) { esc.remove(a.g); a.g.liberar(); } R = null; },
     ir(t) { R.t = Math.max(-1200, Math.min(R.dur, t)); R.listo = false; },
     cuadro(dt) { // devuelve el auto enfocado
-      const T = pista(), ade = R.pausa ? 0 : dt * R.vel; R.t = Math.min(R.dur, R.t + ade * 1000); if (R.t >= R.dur) R.pausa = true;
+      const T = pista(), ade = R.pausa ? 0 : dt * R.vel; const t0 = R.ta ?? 1e9; R.t = Math.min(R.dur, R.t + ade * 1000); if (R.t < t0 - 60) T.reponer(); R.ta = R.t; if (R.t >= R.dur) R.pausa = true;
       for (const a of R.autos) {
         const o = leer(a.s, Math.max(0, R.t), a.o.k, a.o), gy = T.height(o.x, o.z), aire = !!(o.fl & 2), y = aire ? Math.max(gy, o.y) : gy, quieto = R.t < 0 || R.t >= R.dur; if (quieto) o.vf = 0; o.py = o.py === undefined || !R.listo || Math.abs(o.py - y) > 3 ? y : aire ? y : o.py + (y - o.py) * Math.min(1, ade * 25 + (R.pausa ? 1 : 0));
         fantasma(a.g, o.fl & 4); apoyar(a.g, o.x, o.py, o.z, o.yaw, R.listo ? ade : 1, aire); animarAuto(a.g, { vf: o.vf, steer: o.steer, w: o.w, brake: o.fl & 1, gas: o.gas }, ade);
+        if (ade && !aire && R.t > 0) T.tumbar(o.x, o.z, o.yaw, Math.sin(o.yaw) * o.vf, Math.cos(o.yaw) * o.vf);
         if (ade && !aire) mojar(o, ade, a === R.autos[R.foco] && R.vel === 1);
         const D = cam.position.distanceTo(a.g.position); if (ade && !aire && D < 110 && Math.abs(o.vf) > 6 && Math.random() < ade * (T.T.sup === 'ASFALTO' ? (Math.abs(o.vl) > 3 ? 20 : 0) : 22 + Math.abs(o.vl) * 4)) { const l = Math.random() < .5 ? .75 : -.75; echar(o.x - Math.sin(o.yaw) * 1.7 + Math.cos(o.yaw) * l, o.py + .15, o.z - Math.cos(o.yaw) * 1.7 - Math.sin(o.yaw) * l, 0, 0, .5); }
       }

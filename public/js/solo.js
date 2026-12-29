@@ -1,7 +1,7 @@
 // Modo web: reemplaza al servidor y corre rivales con la misma física que el jugador
 import { nuevoAuto, paso, piloto, reubicar, PASO } from './physics.js';
 import { DS } from './track.js';
-import { puntosDe, penas, PENA } from './reglas.js';
+import { puntosDe, penas, PENA, reglasCopa } from './reglas.js';
 import { TRAMOS, tramoPorId, claveRec, N_AUTOS, N_COLORES } from './stages.js';
 const NOM = ['Tano', 'Colo', 'Vasco', 'Rusa', 'Pampa'], HAB = [[.3, .36, .42, .48, .54], [.46, .53, .6, .67, .74], [.8, .9, 1, 1.1, 1.2]], DIF = ['fácil', 'normal', 'difícil'];
 export function crearSolo({ R, yo, lee, guarda, pista }) {
@@ -22,7 +22,7 @@ export function crearSolo({ R, yo, lee, guarda, pista }) {
   const puesto = ms => Object.values(C.ms).filter(x => x < ms).length + 1;
   function terminar() {
     if (!C) return; const c = C, J = [{ id: 1, n: yo.n, c: yo.c }, ...bots()].map(j => ({ ...j, ms: c.ms[j.id] || 0, pen: c.pen[j.id] || 0 })).sort((a, b) => (a.ms || 1e12) - (b.ms || 1e12));
-    const filas = J.map((j, i) => { const pts = j.ms ? puntosDe(i, copa && copa.i === copa.tramos.length - 1) : 0, k = camp[j.id] ||= { n: j.n, pts: 0 }; k.n = j.n; k.pts += pts; return { ...j, pts, rec: j.id === 1 && c.rec }; });
+    const filas = J.map((j, i) => { const pts = j.ms ? puntosDe(i, copa && copa.i === copa.tramos.length - 1, copa?.pts, copa?.extra) : 0, k = camp[j.id] ||= { n: j.n, pts: 0 }; k.n = j.n; k.pts += pts; return { ...j, pts, rec: j.id === 1 && c.rec }; });
     guarda('scamp', camp); cancelar(); let final = null; if (copa) { filas.forEach((f, i) => { const k = copa.tabla[f.id] ||= { n: f.n, pts: 0, v: 0 }; k.n = f.n; k.pts += f.pts; if (f.ms && !i) k.v++; }); copa.gan.push(filas[0].ms ? filas[0].n : ''); copa.ult = { tramo: c.tramo, filas }; copa.i++; if (copa.i >= copa.tramos.length) { final = { tabla: tablaCopa(), tramos: copa.tramos, gan: copa.gan }; copa = null; } else cfg.tramo = copa.tramos[copa.i]; }
     li = false; R.resultados({ tramo: c.tramo, filas, copa: !!copa, final }); sala();
   }
@@ -42,7 +42,7 @@ export function crearSolo({ R, yo, lee, guarda, pista }) {
         C.b = B.map((b, i) => { const c = nuevoAuto(C.T.grilla(G[b.id])); c.idx = C.T.primero(C.T.nearest(c.x, c.z, {}).i); c.prog = c.idx; return { ...b, c, t: 0, k: i, quieto: 0, hab: HAB[cfg.dif][i], carril: [-2.2, 2, -1, 1.2, 0][i], inp: { steer: 0, gas: 0, brake: 0 } }; }); sala();
       }
       else if (m.t === 'fin' && C) { C.pen[1] = penas(m.r); m = { ...m, ms: m.ms + C.pen[1] }; C.ms[1] = m.ms; C.rec = record(C.tramo, m.ms); R.llego({ id: 1, name: yo.n, ms: m.ms, puesto: puesto(m.ms), rec: C.rec, cierre: 0 }); timers.push(setTimeout(() => { if (!C) return; for (const b of C.b) avanzar(b, m.ms + 90000); terminar(); }, 4500)); }
-      else if (m.t === 'copa' && !C) { copa = { tramos: m.tramos, i: 0, gan: [], ult: null, tabla: {} }; cfg.tramo = m.tramos[0]; sala(); }
+      else if (m.t === 'copa' && !C) { copa = { tramos: m.tramos, ...reglasCopa(m), i: 0, gan: [], ult: null, tabla: {} }; cfg.tramo = m.tramos[0]; sala(); }
       else if (m.t === 'copafin') { copa = null; sala(); }
       else if (m.t === 'listo' && copa && !C) this.tx({ t: 'largar' });
       else if ((m.t === 'abandono' || m.t === 'cortar') && copa && C?.T) { for (const b of C.b) avanzar(b, performance.now() - C.t0 + 300000); terminar(); }

@@ -1,5 +1,6 @@
 // Generador determinístico de tramos (sin dependencias: corre en Node y en el navegador)
 import { temaDe } from './stages.js';
+export const PIANO = 1.15, TIRA = { mojon: [.06, .035], flecha: [1.1, .1], publi: [1.5, .17], valla: [1.45, .12], fardo: [.6, .2], gomas: [.5, .22], cono: [.12, .015] }; // [medio ancho, velocidad que se pierde]
 export const DS = 3, HW = 5, CS = 4, FAR = 72;
 export function rng(a) { a |= 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const h2 = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -190,6 +191,32 @@ export function buildTrack(st) {
     t.pozo = (x, z, i) => { const P = porI.get(v(i)); if (P) for (const b of P) { const dx = x - b.x, dz = z - b.z, u = (dx * b.s + dz * b.c) / b.la, v = (-dx * b.c + dz * b.s) / b.r; if (u * u + v * v < 1) return b; } return null; };
     // pisa: el auto tiene 1,6 m de ancho; devuelve qué toca alguna de sus ruedas
     t.pisa = (x, z, yaw, i) => { if (!porI.has(v(i))) return null; const s = Math.sin(yaw), c = Math.cos(yaw); return t.pozo(x + s * 1.28 + c * .8, z + c * 1.28 - s * .8, i) || t.pozo(x + s * 1.28 - c * .8, z + c * 1.28 + s * .8, i) || t.pozo(x, z, i); };
+  }
+  // pianos: qué costado tiene cordón en cada punto (1 = lat positiva, 2 = negativa); por dentro de la curva y a la salida, por fuera
+  t.pianos = new Uint8Array(n);
+  if (T.sup === 'ASFALTO' || L) for (const a of notes) if (!a.salto && a.sev <= 4) for (const [d, p, q] of [[a.dir, 0, a.n], [-a.dir, a.n * .55 | 0, a.n + 5]]) for (let i = Math.max(0, a.i + p); i < Math.min(n, a.i + q); i++) t.pianos[i] |= d > 0 ? 1 : 2;
+  t.enPiano = (i, lat) => { if (i < 0) return false; const l = Math.abs(lat); return l > HW - .7 && l < HW + PIANO + .6 && !!(t.pianos[i] & (lat > 0 ? 1 : 2)); };
+  // cosas que se llevan por delante: carteles, mojones, vallas, fardos, gomas y conos. m: medio ancho, f: cuánta velocidad se pierde
+  {
+    const B = rng(sd * 613 + 7), N = L || n, D = t.tirables = [], H = new Map(), nv = T.sup === 'NIEVE', asf = T.sup === 'ASFALTO', cur = notes.filter(a => !a.salto && a.i < N);
+    const pon = (tipo, i, lat, giro = 0, v = 0) => {
+      const [m, f] = TIRA[tipo]; i = Math.max(0, Math.min(n - 1, i)); const a = hd[i], x = px[i] - Math.cos(a) * lat, z = pz[i] + Math.sin(a) * lat, rot = a + giro; let ok = true;
+      for (const u of m > .5 ? [-m, 0, m] : [0]) if (t.nearest(x + Math.cos(rot) * u, z - Math.sin(rot) * u, q).d < HW + 1) ok = false; if (!ok) return; t.solidos(x, z, p => { if (Math.hypot(p.x - x, p.z - z) < p.r + m + .3) ok = false; });
+      const key = (x >> 3) + ',' + (z >> 3); if (ok) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (const p of H.get(((x >> 3) + c) + ',' + ((z >> 3) + b)) || []) if (Math.hypot(p.x - x, p.z - z) < (p.tipo === tipo ? .35 : .5) + Math.max(p.m, m)) ok = false; if (!ok) return;
+      const p = { tipo, i, x, z, y: t.height(x, z), rot, m, f, v, caido: null }; D.push(p); if (!H.has(key)) H.set(key, []); H.get(key).push(p);
+    };
+    for (const a of cur) { if (a.sev <= 3) for (let k = 2; k < a.n; k += 4) pon('flecha', a.i + k, -a.dir * (HW + 1.9), 0, a.dir);
+      if (a.sev <= 2) { const c = a.i + (a.n >> 1); for (let k = -2; k <= 2; k++) pon(L ? 'gomas' : 'fardo', c + k, -a.dir * (HW + 3.7), Math.PI / 2, k + 2); for (const k of [-2, 0, 2]) if (B() < .7) pon('cono', c + k, a.dir * (HW + 1.7)); } }
+    for (let i = 6; i < N - 6; i += Math.abs(k[i]) > .012 ? 5 : asf || nv ? 12 : 16) for (const s of [-1, 1]) pon('mojon', i, s * (HW + 1.75));
+    // publicidad cerca de la largada y la llegada, y de a ratos en las rectas
+    for (const b of L ? [start] : [start, finish]) for (const d of [-20, 13, 17, 21, 25]) for (const s of [-1, 1]) pon('publi', b + d, s * (HW + 3.3), -s * 1.15, B() * 8 | 0);
+    for (let i = start + 40; i < N - 30; i += 16 + (B() * (L ? 14 : 45) | 0)) if (Math.abs(k[i]) < .008) { const s = B() < .5 ? -1 : 1, v = B() * 8 | 0; for (let j = 0; j < (L ? 3 : 1 + (B() * 2 | 0)); j++) pon('publi', i + j * 2, s * (HW + 2.9), -s * 1.15, (v + j) % 8); }
+    // tramos de valla de madera (en la nieve, red naranja) que acompañan el camino
+    for (let i = start + 20; i < N - 20; i++) for (const s of [-1, 1]) if (noise(i / 26, s * 7.3, sd + 61) > (T.arido && !nv ? .74 : .6)) pon('valla', i, s * (HW + 5.2), Math.PI / 2);
+    t.cercaTira = (x, z, fn) => { const a = x >> 3, b = z >> 3; for (let j = b - 1; j <= b + 1; j++) for (let i = a - 1; i <= a + 1; i++) { const Q = H.get(i + ',' + j); if (Q) for (const p of Q) if (!p.caido) fn(p); } };
+    // tumba lo que toca un auto en esa pose; devuelve lo que tiró
+    t.tumbar = (x, z, yaw, vx, vz) => { let R = null; const s = Math.sin(yaw), c = Math.cos(yaw); t.cercaTira(x, z, p => { const cr = Math.cos(p.rot), sr = Math.sin(p.rot); for (const e of [1.15, -1.15]) { const dx = x + s * e - p.x, dz = z + c * e - p.z, u = Math.max(0, Math.abs(dx * cr - dz * sr) - p.m), w = dx * sr + dz * cr; if (u * u + w * w < .92) { p.caido = { t: 0, vx, vz }; t.nuevos.push(p); (R ||= []).push(p); break; } } }); return R; };
+    t.nuevos = []; t.reponer = () => { for (const p of D) p.caido = null; t.nuevos.length = 0; t.repuesto = (t.repuesto || 0) + 1; };
   }
   // pose sobre el camino
   t.pose = (s, lat) => { const i = Math.max(0, Math.min(n - 1, s)); const j = Math.floor(i), f = i - j, m = Math.min(n - 1, j + 1), a = hd[j]; const x = px[j] + (px[m] - px[j]) * f - Math.cos(a) * lat, z = pz[j] + (pz[m] - pz[j]) * f + Math.sin(a) * lat; return { x, z, y: t.height(x, z), yaw: a }; };

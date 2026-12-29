@@ -38,6 +38,17 @@ Object.assign(TEMAS, {
   nieveNoche: V('nieve', { noche: true, cielo: [0x0c1636, 0x33476e], sol: 0xa8c2ff, solI: .85, amb: .85, monte: 0x24345a, ground: [0xb8c6dc, 0xa8b8d0, 0xc6d2e4, 0x9aabc6], road: [0x93a4bc, 0x8495ae, 0xa3b3c9] }),
   pinar: V('nieve', { plantas: { pinonieve: 9, roca: 1 }, dens: 4 }),
   glaciar: V('nieve', { plantas: { roca: 5, pinonieve: 1 }, dens: .9, amp: 34, ground: [0xcfe6f4, 0xb4d6ec, 0xe8f5fc, 0x9cc6e2], cielo: [0x5c86c8, 0xf4d8cc], sol: 0xffd9b8, dir: [.7, .42, .5], monte: 0x86a8cc }),
+  vina: V('asfalto', { ground: [0x7f9a3a, 0x9aa644, 0x6d8c36, 0xb8a04c], cielo: [0x5aa0dc, 0xf6e6c4], plantas: { alamo: 5, arbusto: 6, copa: 1 }, dens: 2.6, amp: 14, dir: [.6, .55, .5] }),
+  altura: V('asfalto', { amp: 48, ground: [0x7d8a5a, 0x8f8a6c, 0x6b7a50, 0xa39a80], cielo: [0x3f82cc, 0xdbe6ee], monte: 0x8fa0b4, plantas: { pino: 4, roca: 4, arbusto: 1 }, dens: 1.7 }),
+  rutaPuna: V('puna', { amp: 16, llamas: true }),
+  neblinaRuta: V('niebla', { vista: .62, plantas: { pino: 7, copa: 1, arbusto: 2 }, dens: 3.4 }),
+  nieblaCerrada: V('niebla', { vista: .42, cielo: [0x8a9aa0, 0xaebab8], ground: [0x4a5f3a, 0x3f5534, 0x5a6d42, 0x6a5f44] }),
+  ripioOcaso: V('ocaso', { cielo: [0x5a4f98, 0xff9a70], amp: 28, plantas: { copa: 3, arbusto: 3, roca: 2 } }),
+  polar: V('nieve', { noche: true, amb: .85, ground: [0xb8c6dc, 0xa8b8d0, 0xc6d2e4, 0x9aabc6], road: [0x93a4bc, 0x8495ae, 0xa3b3c9], cielo: [0x071a30, 0x1f7a68], sol: 0x9ff0d8, solI: .8, monte: 0x14384a, plantas: { pinonieve: 5, roca: 2 }, dens: 2 }),
+  deshielo: V('nieve', { ground: [0xdfe8ee, 0x8f9a5c, 0xc8d4d8, 0x7d8450], cielo: [0x6fb0e0, 0xf4ecd8], solI: 2.7, plantas: { pinonieve: 2, pino: 3, roca: 1 }, dens: 2 }),
+  oasis: V('puna', { ground: [0xe0bd7c, 0xd2ab68, 0xb8a85a, 0xe8cc92], plantas: { palmera: 6, arbusto: 4, roca: 1 }, dens: 1.7, amp: 16, llamas: false }),
+  luna: V('puna', { ground: [0xb8aca0, 0xa3978c, 0xcabfb2, 0x8f8278], road: [0xc4b6a4, 0xb0a290, 0xd4c8b8], cielo: [0x4a78b8, 0xe8dcd4], monte: 0x9a8a88, polvo: 0xd8ccc0, plantas: { roca: 7, seco: 1 }, amp: 40, dens: 1.3, llamas: false }),
+  pampa: V('otono', { ground: [0xc8ac58, 0xb89a4c, 0xd8bc68, 0xa08a48], amp: 9, plantas: { arbusto: 5, copa: 2, seco: 1 }, dens: 1.2, cielo: [0x4f9adc, 0xf4e4c0], cae: null }),
   final: V('ocaso', { road: [0x9a5a30, 0x86492a, 0xb0703c], polvo: 0xb98a5c, plantas: { copa: 4, alamo: 2, arbusto: 3, roca: 1 }, dens: 2.4 }),
 });
 // La superficie de cada fecha manda sobre la del paisaje
@@ -50,7 +61,7 @@ const memo = new Map();
 export function temaDe(st) { const k = st.tema + '|' + (st.sup || ''); if (!memo.has(k)) memo.set(k, { ...TEMAS[st.tema], ...(SUP[st.sup] || {}) }); return memo.get(k); }
 
 // rapido: rectas largas y curvas abiertas.
-// Los 28 tramos del torneo y los circuitos. La ruta es la del dibujo (lienzo de 200x140); los km del dibujo se corren a 1:ESCALA
+// Los tramos del torneo y los circuitos. La ruta es la del dibujo (lienzo de 200x140); los km del dibujo se corren a 1:ESCALA
 export const ESCALA = 3;
 export const FECHAS = ['Asfalto', 'Ripio', 'Nieve', 'Arena y tierra', 'Circuitos'];
 export const TRAMOS = [
@@ -91,13 +102,40 @@ export const TRAMOS = [
   { id: 'c-base', vueltas: 3, vuelta: 1600, num: 34, fecha: 4, nombre: 'La Base', dif: 4, tema: 'noche', sup: 'ASFALTO', amb: 'noche', seed: 771, ruta: '70,22 106,16 130,22 140,38 158,44 178,48 186,64 178,82 154,86 126,74 104,56 84,60 78,78 92,94 120,98 142,106 138,122 112,126 70,122 40,124 20,110 30,90 20,68 24,42 44,28' },
   { id: 'c-olla', vueltas: 3, vuelta: 1250, saltos: true, num: 35, fecha: 4, nombre: 'La Olla', dif: 3, tema: 'final', sup: 'TIERRA', amb: 'rallycross', seed: 785, ruta: '100,122 50,122 24,110 22,88 42,76 64,84 82,74 74,54 46,44 36,24 58,12 98,16 118,34 112,56 126,74 148,66 156,42 174,30 188,46 184,92 162,118' },
   { id: 'c-anillo', vueltas: 3, vuelta: 1350, num: 36, fecha: 4, nombre: 'Anillo de Hielo', dif: 3, tema: 'lago', sup: 'NIEVE', amb: 'lago helado', seed: 799, ruta: '100,18 150,16 178,30 184,54 164,68 140,58 118,64 116,84 138,98 138,118 112,126 84,114 78,92 60,80 36,90 18,78 18,44 42,24' },
+  // segunda tanda: cinco más por ambiente
+  { id: 'f1-vinedos', fecha: 0, nombre: 'Los Viñedos', km: 9.8, dif: 2, tema: 'vina', sup: 'ASFALTO', amb: 'viñedos', seed: 901, ruta: '14,30 40,24 62,38 58,62 36,78 40,104 66,118 94,108 100,82 120,66 148,72 160,96 186,104' },
+  { id: 'f1-pasoalto', zigzag: 175, fecha: 0, nombre: 'Paso Alto', km: 11.6, dif: 4, tema: 'altura', sup: 'ASFALTO', amb: 'alta montaña', seed: 914, ruta: '186,124 158,118 150,96 166,78 156,56 130,56 118,78 96,88 74,74 78,48 60,30 34,36 16,18' },
+  { id: 'f1-ribera', rapido: true, fecha: 0, nombre: 'La Ribera', km: 12.0, dif: 2, tema: 'costa', sup: 'ASFALTO', amb: 'costa', seed: 927, ruta: '14,104 40,118 72,116 100,98 128,104 158,112 182,94 176,66 148,54 118,58 88,46 60,24 24,18' },
+  { id: 'f1-ruta40', rapido: true, fecha: 0, nombre: 'Ruta Larga', km: 13.4, dif: 3, tema: 'rutaPuna', sup: 'ASFALTO', amb: 'puna', seed: 940, ruta: '14,20 48,28 84,18 118,26 128,52 104,70 66,68 34,82 32,108 62,122 102,114 142,118 184,104' },
+  { id: 'f1-neblina', fecha: 0, nombre: 'Neblina', km: 10.9, dif: 4, tema: 'neblinaRuta', sup: 'ASFALTO', amb: 'bosque con niebla', seed: 953, ruta: '188,18 160,24 146,44 160,66 184,80 178,106 150,120 122,108 114,82 92,68 66,78 54,104 22,112' },
+  { id: 'f2-mina', fecha: 1, nombre: 'La Mina', km: 11.4, dif: 3, tema: 'volcan', sup: 'RIPIO', amb: 'volcán', seed: 966, ruta: '14,18 38,30 40,56 18,74 26,100 54,108 76,92 74,64 94,46 122,54 128,82 150,98 184,90' },
+  { id: 'f2-valle', rapido: true, fecha: 1, nombre: 'Valle Largo', km: 12.6, dif: 2, tema: 'sierra', sup: 'RIPIO', amb: 'sierra', seed: 979, ruta: '186,20 150,28 112,20 78,30 72,58 100,76 138,74 166,92 154,118 116,122 76,112 40,120 14,100' },
+  { id: 'f2-termas', fecha: 1, nombre: 'Las Termas', km: 12.0, dif: 3, tema: 'canadon', sup: 'RIPIO', amb: 'cañón', seed: 992, ruta: '100,16 72,24 60,48 80,66 108,66 128,46 156,40 176,60 168,88 140,96 116,114 84,118 52,104 20,112' },
+  { id: 'f2-elduende', fecha: 1, nombre: 'El Duende', km: 11.8, dif: 4, tema: 'nieblaCerrada', sup: 'RIPIO', amb: 'niebla cerrada', seed: 1005, ruta: '14,56 38,44 60,56 58,82 34,98 46,120 76,122 96,102 92,74 110,52 138,58 148,86 172,96 186,72 176,42 148,20' },
+  { id: 'f2-atardecer', rapido: true, fecha: 1, nombre: 'Loma del Sol', km: 13.2, dif: 3, tema: 'ripioOcaso', sup: 'RIPIO', amb: 'atardecer', seed: 1018, ruta: '16,118 28,86 60,76 90,90 122,100 150,86 146,58 114,48 80,50 50,36 62,14 104,18 150,26 186,16' },
+  { id: 'f3-abetos', fecha: 2, nombre: 'Los Abetos', km: 12.4, dif: 2, tema: 'pinar', sup: 'NIEVE', amb: 'pinar', seed: 1031, ruta: '186,122 156,124 136,106 144,80 168,64 158,40 130,34 108,50 98,78 72,88 46,76 42,48 16,34' },
+  { id: 'f3-aurora', fecha: 2, nombre: 'Noche Polar', km: 12.9, dif: 4, tema: 'polar', sup: 'NIEVE', amb: 'noche polar', seed: 1044, ruta: '14,118 24,90 52,82 74,98 102,106 118,86 104,64 76,58 60,36 84,18 116,24 142,44 170,38 186,14' },
+  { id: 'f3-valleblanco', rapido: true, fecha: 2, nombre: 'Valle Blanco', km: 13.6, dif: 3, tema: 'nieve', sup: 'NIEVE', amb: 'bosque nevado', seed: 1057, ruta: '14,24 52,18 88,28 92,56 62,72 32,88 40,114 78,122 116,108 134,82 166,78 186,52' },
+  { id: 'f3-cresta', zigzag: 180, fecha: 2, nombre: 'La Cresta', km: 13.1, dif: 4, tema: 'cornisa', sup: 'NIEVE', amb: 'montaña', seed: 1070, ruta: '188,96 164,84 140,92 122,112 96,106 90,80 108,58 98,34 70,30 54,50 60,78 44,100 16,108' },
+  { id: 'f3-deshielo', rapido: true, fecha: 2, nombre: 'Deshielo', km: 12.0, dif: 2, tema: 'deshielo', sup: 'NIEVE', amb: 'deshielo', seed: 1083, ruta: '20,16 18,48 42,64 76,60 104,44 136,40 160,56 152,84 122,94 92,100 88,122 124,130 182,122' },
+  { id: 'f4-oasis', rapido: true, fecha: 3, nombre: 'El Oasis', km: 12.6, dif: 2, tema: 'oasis', sup: 'ARENA', amb: 'oasis', seed: 1096, ruta: '186,24 154,20 124,32 116,60 138,80 134,108 104,120 74,108 66,80 42,64 16,76' },
+  { id: 'f4-yunga', fecha: 3, nombre: 'La Yunga', km: 13.4, dif: 4, tema: 'selva', sup: 'TIERRA', amb: 'selva', seed: 1109, ruta: '16,20 44,16 66,32 60,58 34,70 28,96 52,116 82,112 98,88 120,72 148,80 156,106 186,118' },
+  { id: 'f4-luna', rapido: true, fecha: 3, nombre: 'Valle de la Luna', km: 14.0, dif: 3, tema: 'luna', sup: 'ARENA', amb: 'desierto lunar', seed: 1122, ruta: '14,96 44,108 76,98 88,70 68,48 80,22 114,18 136,38 130,68 146,92 176,88 188,60' },
+  { id: 'f4-pampa', fecha: 3, nombre: 'Pampa Seca', km: 12.9, dif: 3, tema: 'pampa', sup: 'TIERRA', amb: 'pampa seca', seed: 1135, ruta: '188,116 160,104 132,114 104,122 82,104 92,78 120,64 126,38 100,22 72,34 58,60 32,68 14,46' },
+  { id: 'f4-coloradas', fecha: 3, nombre: 'Lomas Coloradas', km: 13.8, dif: 4, tema: 'medano', sup: 'ARENA', amb: 'dunas', seed: 1148, ruta: '100,128 72,120 62,96 82,78 78,52 52,44 24,30 44,12 82,18 108,34 112,62 134,78 160,68 168,42 188,28' },
+  { id: 'c-toboganes', vueltas: 3, vuelta: 1700, fecha: 4, nombre: 'Los Toboganes', dif: 4, tema: 'vina', sup: 'ASFALTO', amb: 'viñedos', seed: 1161, ruta: '100,124 48,124 22,112 18,86 40,74 66,82 86,70 80,46 52,42 36,26 58,14 96,20 116,38 142,34 168,18 186,34 178,62 150,72 142,92 170,102 174,118 150,126' },
+  { id: 'c-ovalo', vueltas: 3, vuelta: 1200, rapido: true, fecha: 4, nombre: 'La Herradura Grande', dif: 2, tema: 'rutaPuna', sup: 'ASFALTO', amb: 'puna', seed: 1174, ruta: '100,120 50,120 22,104 18,70 32,38 62,22 92,34 104,58 126,64 146,42 172,34 188,60 182,98 154,118' },
+  { id: 'c-estadio', vueltas: 3, vuelta: 1100, saltos: true, fecha: 4, nombre: 'El Estadio', dif: 3, tema: 'noche', sup: 'TIERRA', amb: 'rallycross de noche', seed: 1187, ruta: '100,18 146,18 176,34 180,62 158,78 132,70 112,82 118,106 98,122 66,116 60,90 36,80 18,60 30,30 60,18' },
+  { id: 'c-nevado', vueltas: 3, vuelta: 1450, fecha: 4, nombre: 'Vuelta Nevada', dif: 3, tema: 'pinar', sup: 'NIEVE', amb: 'pinar', seed: 1200, ruta: '96,126 144,124 176,112 184,84 166,66 138,72 114,62 118,38 98,20 66,22 58,46 74,68 62,88 32,86 14,104 34,122' },
+  { id: 'c-dunas', vueltas: 3, vuelta: 1500, rapido: true, fecha: 4, nombre: 'Gran Premio del Desierto', dif: 3, tema: 'oasis', sup: 'ARENA', amb: 'oasis', seed: 1213, ruta: '104,16 152,18 182,36 180,68 152,82 146,108 118,122 88,110 80,82 54,74 40,96 18,88 16,48 44,24' },
 ];
+TRAMOS.sort((a, b) => a.fecha - b.fecha).forEach((t, i) => t.num = i + 1); // agrupados y numerados por fecha
 for (const t of TRAMOS) { if (t.vueltas) t.km = (t.vuelta * t.vueltas + 150) * ESCALA / 1000; t.largo = t.km * 1000 / ESCALA; }
 const KT = ['sierra', 'selva', 'puna', 'nieve', 'asfalto', 'noche', 'otono', 'volcan', 'ocaso', 'salina', 'niebla'];
 // "azar-123" = tramo sorpresa: la misma semilla da el mismo tramo en todas las PC
 // Los récords se guardan por trazado: si cambia el dibujo de los tramos, subir TRAZADO para no comparar tiempos de caminos distintos
 export const TRAZADO = 3, claveRec = id => String(id).startsWith('azar-') ? id : id + '@' + TRAZADO;
-export const N_AUTOS = 9, N_COLORES = 22;
+export const N_AUTOS = 16, N_COLORES = 48;
 export function tramoPorId(id) {
   const t = TRAMOS.find(t => t.id === id);
   if (t) return t;

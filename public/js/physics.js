@@ -7,7 +7,7 @@ const LATERAL = 1.75, VOLANTE = 9, FRENO = 1.35;
 const BASE = 1.6, GRAV = 13, PEGA = 1.35;
 const cl = (v, a, b) => v < a ? a : v > b ? b : v;
 export function nuevoAuto(p) {
-  return { x: p.x, y: p.y, z: p.z, yaw: p.yaw, vx: 0, vz: 0, vy: 0, w: 0, steer: 0, suelo: true, vf: 0, vl: 0, idx: 0, prog: 0, lat: 0, fuera: false, golpe: 0, caida: 0, bache: 0, agua: 0, ult: null, perdido: 0, near: {}, nl: {} };
+  return { x: p.x, y: p.y, z: p.z, yaw: p.yaw, vx: 0, vz: 0, vy: 0, w: 0, steer: 0, suelo: true, vf: 0, vl: 0, idx: 0, prog: 0, lat: 0, fuera: false, golpe: 0, caida: 0, bache: 0, agua: 0, piano: 0, tiro: null, ult: null, perdido: 0, near: {}, nl: {} };
 }
 export function reubicar(c, T, s) { const p = T.pose(cl(s, 0, T.n - 1), 0); c.x = p.x; c.y = p.y; c.z = p.z; c.yaw = p.yaw; c.vx = c.vz = c.vy = c.w = c.vf = c.vl = 0; c.suelo = true; c.perdido = 0; c.idx = Math.round(s); }
 
@@ -28,8 +28,9 @@ export function paso(c, inp, T, dt) {
   const near = T.nearest(c.x, c.z, c.near), mt = T.T.mu;
   c.fuera = Math.abs(near.lat) > HW + .6;
   // charco: menos agarre y frena; hielo: casi sin agarre; bache: salto corto, pierde un poco de velocidad y tuerce la trompa
-  const pz = c.suelo && near.i >= 0 && T.pisa ? T.pisa(c.x, c.z, c.yaw, near.i) : null, agua = pz && pz.tipo !== 'bache' ? pz.tipo : ''; c.agua = agua ? 1 : 0; c.bache = 0;
-  const mu = (agua === 'hielo' ? .45 : agua ? .66 : 1) * (c.fuera ? Math.min(mt, .95) * .78 : mt);
+  const pz = c.suelo && near.i >= 0 && T.pisa ? T.pisa(c.x, c.z, c.yaw, near.i) : null, agua = pz && pz.tipo !== 'bache' ? pz.tipo : ''; c.agua = agua ? 1 : 0; c.bache = 0; c.tiro = null;
+  c.piano = c.suelo && T.enPiano?.(near.i, near.lat) ? 1 : 0; // el cordón frena y afloja un poco el agarre
+  const mu = (c.piano ? .93 : 1) * (agua === 'hielo' ? .45 : agua ? .66 : 1) * (c.fuera ? Math.min(mt, .95) * .78 : mt);
   c.steer += cl(inp.steer - c.steer, -(Math.abs(inp.steer) < .05 ? 11 : VOLANTE) * dt, (Math.abs(inp.steer) < .05 ? 11 : VOLANTE) * dt);
   const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), rx = -fz, rz = fx;
   let vf = c.vx * fx + c.vz * fz, vl = c.vx * rx + c.vz * rz; const v = Math.hypot(vf, vl);
@@ -40,7 +41,7 @@ export function paso(c, inp, T, dt) {
     if (inp.brake > 0) { if (vf > .8) a -= inp.brake * mu * 10.5 * FRENO; else if (vf > -9) a -= inp.brake * 5; }
     if (inp.hb && Math.abs(vf) > .3) a -= Math.sign(vf) * mu * 3.6;
     a -= vf * Math.abs(vf) * .0016 + cl(vf * 2, -.4, .4);
-    if (c.fuera) a -= vf * .2; if (agua === 'charco') a -= vf * .42;
+    if (c.fuera) a -= vf * .2; if (agua === 'charco') a -= vf * .42; if (c.piano && !c.fuera) a -= vf * .13;
     const nv = vf + a * dt;
     vf = (!inp.gas && !inp.brake && Math.abs(vf) < .25) ? 0 : nv;
     // dirección: el auto puede rotar más de lo que agarra => derrapa
@@ -56,6 +57,7 @@ export function paso(c, inp, T, dt) {
   c.yaw += c.w * dt; c.x += c.vx * dt; c.z += c.vz * dt;
   c.golpe = 0; c.caida = 0;
   T.solidos(c.x, c.z, p => { const F = choque(c, p.x, p.z, p.r, .25); if (F > c.golpe) c.golpe = F; });
+  if (c.y - near.y < 1.4 && T.tumbar) { const L = T.tumbar(c.x, c.z, c.yaw, c.vx, c.vz); if (L) for (const p of L) { c.tiro = p; const vv = Math.hypot(c.vx, c.vz); c.vx *= 1 - p.f; c.vz *= 1 - p.f; c.w += (Math.sign((p.x - c.x) * -fz + (p.z - c.z) * fx) || 1) * -p.f * Math.min(1, vv / 25) * 1.3; } }
   const y1 = T.height(c.x, c.z), vh = Math.hypot(c.vx, c.vz), dx = vh > .5 ? c.vx / vh : 0, dz = vh > .5 ? c.vz / vh : 0, tope = c.fuera ? 5 : 16;
   const vg = cl((T.height(c.x + dx * BASE, c.z + dz * BASE) - T.height(c.x - dx * BASE, c.z - dz * BASE)) / (2 * BASE) * vh, -16, tope);
   if (c.suelo) { // sigue el piso, salvo que la loma se le vaya más rápido de lo que cae

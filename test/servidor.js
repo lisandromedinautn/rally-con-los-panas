@@ -1,3 +1,4 @@
+import { puntosDe } from '../public/js/reglas.js';
 // Prueba el protocolo con clientes reales contra un servidor aparte
 import { spawn } from 'node:child_process'; import os from 'node:os'; import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert'; import WebSocket from 'ws'; import { TRAMOS } from '../public/js/stages.js';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rally-')), PORT = 3977, w = ms => new Promise(r => setTimeout(r, ms));
@@ -33,7 +34,10 @@ try {
     a.tx({ t: 'esp', v: false }); await w(60); assert.equal(a.last('sala').host, a.id); c.tx({ t: 'listo' }); await w(60); assert(c.last('sala').plazo > 0); assert(await hasta(() => c.last('sala').host === c.id && c.last('sala').corriendo), 'pasa el mando y larga'); assert.equal(est(c, a.id).esp, true); c.tx({ t: 'abandono' }); await w(100); c.tx({ t: 'copafin' }); c.tx({ t: 'host', id: a.id }); a.tx({ t: 'esp', v: false }); await w(80); assert.equal(a.last('sala').host, a.id); assert.equal(a.last('sala').copa, null); }
   // campeonato de 5 tramos
   const CT = ['f1-costanera', 'f3-lago', 'f1-caracol', 'f4-medano', 'f1-triangulo'].filter(t => TRAMOS.some(x => x.id === t)); for (const t of TRAMOS) if (CT.length < 5 && !CT.includes(t.id)) CT.push(t.id);
-  c.tx({ t: 'copa', tramos: CT }); a.tx({ t: 'copa', tramos: CT.slice(1) }); a.tx({ t: 'copa', tramos: [...CT.slice(1), 'azar-3'] }); await w(80); assert(!a.last('sala').copa, 'solo el host y con 5 tramos válidos');
+  c.tx({ t: 'copa', tramos: CT }); for (const m of [{ tramos: [] }, { tramos: Array(21).fill(CT[0]) }, { tramos: [...CT.slice(1), 'azar-3'] }, { tramos: CT, pts: [] }, { tramos: CT, pts: [0, 0] }, { tramos: CT, pts: [5, -1] }, { tramos: CT, pts: [1.5] }, { tramos: CT, pts: 'x' }, { tramos: CT, pts: Array(17).fill(1) }, { tramos: CT, extra: [501] }]) a.tx({ t: 'copa', ...m }); await w(80); assert(!a.last('sala').copa, 'solo el host y con fechas y puntos válidos');
+  // a medida: 2 fechas con puntaje propio, llegando a la meta
+  { a.tx({ t: 'copa', tramos: CT.slice(0, 2), pts: [10, 4, 0], extra: [3] }); await w(80); const k = a.last('sala').copa; assert.deepEqual([k.tramos.length, k.pts, k.extra], [2, [10, 4], [3]]); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'd.json'))).copa.pts, [10, 4]); a.tx({ t: 'copafin' }); await w(80); assert.equal(a.last('sala').copa, null);
+    assert.equal(puntosDe(0, true, [10, 4], [3]), 13); assert.equal(puntosDe(1, true, [10, 4], [3]), 4); assert.equal(puntosDe(5, false, [10, 4], [3]), 0); assert.equal(puntosDe(0, false), 25); }
   a.tx({ t: 'copa', tramos: CT }); await w(80); assert.equal(c.last('sala').copa.i, 0); assert.equal(c.last('sala').cfg.tramo, CT[0]); a.tx({ t: 'cfg', tramo: CT[3] });
   const nl = () => a.m.filter(x => x.t === 'largada').length, nr = () => a.m.filter(x => x.t === 'resultados').length;
   for (let i = 0; i < 5; i++) {
