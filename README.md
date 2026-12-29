@@ -69,3 +69,7 @@ Puntos y récords quedan en `datos.json`. Pruebas: `npm test`. Rivales automáti
 
 ## Licencias de terceros
 three.js y ws (MIT). Tipografía Saira Condensed (OFL, ver `public/fuentes/LICENCIA.txt`).
+
+## Fantasmas
+
+En la práctica corren dos autos transparentes: tu mejor pasada (celeste, queda en tu navegador) y la mejor del tramo (dorado, la guarda el servidor). A la izquierda se ve cuánto les ganás o perdés. Se sacan en Ajustes.

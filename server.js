@@ -1,6 +1,6 @@
 import http from 'node:http'; import zlib from 'node:zlib'; import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { TRAMOS, tramoPorId, claveRec, N_AUTOS, N_COLORES } from './public/js/stages.js';
+import { TRAMOS, tramoPorId, claveRec, N_AUTOS, N_COLORES, TRAZADO } from './public/js/stages.js';
 import { buildTrack } from './public/js/track.js';
 import { Grabador, resumen } from './public/js/replay.js';
 import { puntosDe, penas, MAXF, reglasCopa } from './public/js/reglas.js';
@@ -42,8 +42,18 @@ async function marcarRep(j, id, g) {
   if (!g && j.id !== host) { di('Solo el que dirige puede sacar un replay guardado.'); return; } if (g && reps.filter(x => x.g).length >= MAXG) { di(`Ya hay ${MAXG} replays guardados. Saquen alguno primero.`); return; }
   x.g = g; const n = g => path.join(REPS, id + (g ? '.g.rep' : '.rep')); try { await fs.promises.mkdir(REPS, { recursive: true }); await fs.promises.writeFile(n(g), x.gz); await fs.promises.unlink(n(!g)).catch(() => {}); di(''); } catch (e) { x.g = !g; console.log('No pude guardar la repetición:', e.message); di('No se pudo guardar el replay.'); }
 }
+// Fantasma del récord de cada tramo: queda en replays/fantasmas. Si el récord es de antes de que existieran, sirve la mejor carrera grabada
+const FANT = path.join(REPS, 'fantasmas'), fantF = tr => path.join(FANT, claveRec(tr).replace(/[^\w@-]/g, '_') + '.rep');
+function guardarFant(g, tr, j, ms, pen) { const r = g.cerrar([{ id: j.id, n: j.n, c: j.c, a: j.a, num: j.num, ms, pen }]); if (r) try { fs.mkdirSync(FANT, { recursive: true }); fs.writeFileSync(fantF(tr), zlib.gzipSync(JSON.stringify(r))); } catch (e) { console.log('No pude guardar el fantasma:', e.message); } }
+function fantasma(tr, r, h) {
+  if (!tramoPorId(tr)) { r.writeHead(404).end('No existe'); return; } let gz = null, ms = 1e12; try { gz = fs.readFileSync(fantF(tr)); ms = JSON.parse(zlib.gunzipSync(gz)).autos[0].ms; } catch { gz = null; }
+  let x = null; for (const q of reps) if (q.res.tramo === tr && q.res.v === TRAZADO) for (const a of q.res.autos) if (a.ms && a.ms < ms) { ms = a.ms; x = q; }
+  if (x) try { const o = JSON.parse(zlib.gunzipSync(x.gz)); gz = zlib.gzipSync(JSON.stringify({ ...o, autos: o.autos.filter(a => a.ms === ms).slice(0, 1) })); } catch {}
+  if (!gz) { r.writeHead(404).end('Sin fantasma'); return; } r.writeHead(200, { ...h, 'Content-Encoding': 'gzip' }); r.end(gz);
+}
 function replays(u, r) {
   const h = { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' }; if (u === '/replays/lista.json') { r.writeHead(200, h); r.end(JSON.stringify(reps.map(x => x.g ? { ...x.res, g: true } : x.res))); return; }
+  if (u.startsWith('/replays/fantasma/')) { fantasma(u.slice(18), r, h); return; }
   const x = reps.find(x => x.id === u.slice(9)); if (!x) { r.writeHead(404).end('No existe'); return; } r.writeHead(200, { ...h, 'Content-Encoding': 'gzip' }); r.end(x.gz);
 }
 const cache = new Map(); // archivos ya comprimidos: por túnel pesan mucho menos
@@ -166,14 +176,15 @@ wss.on('connection', ws => {
       case 'sacar': { const q = J.get(m.id); if (j.id !== host || !q || q === j) break; sacados.set(q.k, Date.now() + AFUERA); todos({ t: 'chat', n: '', m: `${j.n} sacó a ${q.n}` }); chau(q.ws, q.k); break; }
       case 'fin': {
         if (!p || p.listo || m.n !== carrera.n) break; let ms = tiempo(m.ms, carrera.t0, carrera.tramo); if (!ms) break;
-        p.pen = penas(m.r); ms += p.pen; p.ms = ms; p.listo = true; p.rec = record(carrera.tramo, j, ms);
+        p.pen = penas(m.r); ms += p.pen; p.ms = ms; p.listo = true; p.rec = record(carrera.tramo, j, ms); if (p.rec) guardarFant(carrera.g, carrera.tramo, j, ms, p.pen);
         const puesto = [...carrera.p.values()].filter(q => q.ms && q.ms < ms).length + 1;
         if (!carrera.cierre) carrera.cierre = Date.now() + CIERRE;
         todos({ t: 'llego', id: j.id, name: j.n, ms, puesto, rec: p.rec, cierre: carrera.cierre }); sala(); revisar(); break;
       }
       case 'abandono': if (p && !p.listo) { p.listo = true; todos({ t: 'chat', n: '', m: j.n + ' abandonó' }); sala(); revisar(); } break;
-      case 'prac': j.pos = null; j.prac = m.tramo && tramoPorId(m.tramo) && (!p || p.listo) ? { tramo: m.tramo, t0: Date.now() + (Math.max(0, Math.min(5000, m.en | 0))) } : null; sala(); break;
-      case 'pracfin': { if (!j.prac) break; const { tramo, t0 } = j.prac, real = tiempo(m.ms, t0, tramo), ms = real && real + penas(m.r); j.prac = null; if (!ms) break; const rec = record(tramo, j, ms); if (rec) todos({ t: 'chat', n: '', m: `¡${j.n} hizo récord en ${tramoPorId(tramo).nombre}!` }); manda(j, { t: 'pracok', ms, tramo, rec: rec, top: db.records[claveRec(tramo)].slice(0, 5).map(({ n, ms }) => ({ n, ms })) }); sala(); break; }
+      case 'prac': j.pos = null; j.prac = m.tramo && tramoPorId(m.tramo) && (!p || p.listo) ? { tramo: m.tramo, t0: Date.now() + (Math.max(0, Math.min(5000, m.en | 0))), g: new Grabador(m.tramo) } : null; sala(); break;
+      case 'pp': if (j.prac && Array.isArray(m.d) && m.d.length === 9 && m.d.every(Number.isFinite) && m.d[0] <= Date.now() - j.prac.t0 + 2000) { const [t, x, y, z, yaw, vf, st, prog, fl] = m.d; j.prac.g.muestra(j.id, t, x, y, z, yaw, vf, st, prog, fl & 7); } break;
+      case 'pracfin': { if (!j.prac) break; const { tramo, t0, g } = j.prac, real = tiempo(m.ms, t0, tramo), ms = real && real + penas(m.r); j.prac = null; if (!ms) break; const rec = record(tramo, j, ms); if (rec) guardarFant(g, tramo, j, ms, penas(m.r)); if (rec) todos({ t: 'chat', n: '', m: `¡${j.n} hizo récord en ${tramoPorId(tramo).nombre}!` }); manda(j, { t: 'pracok', ms, tramo, rec: rec, top: db.records[claveRec(tramo)].slice(0, 5).map(({ n, ms }) => ({ n, ms })) }); sala(); break; }
       case 'rep': if (typeof m.id === 'string') marcarRep(j, m.id, m.g !== false); break;
       case 'chat': { const s = limpio(m.m, 120); if (s) todos({ t: 'chat', n: j.n, c: j.c, m: s }); break; }
     }

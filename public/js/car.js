@@ -495,6 +495,7 @@ export function crearAuto(mod, ci, nombre, num, propio) {
 }
 // fantasma: el auto que volvió a la pista se ve transparente y no se puede chocar
 export const mFan = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, emissive: 0x4aa8e0, emissiveIntensity: .35, roughness: .4, transparent: true, opacity: .34, side: THREE.DoubleSide, forceSinglePass: true });
+export const mOro = mFan.clone(); mOro.color.set(0xffe3a0); mOro.emissive.set(0xe0962a); // el del récord del tramo
 export function fantasma(g, si) { const u = g.userData; if (!!u.fan === !!si) return; u.fan = !!si; g.traverse(o => { if (!o.isMesh || o === u.sb) return; if (si) { o.userData.mat = o.material; o.material = mFan; o.userData.som = o.castShadow; o.castShadow = false; } else { o.material = o.userData.mat; o.castShadow = o.userData.som; } }); }
 export function animarAuto(g, e, dt) { // e: vf, steer, brake, gas, w
   const u = g.userData; u.giro += e.vf * dt / u.rr; const k = Math.min(1, dt * 8);
