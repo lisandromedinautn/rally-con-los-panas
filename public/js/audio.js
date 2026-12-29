@@ -31,6 +31,8 @@ const SON = [
   mot(SA, SQ, SA, [37, 158], [.5, 1.5], [.48, .28, .32], [300, 1500], [.5, .34], 0, .05, 1.1), // Chevy
   mot(SA, SA, SQ, [66, 330], [.5, 1.5], [.45, .4, .14], [650, 3400], [.5, .12], 0, 0, .95), // TC 2000
   mot(SA, SQ, SA, [21, 92], [.505, 1.5], [.55, .45, .35], [260, 1400], [.25, .85], 0, .1, 1.35), // Monster truck
+  mot(SQ, SA, TR, [62, 246], [.5, 2], [.3, .22, .55], [480, 1500], [.5, .3], 0, .3, .88), // Fitito: chiquito y atrás
+  mot(SQ, TR, SI, [38, 150], [.5, 1.5], [.4, .5, .5], [380, 1150], [.5, .7], 0, .5, .95), // 3CV: dos cilindros por aire
 ];
 function crearVoz(sal) {
   const o = [0, 1, 2].map(() => { const o = ac.createOscillator(), g = ac.createGain(); o.connect(g); o.start(); return [o, g]; }), lp = ac.createBiquadFilter(), amg = ac.createGain(), am = ac.createOscillator(), amk = ac.createGain(), out = ac.createGain(), pan = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(), tu = ac.createOscillator(), tg = ac.createGain(), nz = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();

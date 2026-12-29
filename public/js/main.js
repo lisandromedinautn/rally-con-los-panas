@@ -72,7 +72,7 @@ function guardarLocal(autos) { const r = grab?.cerrar(autos); grab = null; if (!
 const jugador = i => S?.j.find(j => j.id === i);
 function cargar(tid) {
   if (T && T.st.id === tid && calW === aj.cal) return; if (W) { esc.remove(W.g); W.liberar(); }
-  const st = tramoPorId(tid), th = temaDe(st); T = buildTrack(st); $('vuelta').textContent = ''; W = crearMundo(T, aj.cal); calW = aj.cal; esc.add(W.g);
+  const st = tramoPorId(tid), th = temaDe(st); T = buildTrack(st); $('vuelta').textContent = ''; W = crearMundo(T, aj.cal); calW = aj.cal; frio = true; esc.add(W.g);
   esc.background = W.niebla; vista = th.vista || 1; esc.fog = new THREE.Fog(W.niebla, DIST[aj.cal] * (th.vista ? .06 : .3), DIST[aj.cal] * vista); dirSol.copy(dirDe(th)); reflejos(th); clima(th); borrarHuellas(); hemi.color.set(th.noche ? 0x8fa4dd : 0xe9f3ff); hemi.groundColor.set(th.ground[0]).lerp(new THREE.Color(0xffffff), .35); hemi.intensity = th.amb * (th.noche ? 1 : .86); sol.color.set(th.sol); sol.intensity = th.solI * (th.noche ? 1 : 1.12); foco.intensity = th.noche ? 700 : 0; proxRayo = 6; rayo = 0; colP.set(th.polvo).multiplyScalar(th.noche ? .3 : 1); colA.set(th.cielo[1]).lerp(new THREE.Color(0xffffff), .45); if (th.noche) colA.multiplyScalar(.55); for (let i = 0; i < NP; i++) polvo.setColorAt(i, colP); polvo.instanceColor.needsUpdate = true; dibujarMapa();
 }
 // reflejos de la pintura: cielo y suelo del tramo
@@ -155,7 +155,7 @@ function armarCopa() {
   // N tramos parejos de un grupo; si el grupo es más chico, completa con otros de dificultad parecida
   const noche = t => !!temaDe(t).noche, arma = f => { const L = TRAMOS.filter(f), G = L.length ? L.reduce((a, t) => a + t.dif, 0) / L.length : 3; if (L.length > N) return (N === 1 ? [L[0]] : Array.from({ length: N }, (_, i) => L[Math.round(i * (L.length - 1) / (N - 1))])).map(t => t.id); return [...L, ...TRAMOS.filter(t => !L.includes(t) && !!t.vueltas === !!L[0]?.vueltas).sort((a, b) => Math.abs(a.dif - G) - Math.abs(b.dif - G)).slice(0, N - L.length)].map(t => t.id); }, conFinal = L => [...L.filter(t => t !== 'f4-granfinal').slice(0, N - 1), 'f4-granfinal'];
   const vuelta = () => { const F = [0, 1, 2, 3].map(f => TRAMOS.filter(t => t.fecha === f && t.id !== 'f4-granfinal')); return conFinal(Array.from({ length: N }, (_, i) => { const L = F[i % 4]; return L[((i >> 2) * 5 + 2 + i % 4) % L.length].id; })); };
-  const copas = () => [['Por dificultad', [['Principiante', arma(t => t.dif === 2 && !t.vueltas && !noche(t))], ['Intermedia', arma(t => t.dif === 3 && !t.vueltas && !noche(t))], ['Experto', arma(t => t.dif >= 4 && !t.vueltas && !noche(t))], ['Leyenda', conFinal(arma(t => t.dif >= 4 && !t.vueltas))]]], ['Por ambiente', FECHAS.map((f, i) => [f, arma(t => t.fecha === i)])], ['Especiales', [['Nocturna', arma(noche)], ['Con lluvia', arma(t => !!temaDe(t).lluvia)], ['Atardeceres', arma(t => /atardecer/.test(t.amb))], ['A fondo', arma(t => t.rapido && !t.vueltas)], ['Vuelta completa', vuelta()]]]];
+  const copas = () => [['Por dificultad', [['Principiante', arma(t => t.dif === 2 && !t.vueltas && !noche(t))], ['Intermedia', arma(t => t.dif === 3 && !t.vueltas && !noche(t))], ['Experto', arma(t => t.dif >= 4 && !t.vueltas && !noche(t))], ['Leyenda', conFinal(arma(t => t.dif >= 4 && !t.vueltas))]]], ['Por ambiente', FECHAS.map((f, i) => [f, arma(t => t.fecha === i)])], ['Especiales', [['Nocturna', arma(noche)], ['Mundial F1', TRAMOS.filter(t => t.fecha === 5).slice(0, N).map(t => t.id)], ['Con lluvia', arma(t => !!temaDe(t).lluvia)], ['Atardeceres', arma(t => /atardecer/.test(t.amb))], ['A fondo', arma(t => t.rapido && !t.vueltas)], ['Vuelta completa', vuelta()]]]];
   const listas = el('div', { className: 'copas' }), cab = el('div', { className: 'elegidos' }), tabs = el('div', { className: 'fila' }), g = el('div', { id: 'ccartas' }), cuantas = el('div', { className: 'fila cuantas' }), pre = el('div', { className: 'fila pre' }), ay = el('small'), guia = el('p');
   const campo = (t, v) => el('input', { type: 'text', inputMode: 'text', value: v.join(' - '), maxLength: 90, 'ariaLabel': t }), ip = campo('Puntos por puesto', pts), ix = campo('Puntos extra en la última', extra), numeros = t => (t.match(/\d+/g) || []).map(Number);
   const vale = () => { const p = listaPuntos(numeros(ip.value)), x = listaPuntos(numeros(ix.value), true); if (p && x) { pts = p; extra = x; guarda('copaP', pts); guarda('copaX', extra); } return p && x; };
@@ -234,7 +234,7 @@ function menuPausa() { if (fase === 'menu' || fase === 'replay') return; pausa =
 $('bpausa').onclick = menuPausa; $('bpausa').onpointerup = e => { if (!e.isPrimary && !pausa) menuPausa(); }; $('bvolver').onpointerdown = volver; $('bcam').onpointerdown = camara; // con otro dedo en GAS no llega el clic
 
 // ---------- carrera ----------
-function empezar(cuando, p) { fase = 'cuenta'; Mu.ajustar({ carrera: true }); t0 = cuando; simT = 0; mira = false; document.body.classList.remove('mirando'); T.reponer(); fin = null; vueltas = 0; vta = 1; tVta = 0; ultV = -1e9; fan = false; lejos = 0; notaI = 0; cb = -1; verA = 0; ultGolpe = 0; ponerMio(p); clavePrevia = ''; $('menu').hidden = true; $('hud').hidden = false; $('carga').hidden = true; $('aviso').textContent = ''; $('grande').replaceChildren(); document.activeElement?.blur(); camOk = false; }
+function empezar(cuando, p) { frio = true; fase = 'cuenta'; Mu.ajustar({ carrera: true }); t0 = cuando; simT = 0; mira = false; document.body.classList.remove('mirando'); T.reponer(); fin = null; vueltas = 0; vta = 1; tVta = 0; ultV = -1e9; fan = false; lejos = 0; notaI = 0; cb = -1; verA = 0; ultGolpe = 0; ponerMio(p); clavePrevia = ''; $('menu').hidden = true; $('hud').hidden = false; $('carga').hidden = true; $('aviso').textContent = ''; $('grande').replaceChildren(); document.activeElement?.blur(); camOk = false; }
 function practicar(tid = S?.cfg.tramo) { if (!tid) return; if (modo === 'practica' && fin) guardarLocal([{ id, n: yo.n, c: yo.c, a: yo.a, num: yo.num, ms: fin.ms, pen: fin.pen }]); A.iniciar(); cargar(tid); modo = 'practica'; grab = new Grabador(tid); gf = new Grabador(tid); sacarOtros(); tx({ t: 'prac', tramo: tid, en: 3000 }); empezar(performance.now() + 3000, T.pose(T.start - 3, 0)); traerFants(tid); }
 function alMenu() { if (modo === 'practica') { tx({ t: 'prac' }); if (fin) guardarLocal([{ id, n: yo.n, c: yo.c, a: yo.a, num: yo.num, ms: fin.ms, pen: fin.pen }]); } grab = gf = null; mira = false; document.body.classList.remove('mirando'); fase = 'menu'; modo = ''; Mu.ajustar({ carrera: false }); sacarOtros(); $('hud').hidden = true; $('menu').hidden = !yo.n; clavePrevia = ''; A.motor(0, 0, 0, 1, 0, false); previa(); pintarSala(); camOk = false; }
 let dPiano = 0, vta = 1, tVta = 0; // vuelta del circuito y cuándo empezó
@@ -273,14 +273,16 @@ function entrada() {
   }
   if (pausa) s = g = b = h = 0; inp = { steer: s, gas: g, brake: b, hb: !!h };
 }
+// mientras la compu estuvo trabada no hubo cómo doblar: se mantiene el carril, y se frena si la curva lo pide
+function enTiron() { const i = Math.max(0, Math.min(T.n - 1, c.idx)), lat = (T.px[i] - c.x) * Math.cos(T.hd[i]) - (T.pz[i] - c.z) * Math.sin(T.hd[i]), p = piloto(c, T, .8, Math.max(-3, Math.min(3, lat))); return { steer: p.steer, gas: p.brake ? 0 : inp.gas, brake: Math.max(inp.brake, inp.gas ? p.brake : 0), hb: false }; }
 function simular(now) {
   const meta = now - t0;
   if (meta < 0) { fase = 'cuenta'; const n = Math.ceil(-meta / 1000); if (n !== cb) { cb = n; if (n <= 3) { grande(n, '', 950); A.bip(440); } else grande('', 'Preparate', 1000); } return 0; }
   if (fase === 'cuenta') { fase = 'corre'; grande('¡YA!', '', 1000); A.bip(880, .5); }
   if (pausa && (SOLO || modo === 'practica') && fase === 'corre') { const d = meta - simT; t0 += d; solo?.pausa(d); return 0; }
-  if (meta - simT > 120) simT = meta - 120;
+  if (meta - simT > 2500) simT = meta - 2500; // después de un tirón se recupera el tiempo: el auto sigue por la pista con el gas como estaba
   while (simT + PASO * 1000 <= meta) {
-    const prev = c.prog, e = fase === 'fin' ? { steer: BOT ? inp.steer : Math.max(-1, Math.min(1, (T.nearest(c.x, c.z, {}).lat) * -.1)), gas: 0, brake: c.vf > 1 ? 1 : 0, hb: c.vf > 1 } : inp; paso(c, e, T, PASO); simT += PASO * 1000;
+    const prev = c.prog, e = fase === 'fin' ? { steer: BOT ? inp.steer : Math.max(-1, Math.min(1, (T.nearest(c.x, c.z, {}).lat) * -.1)), gas: 0, brake: c.vf > 1 ? 1 : 0, hb: c.vf > 1 } : meta - simT > 180 ? enTiron() : inp; paso(c, e, T, PASO); simT += PASO * 1000;
     // recién vuelto a la pista: fantasma hasta retomar velocidad sin nadie encima. Un par que se tocó siendo fantasma recién choca cuando se separa
     if (fan && (fase === 'fin' || simT - ultV > 2000 && c.vf > 8 && ![...otros.values()].some(o => o.p && !o.ms && Math.hypot(o.x - c.x, o.z - c.z) < 5.5))) fan = false;
     if (choques && modo === 'carrera' && fase !== 'fin') for (const o of otros.values()) if (o.p && !o.ms) {
@@ -400,7 +402,7 @@ let thr = 0; function cuadroReplay(now, dt) {
 // ---------- bucle ----------
 let ant = performance.now(), envio = 0, lentos = 0, cuadros = 0, tq = 0;
 function cuadro(now) {
-  requestAnimationFrame(cuadro); const dt = Math.min(.1, (now - ant) / 1000); ant = now; if (!T || !c) return; let ex = 0;
+  requestAnimationFrame(cuadro); if (fase === 'menu' && now - ant < 30) return; /* el menú va a 30 cuadros: no le saca placa a nadie */ const dt = Math.min(.1, (now - ant) / 1000); ant = now; if (!T || !c) return; let ex = 0;
   if (fase === 'replay') { cuadroReplay(now, dt); return; }
   if (mira) { cuadroMira(now, dt); return; }
   if (fase !== 'menu') { entrada(); chupar(dt); solo?.ver(c); ex = simular(now); if (fase !== 'menu') { solo?.cuadro(now); remotos(dt); } if (fase === 'menu') return; }
@@ -427,14 +429,21 @@ let mirado = ''; function cuadroMira(now, dt) {
   c.x = o.x; c.y = o.y; c.z = o.z; c.yaw = o.yaw; c.vf = o.vf; c.prog = o.prog; c.idx = Math.round(o.prog); mover(o, dt); if (o.g.userData.tag) o.g.userData.tag.visible = false;
   A.motor(o.vf, o.fl & 1 ? 0 : 1, 0, !(o.fl & 2), T.T.sup === 'ASFALTO', true, jugador(o.id)?.a); vecino(o); hud(now); marcar(); final(now, dt, o, o);
 }
+// Dibuja todo una vez, aunque esté lejos o escondido, para que la placa lo tenga listo antes de largar: si no, cada cosa nueva que aparece en carrera traba el juego
+let avisoLento = false, frio = false; const espiritu = [mFan, mOro].map(m => { const o = new THREE.Mesh(new THREE.BoxGeometry(.01, .01, .01), m); o.visible = false; o.receiveShadow = true; esc.add(o); return o; });
+function calentar(ep) {
+  frio = false; const F = [], V = [], ver = o => { if (!o.visible) { V.push(o); o.visible = true; } }; W.ver(cam.position, 1e6); espiritu.forEach(ver); for (const g of [mio, ...[...otros.values()].map(o => o.g), ...fants.map(f => f.g)]) g?.traverse(ver);
+  esc.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; F.push(o); } }); ren.setViewport(0, 0, 8, 8); ren.render(esc, cam); ren.setViewport(0, 0, innerWidth, innerHeight);
+  if (ep) { ren.shadowMap.autoUpdate = false; ren.setRenderTarget(ep.rt); ren.render(esc, camE); ren.setRenderTarget(null); ren.shadowMap.autoUpdate = true; esN = 0; espejo(); } for (const o of F) o.frustumCulled = true; for (const o of V) o.visible = false;
+}
 function final(now, dt, f, vis) {
   animarPolvo(dt); animarClima(dt, now); animarLluvia(dt, f); sol.position.set(f.x + dirSol.x * 150, f.y + dirSol.y * 150, f.z + dirSol.z * 150); sol.target.position.set(f.x, f.y, f.z);
   if (foco.intensity) { const s = Math.sin(vis.yaw), k = Math.cos(vis.yaw); foco.position.set(vis.x + s * 1.6, vis.y + 1.3, vis.z + k * 1.6); foco.target.position.set(vis.x + s * 22, vis.y - .3 - Math.sin(mio.userData.px || 0) * 18, vis.z + k * 22); }
   const gj = fase === 'menu' && innerWidth >= 760 && !!document.querySelector('#modal:not([hidden]) .mods'); if (gj) cam.setViewOffset(innerWidth, innerHeight, -innerWidth * .23, 0, innerWidth, innerHeight); else if (cam.view?.enabled) cam.clearViewOffset(); // en el garaje, el auto a la derecha
-  W.cosas(dt); ren.info.autoReset = false; ren.info.reset(); const ep = espejo(); W.cielo.position.copy(cam.position); W.cielo.position.y -= 12; W.ver(cam.position, DIST[aj.cal] * vista); ren.render(esc, cam); if (ep) pintarEspejo(ep);
+  W.cosas(dt); ren.info.autoReset = false; ren.info.reset(); const ep = espejo(); if (frio) calentar(ep); W.cielo.position.copy(cam.position); W.cielo.position.y -= 12; W.ver(cam.position, DIST[aj.cal] * vista); ren.render(esc, cam); if (ep) pintarEspejo(ep);
   // si la placa no llega, baja la resolución sola
-  cuadros++; if (now - tq > 2000) { const fps = cuadros * 1000 / (now - tq); window.__fps = fps; tq = now; cuadros = 0; lentos = fps < 40 && !document.hidden && (fase === 'corre' || fase === 'replay') ? lentos + 1 : 0; if (lentos >= 2 && pr > .6) { pr = Math.max(.6, pr * .8); lentos = 0; tam(); } }
+  cuadros++; if (now - tq > 2000) { const fps = cuadros * 1000 / (now - tq); window.__fps = fps; tq = now; cuadros = 0; lentos = fps < 40 && !document.hidden && (fase === 'corre' || fase === 'replay') ? lentos + 1 : 0; if (lentos >= 2 && pr > .6) { pr = Math.max(.6, pr * .8); lentos = 0; tam(); } else if (lentos === 4 && aj.cal && !avisoLento) { avisoLento = true; aviso('Va lento: en Ajustes poné Gráficos en ' + (aj.cal > 1 ? 'Media' : 'Baja'), 5000); } }
 }
-if (BOT || Q.has('test')) window.__rr = { get e() { return { fase, modo, fan, mira, mirado, x: c?.x, z: c?.z, ven: [...otros.values()].map(o => !!o.g.userData.fan), vf: c?.vf, prog: c?.prog, fin: T?.finish, golpe: ultGolpe, otros: otros.size, caidas: T?.tirables.filter(p => p.caido).length, calls: ren.info.render.calls, tris: ren.info.render.triangles, geos: ren.info.memory.geometries, id, host: S?.host, host_: S?.host === id }; }, tx, Re, abrirReplay, T: () => T, otros, ir(s) { reubicar(c, T, s); c.prog = s; } };
+if (BOT || Q.has('test')) window.__rr = { get e() { return { fase, modo, fan, mira, mirado, x: c?.x, z: c?.z, ven: [...otros.values()].map(o => !!o.g.userData.fan), vf: c?.vf, prog: c?.prog, fin: T?.finish, golpe: ultGolpe, otros: otros.size, caidas: T?.tirables.filter(p => p.caido).length, calls: ren.info.render.calls, tris: ren.info.render.triangles, geos: ren.info.memory.geometries, id, host: S?.host, host_: S?.host === id }; }, tx, Re, abrirReplay, T: () => T, otros, ren, esc, aj, ir(s) { reubicar(c, T, s); c.prog = s; } };
 await Promise.race([Promise.all(['600', '800'].map(w => document.fonts.load(w + ' 20px "Saira Condensed"'))), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 calidad(); cargar(TRAMOS[0].id); ponerMio(T.pose(T.start - 4, 0)); $('carga').hidden = true; conectar(); if (yo.n) $('menu').hidden = false; else garaje(true); requestAnimationFrame(cuadro);

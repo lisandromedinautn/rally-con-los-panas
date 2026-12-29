@@ -2,7 +2,7 @@
 
 Rally 3D en el navegador para jugar en red local, hasta 16 jugadores. No necesita internet.
 
-48 tramos en 4 grupos (asfalto, ripio, nieve, arena y tierra) más 30 circuitos cerrados a 3 vueltas (algunos con lluvia, de noche o al atardecer), con baches y charcos, 26 autos, notas de copiloto con voz, campeonato, récords y un modo contra la máquina en `/?solo`.
+48 tramos en 4 grupos (asfalto, ripio, nieve, arena y tierra) más 30 circuitos cerrados a 3 vueltas y 25 circuitos de Fórmula 1 con el trazado real (algunos con lluvia, de noche o al atardecer), con baches y charcos, 28 autos, notas de copiloto con voz, campeonato, récords y un modo contra la máquina en `/?solo`.
 
 ## Abrir todo con un clic
 `RALLY.bat` abre el juego y el túnel escondidos, copia el link para los amigos y abre el navegador. La ventana se puede cerrar: sigue andando atrás. Si ya estaba abierto, muestra el mismo link. `APAGAR.bat` cierra todo. Si algo no arranca, el motivo queda en la carpeta `logs/`.
@@ -25,7 +25,7 @@ El que dirige también puede sacar jugadores desde la lista de la sala; no puede
 - En los circuitos se dan 3 vueltas. Al pasar por la meta aparece el tiempo de esa vuelta; el récord es de la carrera entera.
 - Después de volver a la pista el auto queda fantasma: transparente y sin choques con otros autos, hasta que retoma velocidad y no tiene a nadie encima.
 - Los pianos y las cosas del costado (carteles, conos, fardos, gomas, vallas) frenan: lo que se choca se cae y vuelve a su lugar en la próxima carrera.
-- Rebufo: en los circuitos de asfalto, ir pegado atrás de otro da más velocidad.
+- Rebufo: en todos los mapas, ir pegado atrás de otro da más velocidad.
 - Con lluvia hay menos agarre y más charcos.
 - Puntos por carrera: 25, 18, 15, 12, 10, 8, 6, 4, 2 y 1, salvo que el campeonato use otros. No llegar no suma.
 - La última carrera del campeonato es la Power Stage: si no se cambia, los cinco primeros suman 5, 4, 3, 2 y 1 extra.
@@ -37,7 +37,7 @@ El que dirige también puede sacar jugadores desde la lista de la sala; no puede
 Si alguien se va sin avisar, pasa a mirar solo: a los 45 segundos sin moverse en carrera, o a los 60 si en el campeonato ya hay al menos la mitad lista. Si era el que dirigía, el mando pasa a otro.
 
 ## Garaje
-Nombre, dorsal del 1 al 99 (vacío: lo pone el juego), uno de 26 modelos (clásicos argentinos, un TC 2000, un Fórmula y un monster truck), cada uno con su sonido, y 66 pinturas: 18 de un solo color y 48 combinaciones de colores.
+Nombre, dorsal del 1 al 99 (vacío: lo pone el juego), uno de 28 modelos (clásicos argentinos, un TC 2000, un Fórmula y un monster truck), cada uno con su sonido, y 66 pinturas: 18 de un solo color y 48 combinaciones de colores.
 
 ## Celular
 Se juega en horizontal, con botones en pantalla; CÁM cambia la cámara; el espejo se pone en Ajustes, también desde la pausa. En Android se pone solo en pantalla completa; en iPhone hay que girarlo.
@@ -68,7 +68,7 @@ Puntos y récords quedan en `datos.json`. Pruebas: `npm test`. Rivales automáti
 4. Cerrar esa ventana corta el acceso. Sirve cualquier otro túnel HTTP con WebSocket que apunte al puerto 3000.
 
 ## Licencias de terceros
-three.js y ws (MIT). Tipografía Saira Condensed (OFL, ver `public/fuentes/LICENCIA.txt`).
+three.js y ws (MIT). Trazados de F1: github.com/bacinger/f1-circuits (MIT, © Tomislav Bacinger). Tipografía Saira Condensed (OFL, ver `public/fuentes/LICENCIA.txt`).
 
 ## Fantasmas
 

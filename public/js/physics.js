@@ -25,7 +25,7 @@ export function choque(c, ox, oz, or, rebote) {
 }
 
 // rebufo: ir pegado atrás de otro auto, a fondo, en un circuito de asfalto. Devuelve cuánto (0 a 1) chupa el que está mejor ubicado
-export const hayRebufo = T => !!T.L && T.T.sup === 'ASFALTO';
+export const hayRebufo = T => !!T; // en todos los mapas
 export function rebufo(c, L) {
   let q = 0; if (c.vf > 18 && c.suelo && !c.fuera) { const s = Math.sin(c.yaw), k = Math.cos(c.yaw); for (const o of L) { if (o === c || o.vf < 15) continue; const dx = o.x - c.x, dz = o.z - c.z, ad = dx * s + dz * k, la = Math.abs(dx * k - dz * s); if (ad < 3 || ad > 26 || la > 2.2 || Math.cos(o.yaw - c.yaw) < .92) continue; q = Math.max(q, Math.min(1, (26 - ad) / 13) * Math.min(1, (2.2 - la) / .9)); } } return q;
 }
