@@ -1,8 +1,8 @@
 import * as THREE from '../lib/three.module.js';
 import { PENA, PUNTOS, POWER, MAXF, listaPuntos } from './reglas.js';
-import { temaDe, FECHAS, TRAMOS, tramoPorId, claveRec, N_AUTOS, N_COLORES } from './stages.js';
+import { temaDe, FECHAS, TRAMOS, tramoPorId, claveRec, baseDe, MAXV, N_AUTOS, N_COLORES } from './stages.js';
 import { buildTrack, trazado, DS, HW } from './track.js';
-import { nuevoAuto, paso, piloto, reubicar, choque, rebufo, hayRebufo, PASO } from './physics.js';
+import { nuevoAuto, paso, piloto, reubicar, choque, rebufo, ventaja, PASO } from './physics.js';
 import { crearMundo, dirDe } from './world.js';
 import { crearAuto, animarAuto, fantasma, mFan, mOro, ponerEntorno, COLORES, LISOS, MODELOS, hexa } from './car.js';
 import * as A from './audio.js';
@@ -44,6 +44,7 @@ const qp = new THREE.Quaternion(), ejeZ = new THREE.Vector3(0, 0, 1), tv = new T
 const pizca = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mFan); pizca.scale.setScalar(1e-5); pizca.frustumCulled = false; pizca.receiveShadow = true; esc.add(pizca);
 let T = null, W = null, calW = -1, fase = 'menu', modo = '', c = null, mio = null, t0 = 0, simT = 0, nRace = 0, choques = true, S = null, id = 0, fin = null, vueltas = 0, ultV = 0, fan = false, mira = false, lejos = 0, notaI = 0, cb = -1, pausa = false, cierre = 0, verA = 0, ultGolpe = 0, inp = { steer: 0, gas: 0, brake: 0, hb: false };
 const otros = new Map(); // id -> auto remoto
+let conReb = true, conVen = false; // reglas de la carrera en curso
 let grab = null; const locales = []; // repeticiones de esta sesión (prácticas y modo solo)
 // Fantasmas de la práctica: tu mejor pasada (queda en este navegador) y la mejor del tramo (la guarda el servidor)
 let gf = null, fants = [], nFan = 0; const FANMAX = 40;
@@ -109,20 +110,22 @@ function conectar() {
   ws.onclose = () => { if (afuera) return; if (HL) { HL = null; if (fase === 'replay') cerrarReplay(); else alMenu(); } $('red').hidden = false; id = 0; if (fase !== 'menu' && modo === 'carrera') { alMenu(); msj('', 'Se cortó la conexión y quedaste fuera de la carrera.'); } setTimeout(conectar, 1500); };
   ws.onmessage = e => { const m = JSON.parse(e.data); R[m.t]?.(m); };
 }
-let afuera = false, verServ = ''; const hola = () => tx({ t: 'hola', v: 1, k: clave, n: yo.n, c: yo.c, a: yo.a, num: yo.num });
+let afuera = false, verServ = ''; const PAG = Date.now(), hola = () => tx({ t: 'hola', v: 1, pg: PAG, k: clave, n: yo.n, c: yo.c, a: yo.a, num: yo.num });
 if (!SOLO) setInterval(() => tx({ t: 'reloj', c: performance.now() }), 5000);
 const R = {
   reloj(m) { const n = performance.now(), r = n - m.c; if (r <= mejor) { mejor = r; off = m.s - (m.c + r / 2); } else mejor += .5; },
   lleno(m) { modal(el('h3', { textContent: 'Sala llena' }), el('p', { textContent: `Ya hay ${m.max} jugadores.` })); },
+  otra() { afuera = true; HL = null; if (fase === 'replay') cerrarReplay(); else if (fase !== 'menu') alMenu(); id = 0; $('menu').hidden = true; modal(el('h3', { textContent: 'El juego está abierto en otra pestaña' }), el('p', { textContent: 'Seguís jugando en esa. Esta la podés cerrar.' }), boton('Jugar en esta', () => location.reload(), 'pri')); },
   sacado(m) { afuera = true; HL = null; if (fase === 'replay') cerrarReplay(); else if (fase !== 'menu') alMenu(); id = 0; $('menu').hidden = true; modal(el('h3', { textContent: 'Te sacaron de la sala' }), el('p', { textContent: `Podés volver a entrar en ${m.min} ${m.min > 1 ? 'minutos' : 'minuto'}.` }), boton('Volver a entrar', () => location.reload(), 'pri')); },
   hora(t) { t0 = t; },
   bienvenida(m) { if (verServ && m.v && m.v !== verServ) { location.reload(); return; } verServ = m.v; id = m.id; if (SOLO) { $('dir').textContent = 'Corrés contra cinco rivales. Tus puntos y récords quedan en este navegador.'; return; } const h = location.hostname, l = /^(localhost|127\.|\[)/.test(h), L = l ? m.ip : [h]; $('dir').replaceChildren('Para sumarse, abrir: ', ...L.slice(0, 2).flatMap((a, i) => [i ? ' o ' : '', el('b', { textContent: l ? `http://${a}:${m.puerto}` : location.origin })])); },
   sala(m) { S = m; if (fase === 'menu') { previa(); } pintarSala(); },
   largada(m) {
-    const ver = m.mira || !(id in m.grilla); if (ver && !m.mira && !(jugador(id)?.esp && (HL || fase === 'menu'))) return; HL = null; if (fase === 'replay') cerrarReplay(); cerrarModal(); A.iniciar(); cargar(m.tramo); modo = 'carrera'; grab = SOLO ? new Grabador(m.tramo) : null; gf = ver ? null : new Grabador(m.tramo); nRace = m.n; choques = m.choques; cierre = 0; sacarOtros(); empezar(m.t0 - off, T.grilla(ver ? 0 : m.grilla[id])); if (ver) { mira = true; fin = { ms: 0, pen: 0, t: 0 }; cierre = m.cierre ? m.cierre - off : 0; document.body.classList.add('mirando'); } setTimeout(() => { if (A.dichas().estado !== 'running') aviso('Tocá una tecla para activar el sonido', 5000); }, 700);
+    const ver = m.mira || !(id in m.grilla); if (ver && !m.mira && !(jugador(id)?.esp && (HL || fase === 'menu'))) return; HL = null; if (fase === 'replay') cerrarReplay(); cerrarModal(); A.iniciar(); cargar(m.tramo); modo = 'carrera'; grab = SOLO ? new Grabador(m.tramo) : null; gf = ver ? null : new Grabador(m.tramo); nRace = m.n; choques = m.choques; conReb = m.rebufo !== false; conVen = !!m.ventaja; cierre = 0; sacarOtros(); empezar(m.t0 - off, T.grilla(ver ? 0 : m.grilla[id])); if (ver) { mira = true; fin = { ms: 0, pen: 0, t: 0 }; cierre = m.cierre ? m.cierre - off : 0; document.body.classList.add('mirando'); } setTimeout(() => { if (A.dichas().estado !== 'running') aviso('Tocá una tecla para activar el sonido', 5000); }, 700);
     for (const [i, s] of Object.entries(m.grilla)) if (+i !== id) { const j = jugador(+i); if (!j) continue; const g = crearAuto(j.a, j.c, j.n, j.num || j.id % 99 || 1); g.rotation.order = 'YXZ'; esc.add(g); const p = T.grilla(s); otros.set(+i, { id: +i, g, n: j.n, col: j.c, x: p.x, y: p.y, z: p.z, yaw: p.yaw, vf: 0, steer: 0, w: 0, prog: T.start, ms: m.llegaron?.[i] || 0, fl: 0, ts: 0 }); }
   },
   pos(m) { if (fase === 'menu' || modo !== 'carrera' || m.n !== nRace) return; for (const [i, x, y, z, yaw, vf, steer, w, prog, fl, edad = 0] of m.d) { const o = otros.get(i); if (o) { o.p = { x, y, z, yaw, vf, steer, w, prog, fl, ts: m.s - edad }; if (Math.abs(vf) > 1 && !(fl & 2)) barrer(o, x, z, yaw, vf); else o.bx = o.bz = undefined; } } },
+  rocola(m) { RO = m; textoRocola(); vivo?.(); }, musica() { if (!BOT) Mu.recargar(); }, rocok(m) { avisoRo = m.m; vivo?.(); },
   llego(m) { if (fase === 'menu' || modo !== 'carrera') { return; } cierre = m.cierre - off; const o = otros.get(m.id); if (o) o.ms = m.ms; if (m.id === id && !mira) { fin.ms = m.ms; grande(`${m.puesto}º`, fmt(m.ms) + (fin.pen ? ` · incluye +${fin.pen / 1000} s` : '') + (m.rec ? ' · ¡récord del tramo!' : ''), 5000); } else aviso(`${m.name} llegó ${m.puesto}º · ${fmt(m.ms)}`); },
   marcas(m) { if (fase === 'menu' || modo !== 'carrera' || m.n !== nRace) return; const a = rapida(marca.v), q = rapida(m.v), antes = a && marca.v[a]; marca = m; if (q && m.v[q] !== antes) { const n = +q === id ? 'tuya' : 'de ' + (jugador(+q)?.n || otros.get(+q)?.n || 'otro'); if (+q !== id || antes) aviso(`Vuelta rápida ${n}: ${fmt(m.v[q])}`, 2200); } },
   resultados(m, visto) {
@@ -138,7 +141,8 @@ function msj(n, t) { const d = $('msjs'); d.append(el('div', {}, ...(n ? [el('b'
 
 // ---------- menú ----------
 const boton = (t, f, cl = '') => el('button', { textContent: t, onclick: f, className: cl });
-function modal(...h) { $('mc').replaceChildren(...h); $('modal').hidden = false; } function cerrarModal() { $('modal').hidden = true; pausa = false; }
+let vivo = null; // la ventana abierta que se redibuja cuando cambia la sala
+function modal(...h) { vivo = null; $('mc').replaceChildren(...h); $('modal').hidden = false; } function cerrarModal() { vivo = null; $('modal').hidden = true; pausa = false; }
 let clavePrevia = ''; const cartas = [];
 const pest = []; let fechaV = 0, tramoVisto = '';
 function verFecha(f) { fechaV = f; pest.forEach((b, i) => { b.className = i === f ? 'on' : ''; b.setAttribute('aria-pressed', i === f); }); cartas.forEach((b, i) => b.hidden = TRAMOS[i].fecha !== f); $('cards').scrollTop = 0; }
@@ -182,15 +186,15 @@ function botonesMirar() {
 setInterval(() => { const p = $('plazo'); if (p && S?.plazo) p.textContent = ` (en ${Math.max(0, Math.ceil((S.plazo - srv()) / 1000))} s pasan a mirar)`; }, 500);
 function pintarCopa() {
   const C = S.copa, d = $('copa'); $('izq').hidden = !!C; d.hidden = !C; if (!C) { d.replaceChildren(); return; }
-  const soy = S.host === id, st = tramoPorId(C.tramos[C.i]), li = jugador(id)?.li, esp = jugador(id)?.esp, faltan = S.j.filter(j => !j.li && !j.esp).map(j => j.n), u = C.ult, foco = document.activeElement?.id === 'blisto';
+  const soy = S.host === id, st = tramoPorId(baseDe(S.cfg.tramo) === C.tramos[C.i] ? S.cfg.tramo : C.tramos[C.i]), li = jugador(id)?.li, esp = jugador(id)?.esp, faltan = S.j.filter(j => !j.li && !j.esp).map(j => j.n), u = C.ult, foco = document.activeElement?.id === 'blisto';
   const b = boton(li ? 'ESPERANDO A LOS DEMÁS' : 'LISTO', () => { A.iniciar(); tx({ t: 'listo', v: !li }); }, li ? 'hecho' : 'pri'); b.id = 'blisto'; b.setAttribute('aria-pressed', !!li); if (li) b.title = 'Tocá para cancelar';
-  d.replaceChildren(el('h2', { textContent: `Campeonato · carrera ${C.i + 1} de ${C.tramos.length}${C.i === C.tramos.length - 1 && C.tramos.length > 1 ? C.extra?.length ? ' · Power Stage' : ' · la última' : ''}` }), el('div', { className: 'prox' }, el('b', { textContent: st.nombre }), el('small', {}, el('i', { textContent: temaDe(st).sup + (temaDe(st).lluvia ? ' · LLUVIA' : '') + (temaDe(st).noche ? ' · NOCHE' : '') }), `${st.vueltas ? st.vueltas + ' vueltas · ' : ''}${st.rapido ? 'Rápido · ' : ''}Dificultad ${st.dif}/5 · ${((st.largo - 150) / 1000).toFixed(1)} km`)),
+  d.replaceChildren(el('h2', { textContent: `Campeonato · carrera ${C.i + 1} de ${C.tramos.length}${C.i === C.tramos.length - 1 && C.tramos.length > 1 ? C.extra?.length ? ' · Power Stage' : ' · la última' : ''}` }), el('div', { className: 'prox' }, el('b', { textContent: st.nombre }), el('small', {}, el('i', { textContent: temaDe(st).sup + (temaDe(st).lluvia ? ' · LLUVIA' : '') + (temaDe(st).noche ? ' · NOCHE' : '') }), `${st.vueltas ? st.vueltas + ' vueltas · ' : ''}${st.rapido ? 'Rápido · ' : ''}Dificultad ${st.dif}/5 · ${((st.largo - 150) / 1000).toFixed(1)} km`), el('small', { className: 'regl', textContent: textoReglas(st) })),
     ...(S.corriendo ? [el('p', { textContent: 'La carrera está en curso. Cuando termine aparecen los resultados y el próximo tramo.' })] : [esp ? el('p', { textContent: 'Estás mirando: la carrera larga sin vos.' }) : b, el('p', { className: 'faltan' }, SOLO ? 'Tocá LISTO para largar.' : faltan.length ? 'Faltan: ' + faltan.join(', ') : S.j.every(j => j.esp) ? 'Están todos mirando.' : 'Están todos. ¡Largamos!', ...(S.plazo && faltan.length ? [el('span', { id: 'plazo' })] : []))]),
     ...(SOLO ? [] : [el('div', { className: 'fila' }, ...botonesMirar())]),
     ...(u ? [el('div', { className: 'caja' }, el('h2', { textContent: 'Recién: ' + tramoPorId(u.tramo).nombre }), tabla(u.filas.map((f, i) => fila(f.id === id, f.ms ? i + 1 + 'º' : '–', [f.n + conPena(f.ms && f.pen), ...signosDe(f, u.filas)], f.ms ? fmt(f.ms) + (f.rec ? ' ★' : '') : 'No llegó', f.pts ? '+' + f.pts : ''))))] : []),
     ...(C.pts ? [el('small', { className: 'rpts', textContent: textoPuntos(C.pts, C.extra) })] : []),
     el('ol', { className: 'ruta' }, ...C.tramos.map((t, i) => el('li', { className: i < C.i ? 'ya' : i === C.i ? 'va' : '' }, el('span', { textContent: `${i + 1}. ${tramoPorId(t).nombre}` }), el('small', { textContent: i < C.i ? (C.gan[i] ? 'ganó ' + C.gan[i] : 'nadie llegó') : i === C.i ? (S.corriendo ? 'corriendo' : 'ahora') : '' })))),
-    el('div', { className: 'fila' }, ...(u && !S.corriendo && (u.rep || SOLO && locales.length) ? [boton('Ver replay', () => u.rep ? pedirReplay(u.rep) : abrirReplay(locales[0]))] : []), boton('Garaje', () => garaje(false)), boton('Ajustes', ajustesUI)),
+    el('div', { className: 'fila' }, ...(u && !S.corriendo && (u.rep || SOLO && locales.length) ? [boton('Ver replay', () => u.rep ? pedirReplay(u.rep) : abrirReplay(locales[0]))] : []), boton('Garaje', () => garaje(false)), boton('Reglas', reglasUI), ...(SOLO ? [] : [boton(nombreRo(), rocolaUI)]), boton('Ajustes', ajustesUI)),
     ...(soy ? [el('div', { className: 'fila' }, ...(S.corriendo ? [boton('Terminar carrera', () => tx({ t: 'cortar' }))] : SOLO ? [] : [boton('Largar igual', () => tx({ t: 'largar' }))]), boton('Cancelar campeonato', () => modal(el('h3', { textContent: '¿Cancelar el campeonato?' }), el('p', { textContent: 'Se pierde la tabla de este campeonato y vuelven todos al menú.' }), el('div', { className: 'fila' }, boton('Cancelar campeonato', () => { tx({ t: 'copafin' }); cerrarModal(); }), boton('Seguir jugando', cerrarModal)))))] : []));
   if (foco && !S.corriendo) b.focus();
 }
@@ -199,13 +203,13 @@ function finCopa(f, ver) {
     el('ol', { className: 'ruta' }, ...f.tramos.map((t, i) => el('li', { className: 'ya' }, el('span', { textContent: `${i + 1}. ${tramoPorId(t).nombre}` }), el('small', { textContent: f.gan[i] ? 'ganó ' + f.gan[i] : 'nadie llegó' })))), el('div', { className: 'fila' }, ...(ver ? [boton('Ver replay', ver)] : []), boton('Volver al menú', cerrarModal, 'pri')));
 }
 function pintarSala() {
-  if (!S || !T) return; pintarCopa(); if (BOT && S.copa && !S.corriendo && fase === 'menu' && jugador(id) && !jugador(id).li) tx({ t: 'listo' }); const soy = S.host === id, st = tramoPorId(S.cfg.tramo), hn = jugador(S.host)?.n || '';
-  $('tramo').replaceChildren(el('b', { textContent: st.nombre }), el('small', {}, el('i', { textContent: temaDe(st).sup + (temaDe(st).lluvia ? ' · LLUVIA' : '') + (temaDe(st).noche ? ' · NOCHE' : '') }), st.vueltas ? `${st.vueltas} vueltas · ` : '', st.rapido ? 'Rápido · ' : '', st.dif ? `Dificultad ${st.dif}/5 · ` : '', `${((T.st.id === st.id ? T.len : st.largo - 150) / 1000).toFixed(1)} km`));
+  if (!S || !T) return; pintarCopa(); vivo?.(); textoRocola(); if (BOT && S.copa && !S.corriendo && fase === 'menu' && jugador(id) && !jugador(id).li) tx({ t: 'listo' }); const soy = S.host === id, st = tramoPorId(S.cfg.tramo), hn = jugador(S.host)?.n || '';
+  $('tramo').replaceChildren(el('b', { textContent: st.nombre }), el('small', {}, el('i', { textContent: temaDe(st).sup + (temaDe(st).lluvia ? ' · LLUVIA' : '') + (temaDe(st).noche ? ' · NOCHE' : '') }), st.vueltas ? `${plural(st.vueltas, 'vuelta')} · ` : '', st.rapido ? 'Rápido · ' : '', st.dif ? `Dificultad ${st.dif}/5 · ` : '', `${((T.st.id === st.id ? T.len : st.largo - 150) / 1000).toFixed(1)} km`), el('small', { className: 'regl', textContent: textoReglas(st) }));
   if (!cartas.length) {
     FECHAS.forEach((f, i) => { const b = boton(f, () => verFecha(i)); b.title = 'Fecha ' + (i + 1); pest.push(b); $('fechas').append(b); });
     TRAMOS.forEach((t, i) => { const q = temaDe(t), b = el('button', { onclick: () => tx({ t: 'cfg', tramo: t.id }) }, el('canvas', { width: 160, height: 112 }), el('span', { textContent: t.num + '. ' + t.nombre }), el('small', { textContent: `${t.vueltas ? t.vueltas + ' vueltas' : (t.rapido ? 'rápido · ' : '') + t.amb} · ${(t.largo / 1000).toFixed(1)} km · dif. ${t.dif}` })); b.style.setProperty('--k', `linear-gradient(${hexa(q.cielo[0])}, ${hexa(q.cielo[1])} 48%, ${hexa(q.ground[0])} 49%, ${hexa(q.ground[1])})`); cartas.push(b); $('cards').append(b); setTimeout(() => mapita(b.firstChild, t), 60 + i * 35); });
   }
-  if (st.id !== tramoVisto) { tramoVisto = st.id; verFecha(st.fecha ?? fechaV); } cartas.forEach((b, i) => { b.disabled = !soy || S.corriendo; b.className = TRAMOS[i].id === st.id ? 'on' : ''; });
+  const bs = baseDe(st.id); if (bs !== tramoVisto) { tramoVisto = bs; verFecha(st.fecha ?? fechaV); } cartas.forEach((b, i) => { b.disabled = !soy || S.corriendo; b.className = TRAMOS[i].id === bs ? 'on' : ''; }); if (S.cfg.vueltas !== vueltasV) { vueltasV = S.cfg.vueltas; cartas.forEach((b, i) => { const t = TRAMOS[i]; if (t.vueltas) b.lastChild.textContent = `${plural(vueltasV, 'vuelta')} · ${((t.vuelta * vueltasV + 150) / 1000).toFixed(1)} km · dif. ${t.dif}`; }); } $('breg').disabled = false;
   $('bazar').disabled = $('bchoq').disabled = !soy || S.corriendo; $('bchoq').textContent = SOLO ? 'Rivales: ' + S.dif : 'Choques: ' + (S.cfg.choques ? 'sí' : 'no');
   $('fmira').hidden = SOLO; $('fmira').replaceChildren(...botonesMirar());
   const L = $('blargar'); L.disabled = !soy; L.textContent = S.corriendo ? (soy ? 'TERMINAR CARRERA' : 'CARRERA EN CURSO') : soy ? 'LARGAR' : 'ESPERANDO'; L.style.fontSize = S.corriendo || !soy ? '22px' : ''; L.title = soy ? '' : `Larga ${hn}`; $('breset').hidden = !soy;
@@ -214,6 +218,36 @@ function pintarSala() {
   lista('camp', (S.copa ? S.copa.tabla : S.camp).slice(0, S.copa ? 16 : 8).map((x, i) => el('li', {}, el('small', { textContent: i + 1 + 'º' }), el('span', { textContent: x.n }), el('small', { textContent: x.pts + ' pts' }))), 'Se suma al terminar cada carrera.');
   lista('rec', S.rec.slice(0, 6).map((x, i) => el('li', {}, el('small', { textContent: i + 1 + 'º' }), el('span', { textContent: x.n }), el('small', { textContent: fmt(x.ms) }))), 'Nadie marcó tiempo acá.');
 }
+// ---------- reglas de la carrera ----------
+let vueltasV = 0; const plural = (n, t) => n + ' ' + t + (n === 1 ? '' : 's');
+function textoReglas(st) { const g = S.cfg; return [...(st.vueltas ? [plural(st.vueltas, 'vuelta')] : []), ...(SOLO ? [] : [g.choques ? 'con choques' : 'sin choques']), g.rebufo ? 'con rebufo' : 'sin rebufo', ...(g.ventaja ? ['ventaja al de atrás'] : [])].join(' · '); }
+function reglasUI() {
+  const d = el('div', { className: 'regs' }), pinta = () => {
+    const g = S.cfg, puede = S.host === id && !S.corriendo, si = (k, t, ex) => el('div', {}, el('b', { textContent: t }), el('small', { textContent: ex }), el('div', { className: 'fila', role: 'group', ariaLabel: t }, ...[[true, 'Sí'], [false, 'No']].map(([v, n]) => { const b = boton(n, () => tx({ t: 'cfg', [k]: v }), g[k] === v ? 'on' : ''); b.disabled = !puede; b.setAttribute('aria-pressed', g[k] === v); return b; })));
+    d.replaceChildren(...(puede ? [] : [el('p', { textContent: S.corriendo ? 'Se pueden cambiar cuando termine la carrera.' : 'Las cambia el que dirige.' })]),
+      el('div', {}, el('b', { textContent: 'Vueltas en los circuitos' }), el('small', { textContent: 'Los tramos de rally se corren una sola vez. Cada cantidad de vueltas tiene sus récords.' }), el('div', { className: 'fila cuantas', role: 'group', ariaLabel: 'Vueltas en los circuitos' }, ...Array.from({ length: MAXV }, (_, i) => { const b = boton(i + 1, () => tx({ t: 'cfg', vueltas: i + 1 }), g.vueltas === i + 1 ? 'on' : ''); b.disabled = !puede; b.setAttribute('aria-pressed', g.vueltas === i + 1); return b; }))),
+      ...(SOLO ? [] : [si('choques', 'Choques', 'Los autos se golpean entre ellos.')]), si('rebufo', 'Rebufo', 'Ir pegado atrás de otro da más velocidad.'),
+      si('ventaja', 'Ventaja al de atrás', 'Cuanto más atrás vas, más empuja el motor: el 5º va más rápido que el 4º, el 4º que el 3º, y así hasta el 1º, que no recibe nada. Con esto no se marcan récords.'));
+  }; pinta(); modal(el('h3', { textContent: 'Reglas de la carrera' }), d, boton('Listo', cerrarModal, 'pri abajo')); vivo = pinta;
+}
+// ---------- rocola ----------
+let RO = { pend: [], lista: [], paso: '' }, avisoRo = ''; const nombreRo = () => { const n = S?.host === id ? RO.pend.length : 0; return 'Rocola' + (n ? ` (${n})` : ''); };
+function textoRocola() { const b = $('brocola'); if (b) { b.hidden = SOLO; b.textContent = nombreRo(); } }
+function rocolaUI() {
+  avisoRo = ''; const campo = el('input', { placeholder: 'Link de YouTube', maxLength: 1500, autocomplete: 'off', ariaLabel: 'Link de YouTube' }), av = el('small'), pe = el('div'), li = el('div'), pie = el('div', { className: 'fila' }), mandar = boton('', () => { const x = campo.value.trim(); if (!x) { campo.focus(); return; } tx({ t: 'roc', a: 'sug', x }); campo.value = ''; });
+  const cargarLista = () => { const f = el('input', { type: 'file', accept: '.txt,text/plain' }); f.onchange = async () => { const a = f.files[0]; if (!a || a.size > 2e5) return; let q = ''; const manda = () => { if (q) tx({ t: 'roc', a: 'sug', x: q }); q = ''; }; for (const r of (await a.text()).split(/\r?\n/)) { if (!r.trim() || r.trim()[0] === '#') continue; if (q.length + r.length > 1300) manda(); q += r.slice(0, 300) + '\n'; } manda(); }; f.click(); };
+  const EST = { baja: 'bajando…', cola: 'en cola', listo: '✓', falta: 'sin bajar', mal: 'falló' }, nom = x => el('a', { href: 'https://www.youtube.com/watch?v=' + x.v, target: '_blank', rel: 'noopener noreferrer', textContent: x.t || 'youtu.be/' + x.v }), chico = (t, a, v, ar) => { const b = boton(t, () => tx({ t: 'roc', a, v }), 'mini'); b.setAttribute('aria-label', ar); return b; };
+  const pinta = () => {
+    const soy = S?.host === id, L = RO.lista, faltan = L.filter(x => x.e === 'falta' || x.e === 'mal').length, bajando = L.filter(x => x.e === 'baja' || x.e === 'cola').length; mandar.textContent = soy ? 'Agregar' : 'Sugerir'; av.textContent = avisoRo || RO.paso || (soy ? 'Los temas se bajan en la PC que abrió el juego y suenan para todos.' : 'Sugerí los que quieras: el que dirige elige cuáles quedan.');
+    pe.replaceChildren(...(RO.pend.length ? [el('h4', { textContent: 'Sugeridos' }), el('ul', { className: 'temas' }, ...RO.pend.map(x => el('li', {}, nom(x), el('small', { textContent: x.de }), ...(soy ? [chico('Aprobar', 'ok', x.v, 'Aprobar ' + (x.t || x.v)), chico('No', 'no', x.v, 'Rechazar ' + (x.t || x.v))] : []))))] : []));
+    li.replaceChildren(el('h4', { textContent: `En la rocola (${L.length})` }), L.length ? el('ul', { className: 'temas' }, ...L.map(x => el('li', { className: x.e }, nom(x), el('small', { textContent: x.e === 'mal' && x.m ? 'falló: ' + x.m : EST[x.e], title: x.m || '' }), ...(soy ? [chico('×', 'no', x.v, 'Sacar ' + (x.t || x.v))] : [])))) : el('p', { className: 'vac', textContent: 'Todavía no hay temas.' }));
+    const b = boton(bajando ? `Bajando, ${bajando === 1 ? 'falta 1' : 'faltan ' + bajando}` : faltan ? `Descargar ${plural(faltan, 'tema')}` : 'Está todo bajado', () => tx({ t: 'roc', a: 'bajar' }), 'on'); b.disabled = !faltan || !!bajando;
+    pie.replaceChildren(...(soy && L.length ? [b] : []), ...(L.length ? [boton('Guardar la lista', () => el('a', { href: 'rocola/lista.txt', download: 'lista.txt' }).click())] : []), ...(soy ? [boton('Cargar una lista', cargarLista)] : []));
+  };
+  pinta(); campo.onkeydown = e => { if (e.key === 'Enter') mandar.click(); };
+  modal(el('h3', { textContent: 'Rocola' }), el('div', { className: 'fila sugiere' }, campo, mandar), av, pe, li, pie, el('small', { textContent: 'La lista guardada sirve para que otro abra la sala con los mismos temas: la carga acá y toca Descargar.' }), boton('Listo', cerrarModal, 'pri abajo')); vivo = pinta; campo.focus();
+}
+$('breg').onclick = reglasUI; $('brocola').onclick = rocolaUI;
 $('bazar').onclick = () => tx({ t: 'cfg', tramo: 'azar-' + (1 + Math.random() * 99998 | 0) }); $('bchoq').onclick = () => tx({ t: 'cfg', choques: !S.cfg.choques });
 $('blargar').onclick = () => tx({ t: S.corriendo ? 'cortar' : 'largar' }); $('bprac').onclick = () => practicar(); $('bgar').onclick = () => garaje(false); $('baj').onclick = ajustesUI; $('brep').onclick = listaReplays;
 $('bcopa').onclick = armarCopa; $('breset').onclick = () => modal(el('h3', { textContent: '¿Reiniciar los puntos?' }), el('p', { textContent: 'Se borran los puntos acumulados de todos. Los récords quedan.' }), el('div', { className: 'fila' }, boton('Reiniciar', () => { tx({ t: 'reset' }); cerrarModal(); }), boton('Cancelar', cerrarModal)));
@@ -311,7 +345,7 @@ function apoyar(g, x, y, z, yaw, dt, aire) { g.userData.sb.visible = !aire; cons
 // el rival más cercano, para escucharlo
 function vecino(f) { let m = null, D = 60; for (const o of otros.values()) { if (o === f || !o.p || o.ms) continue; const d = Math.hypot(o.x - f.x, o.z - f.z); if (d < D) { D = d; m = o; } } const vx = f.vx ?? Math.sin(f.yaw) * f.vf, vz = f.vz ?? Math.cos(f.yaw) * f.vf; if (m) A.cerca({ x: m.x, z: m.z, yaw: m.yaw, vf: m.vf, fl: m.fl, a: jugador(m.id)?.a || 0 }, f.x, f.z, f.yaw, vx, vz); else A.cerca(null); }
 // rebufo: se calcula una vez por cuadro y entra y sale de a poco
-function chupar(dt) { const q = fase === 'corre' && modo === 'carrera' && !fan && hayRebufo(T) ? rebufo(c, [...otros.values()].filter(o => o.p && !o.ms && !(o.fl & 4))) : 0; c.reb += (q - c.reb) * Math.min(1, dt * (q > c.reb ? 3.5 : 2)); if (c.reb < .01) c.reb = 0; document.body.classList.toggle('rebufo', c.reb > .3); }
+function chupar(dt) { const q = fase === 'corre' && modo === 'carrera' && !fan && conReb ? rebufo(c, [...otros.values()].filter(o => o.p && !o.ms && !(o.fl & 4))) : 0; c.reb += (q - c.reb) * Math.min(1, dt * (q > c.reb ? 3.5 : 2)); if (c.reb < .01) c.reb = 0; { const L = conVen && fase === 'corre' && modo === 'carrera' ? [...otros.values()].filter(o => o.ms || jugador(o.id)?.en) : [], v = L.length && simT > 4000 ? ventaja(L.filter(o => o.ms || o.prog > c.prog).length, L.length + 1) : 0; c.ven += (v - c.ven) * Math.min(1, dt * .8); } document.body.classList.toggle('rebufo', c.reb > .3); }
 // voltea lo que haya entre el punto anterior y este: con pocos cuadros por segundo el auto avanza varios metros de golpe
 function barrer(o, x, z, yaw, vf) { const a = o.bx ?? x, b = o.bz ?? z, d = Math.hypot(x - a, z - b), N = d > 20 ? 1 : Math.max(1, Math.ceil(d / 1.2)); for (let i = 1; i <= N; i++) { const k = i / N; T.tumbar(d > 20 ? x : a + (x - a) * k, d > 20 ? z : b + (z - b) * k, yaw, Math.sin(yaw) * vf, Math.cos(yaw) * vf); } o.bx = x; o.bz = z; }
 // sin noticias de un auto por un rato: se lo supone siguiendo la pista por su carril, en vez de dejarlo clavado y que después salte
@@ -383,7 +417,7 @@ function guardarReplay() {
   const quedo = misReps().some(x => x.ts === r.d.ts); if (!r.g && !quedo) aviso('No entró en este navegador. Descargalo como archivo.'); else aviso(quedo ? 'Replay guardado en este navegador' : 'Ya no está guardado'); r.g = quedo; textoReplay();
 }
 function bajarReplay() { const r = repAct?.d; if (!r) return; const f = new Date(r.ts), dd = x => String(x).padStart(2, '0'), a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(r)], { type: 'application/json' })), download: `rally-${r.tramo}-${f.getFullYear()}${dd(f.getMonth() + 1)}${dd(f.getDate())}-${dd(f.getHours())}${dd(f.getMinutes())}.json` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); aviso('Replay descargado'); }
-async function traerReplay(f) { let r = null; try { if (f.size < 12e6) r = validar(JSON.parse(await f.text())); if (r && (!tramoPorId(r.tramo) || r.autos.some(a => a.a >= N_AUTOS || a.c >= N_COLORES))) r = null; } catch { r = null; } if (fase !== 'menu') return; if (!r) { msj('', 'Ese archivo no es un replay de esta versión del juego.'); return; } abrirReplay(r); }
+async function traerReplay(f) { let r = null; try { if (f.size < 3e7) r = validar(JSON.parse(await f.text())); if (r && (!tramoPorId(r.tramo) || r.autos.some(a => a.a >= N_AUTOS || a.c >= N_COLORES))) r = null; } catch { r = null; } if (fase !== 'menu') return; if (!r) { msj('', 'Ese archivo no es un replay de esta versión del juego.'); return; } abrirReplay(r); }
 function verReplay(d) { cerrarModal(); if (fase !== 'menu') return; A.iniciar(); cargar(d.tramo); borrarHuellas(); sacarOtros(); if (mio) mio.visible = false; modo = 'replay'; fase = 'replay'; Re.abrir(d); clavePrevia = ''; ocultaBarra = false; $('menu').hidden = true; $('hud').hidden = false; $('notas').innerHTML = ''; notaV = ''; $('aviso').textContent = ''; $('grande').replaceChildren(); document.body.classList.add('viendo'); $('rbar').hidden = false; $('rpos').max = Re.r.dur; document.activeElement?.blur(); textoReplay(); }
 // mejores momentos: tres tomas de 5 segundos entre el final de la carrera y la sala
 let HL = null, sinHL = false;

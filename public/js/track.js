@@ -1,7 +1,7 @@
 // Generador determinístico de tramos (sin dependencias: corre en Node y en el navegador)
 import { temaDe } from './stages.js';
 export const PIANO = 1.15, TIRA = { mojon: [.06, .035], flecha: [1.1, .1], publi: [1.5, .17], valla: [1.45, .12], fardo: [.6, .2], gomas: [.5, .22], cono: [.12, .015] }; // [medio ancho, velocidad que se pierde]
-export const DS = 3, HW = 5, CS = 4, FAR = 72;
+export const DS = 3, HW = 5, CS = 4, FAR = 72, MURO = 14.8; // MURO: guardarraíl de los de F1, en metros desde el eje
 export function rng(a) { a |= 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const h2 = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 export function noise(x, y, s) {
@@ -53,7 +53,7 @@ function trazadoCircuito(st) {
   const rmin = st.rapido ? 24 : 16; let V = igualar(base);
   for (let r = 0; r < 6; r++) { for (let v = 0; v < 500; v++) { let mal = 0; for (let i = 0; i < L; i++) if (Math.abs(giro(V, i)) / DS > 1 / rmin) { mal++; for (let j = i - 4; j <= i + 4; j++) { const a = V[(j + L - 1) % L], b = V[(j + L) % L], c = V[(j + L + 1) % L]; b[0] = b[0] * .5 + (a[0] + c[0]) * .25; b[1] = b[1] * .5 + (a[1] + c[1]) * .25; } } if (!mal) break; } V = igualar(V); }
   // la línea de largada va en el índice 24
-  const n = 4 * L, px = new Float32Array(n), pz = new Float32Array(n), hd = new Float32Array(n), k = new Float32Array(n), h1 = [], pt = i => V[(i - 24 + 2 * L) % L];
+  const n = Math.max(3, st.vueltas + 1) * L, px = new Float32Array(n), pz = new Float32Array(n), hd = new Float32Array(n), k = new Float32Array(n), h1 = [], pt = i => V[(i - 24 + 2 * L) % L];
   for (let i = 0; i <= L; i++) { const p = pt(i - 1 + L), q = pt(i + 1); let h = Math.atan2(q[0] - p[0], q[1] - p[1]); if (i) h = h1[i - 1] + Math.atan2(Math.sin(h - h1[i - 1]), Math.cos(h - h1[i - 1])); h1.push(h); }
   for (let i = 0; i < n; i++) { const p = pt(i); px[i] = p[0]; pz[i] = p[1]; hd[i] = h1[i % L] + (h1[L] - h1[0]) * Math.floor(i / L); }
   for (let i = 0; i < n; i++) { const j = i % L + L; k[i] = -(hd[j + 1] - hd[j - 1]) / (2 * DS); }
@@ -102,7 +102,7 @@ export function trazado(st) {
 }
 
 export function buildTrack(st) {
-  const T = temaDe(st), { n, L = 0, px, pz, hd, k, notes, R } = trazado(st), sd = st.seed, amp = T.amp * (L ? .5 : 1), v = i => L ? (i + 4 * L) % L : i; // v: índice dentro de la vuelta
+  const T = temaDe(st), { n, L = 0, px, pz, hd, k, notes, R } = trazado(st), sd = st.seed, amp = T.amp * (L ? .5 : 1), llano = st.fecha === 5, v = i => L ? (i + 4 * L) % L : i; // v: índice dentro de la vuelta
   const hills = (x, z) => amp * (noise(x / 210, z / 210, sd) * 1.5 + noise(x / 75, z / 75, sd + 1) * .55 + noise(x / 19, z / 19, sd + 2) * .06);
   let py = new Float32Array(n); for (let i = 0; i < n; i++) py[i] = hills(px[i], pz[i]);
   for (let p = 0; p < 3; p++) { const q = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0, w = 0; for (let j = -14; j <= 14; j++) { const m = L ? (i + j + n) % n : i + j; if (m >= 0 && m < n) { s += py[m]; w++; } } q[i] = s / w; } py = q; }
@@ -114,7 +114,7 @@ export function buildTrack(st) {
       notes.push({ i: i - 4, n: 8, salto: true }); i += 60;
     }
   }
-  if (L) { const una = notes.splice(0); for (let q = 0; q < 4; q++) for (const a of una) notes.push({ ...a, i: a.i + q * L }); }
+  if (L) { const una = notes.splice(0); for (let q = 0; q < n / L; q++) for (const a of una) notes.push({ ...a, i: a.i + q * L }); }
   notes.sort((a, b) => a.i - b.i);
   const start = 24, finish = L ? start + st.vueltas * L : n - 26;
 
@@ -152,7 +152,7 @@ export function buildTrack(st) {
     if (g.near[o] < 0) { g.h[o] = hl; continue; }
     t.refine(x, z, g.near[o], 1, tmp);
     const d = Math.min(tmp.d, Math.abs(tmp.lat) + 1), av = sy[o] / sw[o], base = tmp.y + (av - tmp.y) * sstep(HW + 2, HW + 20, d);
-    g.h[o] = base + (hl - base) * sstep(HW + 3, 58, d) - .45 * (1 - sstep(HW + 1, HW + 7, d)) + (d > HW + 5 ? (noise(x / 9, z / 9, sd + 5) - .4) * 1.1 : 0);
+    g.h[o] = base + (hl - base) * sstep(HW + 3, 58, d) - .45 * (1 - sstep(HW + 1, HW + 7, d)) + (d > HW + 5 ? (noise(x / 9, z / 9, sd + 5) - .4) * 1.1 * (llano ? sstep(16, 30, d) : 1) : 0); // los de F1 tienen la escapatoria lisa
   }
   t.gridH = (x, z) => {
     const u = Math.max(0, Math.min(nx - 1.001, (x - x0) / CS)), v = Math.max(0, Math.min(nz - 1.001, (z - z0) / CS)), i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * nx + i, h = g.h;
@@ -173,7 +173,8 @@ export function buildTrack(st) {
     while (c-- > 0) {
       const lat = side * (HW + 3 + Math.pow(R(), 1.5) * 58), kind = bolsa[R() * bolsa.length | 0], s = .75 + R() * .6, rot = R() * 6.283, off = R() * DS;
       const sn = Math.sin(hd[i]), cs = Math.cos(hd[i]), x = px[i] - cs * lat + sn * off, z = pz[i] + sn * lat + cs * off;
-      t.nearest(x, z, q); const minD = kind === 'arbusto' ? HW + 1.8 : kind === 'roca' ? HW + 4 : HW + 2.8;
+      t.nearest(x, z, q); const minD = kind === 'arbusto' ? HW + 1.8 : kind === 'roca' ? HW + 4 : HW + 2.8; if (llano && q.d < 16.4) continue; // en los de F1, nada plantado antes del guardarraíl
+     
       if (q.d < minD || ((i < start + 14 || i > (L ? start + L : finish) - 10) && Math.abs(lat) < HW + 9)) continue;
       const r = kind === 'arbusto' ? 0 : kind === 'roca' ? .85 * s : .42 * s;
       const p = { x, z, y: t.gridH(x, z) - .12, kind, s, rot, r, i }; t.plantas.push(p);
@@ -219,7 +220,10 @@ export function buildTrack(st) {
     t.nuevos = []; t.reponer = () => { for (const p of D) p.caido = null; t.nuevos.length = 0; t.repuesto = (t.repuesto || 0) + 1; };
   }
   // pose sobre el camino
+  // lo que frena de verdad al auto: el guardarraíl en los de F1, y en los otros circuitos las tribunas de la recta (cajas con el frente en x,z)
+  t.muro = llano ? MURO : 0; t.gradas = [];
   t.pose = (s, lat) => { const i = Math.max(0, Math.min(n - 1, s)); const j = Math.floor(i), f = i - j, m = Math.min(n - 1, j + 1), a = hd[j]; const x = px[j] + (px[m] - px[j]) * f - Math.cos(a) * lat, z = pz[j] + (pz[m] - pz[j]) * f + Math.sin(a) * lat; return { x, z, y: t.height(x, z), yaw: a }; };
+  if (L && !llano) for (const s of [-1, 1]) for (const d of [-22, -16, -10, 9, 15]) { const p = t.pose(start + d, s * (HW + 11)), p1 = t.pose(start + d, s * (HW + 16)); if (t.nearest(p.x, p.z, {}).d < HW + 9 || t.nearest(p1.x, p1.z, {}).d < HW + 9) continue; t.gradas.push({ x: p.x, z: p.z, y: Math.min(t.gridH(p.x, p.z), t.gridH(p1.x, p1.z)) - .1, rot: Math.atan2(-Math.cos(p.yaw) * s, Math.sin(p.yaw) * s) }); }
   t.grilla = slot => t.pose(start - 3 - Math.floor(slot / 2) * 2.4, slot % 2 ? 2.2 : -2.2);
   return t;
 }

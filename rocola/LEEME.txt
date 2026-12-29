@@ -1,0 +1,9 @@
+ROCOLA
+
+En esta carpeta queda lista.txt: los links de los temas aprobados, uno por renglón.
+Los temas en sí se bajan a la carpeta musica/.
+
+Para mudar la rocola a la PC de otro:
+  1. Pasale lista.txt (o que lo baje desde el juego: Rocola > Guardar la lista).
+  2. Lo pone en su carpeta rocola/ antes de abrir el juego, o lo carga desde Rocola > Cargar una lista.
+  3. Cuando dirija, toca Descargar en la Rocola.

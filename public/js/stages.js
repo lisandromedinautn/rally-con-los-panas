@@ -78,7 +78,7 @@ const SUP = {
   NIEVE: { sup: 'NIEVE', mu: .78 }, ARENA: { sup: 'ARENA', mu: 1.0 }, TIERRA: { sup: 'TIERRA', mu: 1.08 }, SAL: { sup: 'SAL', mu: 1.12 },
 };
 const memo = new Map();
-export function temaDe(st) { const k = st.tema + '|' + (st.sup || ''); if (!memo.has(k)) { const t = { ...TEMAS[st.tema], ...(SUP[st.sup] || {}) }; if (t.lluvia) { t.mu *= .84; if (t.sup === 'ASFALTO') { t.road = [0x33363c, 0x2d3036, 0x3b3f46]; t.polvo = 0xb8c2ca; } } memo.set(k, t); } return memo.get(k); }
+export function temaDe(st) { const k = st.tema + '|' + (st.sup || '') + (st.fecha === 5); if (!memo.has(k)) { const t = { ...TEMAS[st.tema], ...(SUP[st.sup] || {}) }; if (t.lluvia) { t.mu *= .84; if (t.sup === 'ASFALTO') { t.road = [0x33363c, 0x2d3036, 0x3b3f46]; t.polvo = 0xb8c2ca; } } if (st.fecha === 5 && t.noche) { t.amb = 1.5; t.solI = 1.5; } /* las de F1 de noche se corren con toda la pista iluminada */ memo.set(k, t); } return memo.get(k); }
 
 // rapido: rectas largas y curvas abiertas.
 // Los tramos del torneo y los circuitos. La ruta es la del dibujo (lienzo de 200x140); los km del dibujo se corren a 1:ESCALA
@@ -200,9 +200,15 @@ const KT = ['sierra', 'selva', 'puna', 'nieve', 'asfalto', 'noche', 'otono', 'vo
 // Los récords se guardan por trazado: si cambia el dibujo de los tramos, subir TRAZADO para no comparar tiempos de caminos distintos
 export const TRAZADO = 3, claveRec = id => String(id).startsWith('azar-') ? id : id + '@' + TRAZADO;
 export const N_AUTOS = 28, N_COLORES = 66;
+// "gp-monza~5" = el mismo circuito a 5 vueltas. Va en el id para que récords, fantasmas y replays de cada cantidad queden aparte
+export const MAXV = 10, baseDe = id => String(id).replace(/~\d+$/, '');
+export function conVueltas(id, n) { const b = baseDe(id), t = TRAMOS.find(t => t.id === b); return !t?.vueltas || !(n >= 1 && n <= MAXV) || n === t.vueltas ? b : b + '~' + n; }
+const conV = new Map();
 export function tramoPorId(id) {
   const t = TRAMOS.find(t => t.id === id);
   if (t) return t;
+  const q = /^([\w-]+)~(\d{1,2})$/.exec(String(id));
+  if (q) { if (conV.has(id)) return conV.get(id); const b = TRAMOS.find(t => t.id === q[1]), n = +q[2]; if (!b || conVueltas(b.id, n) !== id) return null; const km = (b.vuelta * n + 150) * ESCALA / 1000, o = { ...b, id, vueltas: n, km, largo: km * 1000 / ESCALA }; conV.set(id, o); return o; }
   const m = /^azar-(\d{1,6})$/.exec(String(id));
   if (!m) return null;
   const k = +m[1];

@@ -7,7 +7,7 @@ const LATERAL = 1.75, VOLANTE = 9, FRENO = 1.35;
 const BASE = 1.6, GRAV = 13, PEGA = 1.35;
 const cl = (v, a, b) => v < a ? a : v > b ? b : v;
 export function nuevoAuto(p) {
-  return { x: p.x, y: p.y, z: p.z, yaw: p.yaw, vx: 0, vz: 0, vy: 0, w: 0, steer: 0, suelo: true, vf: 0, vl: 0, idx: 0, prog: 0, lat: 0, fuera: false, golpe: 0, caida: 0, bache: 0, agua: 0, piano: 0, reb: 0, tiro: null, ult: null, perdido: 0, near: {}, nl: {} };
+  return { x: p.x, y: p.y, z: p.z, yaw: p.yaw, vx: 0, vz: 0, vy: 0, w: 0, steer: 0, suelo: true, vf: 0, vl: 0, idx: 0, prog: 0, lat: 0, fuera: false, golpe: 0, caida: 0, bache: 0, agua: 0, piano: 0, reb: 0, ven: 0, tiro: null, ult: null, perdido: 0, near: {}, nl: {} };
 }
 export function reubicar(c, T, s) { const p = T.pose(cl(s, 0, T.n - 1), 0); c.x = p.x; c.y = p.y; c.z = p.z; c.yaw = p.yaw; c.vx = c.vz = c.vy = c.w = c.vf = c.vl = 0; c.suelo = true; c.perdido = 0; c.idx = Math.round(s); }
 
@@ -24,6 +24,29 @@ export function choque(c, ox, oz, or, rebote) {
   return F;
 }
 
+// pared recta: mismo auto de dos círculos. fn(x, z) devuelve [nx, nz, metros metidos] con la normal hacia la pista, o null
+function pared(c, fn) {
+  let F = 0; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+  for (const e of [1.15, -1.15]) {
+    const q = fn(c.x + fx * e, c.z + fz * e); if (!q) continue; const [nx, nz, m] = q; c.x += nx * m; c.z += nz * m;
+    const vn = c.vx * nx + c.vz * nz; if (vn >= 0) continue;
+    const tx = -nz, tz = nx, roce = Math.max(.55, 1 + vn * .035), vt = (c.vx * tx + c.vz * tz) * roce, r = -vn * .25; c.vx = tx * vt + nx * r; c.vz = tz * vt + nz * r;
+    c.w = cl(c.w + e * (fz * nx - fx * nz) * -vn * .16, -4, 4); F = Math.max(F, -vn);
+  }
+  return F;
+}
+const RA = .88, GA = 7.9, G0 = -.8, G1 = 5; // radio del auto; medio frente y fondo de una tribuna
+export function paredes(c, T) {
+  let F = 0;
+  if (T.muro && (c.near.d > T.muro - 4 || Math.abs(c.near.lat) > T.muro - 4)) F = pared(c, (x, z) => { const q = T.nearest(x, z, c.nm ||= {}), m = Math.abs(q.lat) + RA - T.muro; if (q.i < 0 || m <= 0 || q.d < T.muro - RA - 1) return null; const s = q.lat > 0 ? 1 : -1, h = T.hd[q.i]; return [Math.cos(h) * s, -Math.sin(h) * s, m]; });
+  for (const g of T.gradas || []) { if (Math.abs(g.x - c.x) > 14 || Math.abs(g.z - c.z) > 14) continue; const s = Math.sin(g.rot), k = Math.cos(g.rot);
+    F = Math.max(F, pared(c, (x, z) => { const dx = x - g.x, dz = z - g.z, a = dx * k - dz * s, b = dx * s + dz * k, pa = GA + RA - Math.abs(a), p0 = b - G0 + RA, p1 = G1 + RA - b; if (pa <= 0 || p0 <= 0 || p1 <= 0) return null; if (p0 <= pa && p0 <= p1) return [-s, -k, p0]; if (p1 <= pa) return [s, k, p1]; const l = a > 0 ? 1 : -1; return [k * l, -s * l, pa]; })); }
+  return F;
+}
+
+// ventaja al de atrás: cada puesto empuja un poco más que el de adelante. El primero no recibe nada y el último, como mucho, VENTAJA
+export const VENTAJA = .4;
+export const ventaja = (delante, autos) => cl(delante / Math.max(4, autos - 1), 0, 1);
 // rebufo: ir pegado atrás de otro auto, a fondo, en un circuito de asfalto. Devuelve cuánto (0 a 1) chupa el que está mejor ubicado
 export const hayRebufo = T => !!T; // en todos los mapas
 export function rebufo(c, L) {
@@ -42,7 +65,7 @@ export function paso(c, inp, T, dt) {
   if (c.suelo) {
     const slope = (T.height(c.x + fx * 1.4, c.z + fz * 1.4) - T.height(c.x - fx * 1.4, c.z - fz * 1.4)) / 2.8;
     let a = -cl(slope, -.6, .6) * 7;
-    if (inp.gas > 0) a += inp.gas * Math.min(mu * 8.6, 205 / Math.max(Math.abs(vf), 5));
+    if (inp.gas > 0) a += inp.gas * Math.min(mu * 8.6, 205 / Math.max(Math.abs(vf), 5)) * (1 + VENTAJA * c.ven);
     if (inp.brake > 0) { if (vf > .8) a -= inp.brake * mu * 10.5 * FRENO; else if (vf > -9) a -= inp.brake * 5; }
     if (inp.hb && Math.abs(vf) > .3) a -= Math.sign(vf) * mu * 3.6;
     a -= vf * Math.abs(vf) * .0016 * (1 - .4 * c.reb) - (inp.gas > 0 && vf > 12 ? c.reb * 1.1 : 0) + cl(vf * 2, -.4, .4);
@@ -61,7 +84,7 @@ export function paso(c, inp, T, dt) {
   if (pz && pz.tipo === 'bache' && c.ult !== pz && v > 7) { const F = Math.min(1, v / 34) * (.55 + pz.r * .6); c.bache = F; c.vy = Math.max(c.vy, 0) + 2.5 * F; c.vx *= 1 - .05 * F; c.vz *= 1 - .05 * F; c.w += (Math.sign((pz.x - c.x) * rx + (pz.z - c.z) * rz) || 1) * -.32 * F; c.suelo = false; } if (pz) c.ult = pz;
   c.yaw += c.w * dt; c.x += c.vx * dt; c.z += c.vz * dt;
   c.golpe = 0; c.caida = 0;
-  T.solidos(c.x, c.z, p => { const F = choque(c, p.x, p.z, p.r, .25); if (F > c.golpe) c.golpe = F; });
+  T.solidos(c.x, c.z, p => { const F = choque(c, p.x, p.z, p.r, .25); if (F > c.golpe) c.golpe = F; }); if (c.suelo || c.y - near.y < 3) c.golpe = Math.max(c.golpe, paredes(c, T));
   if (c.y - near.y < 1.4 && T.tumbar) { const L = T.tumbar(c.x, c.z, c.yaw, c.vx, c.vz); if (L) for (const p of L) { c.tiro = p; const vv = Math.hypot(c.vx, c.vz); c.vx *= 1 - p.f; c.vz *= 1 - p.f; c.w += (Math.sign((p.x - c.x) * -fz + (p.z - c.z) * fx) || 1) * -p.f * Math.min(1, vv / 25) * 1.3; } }
   const y1 = T.height(c.x, c.z), vh = Math.hypot(c.vx, c.vz), dx = vh > .5 ? c.vx / vh : 0, dz = vh > .5 ? c.vz / vh : 0, tope = c.fuera ? 5 : 16;
   const vg = cl((T.height(c.x + dx * BASE, c.z + dz * BASE) - T.height(c.x - dx * BASE, c.z - dz * BASE)) / (2 * BASE) * vh, -16, tope);

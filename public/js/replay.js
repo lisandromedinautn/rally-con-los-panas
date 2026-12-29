@@ -1,7 +1,7 @@
 // Formato de las repeticiones. Lo usan el servidor (graba las carreras) y el navegador (prácticas y modo solo)
 // Cada muestra son 9 enteros guardados como diferencia con la anterior: tiempo, x, y, z, rumbo, velocidad, volante, avance, marcas (1 freno, 2 en el aire, 4 fantasma)
 import { TRAZADO } from './stages.js';
-const ESC = [1, 100, 100, 100, 1000, 10, 20, 10, 1], N = 9, MAX = 9600; // 9600 muestras = 16 minutos
+const ESC = [1, 100, 100, 100, 1000, 10, 20, 10, 1], N = 9, MAX = 21600; // 21600 muestras = 36 minutos
 export class Grabador {
   constructor(tramo) { this.tramo = tramo; this.m = new Map(); }
   muestra(id, t, x, y, z, yaw, vf, steer, prog, fl) {

@@ -45,7 +45,7 @@ Doble clic en **`RALLY.bat`**. La primera vez necesita internet para bajar dos d
 
 Se abre el juego en tu navegador y el link para tus amigos queda copiado. Puede tardar unos minutos en empezar a andar.
 
-La ventana se puede cerrar: el juego sigue abierto atrás. Para apagarlo, **`APAGAR.bat`**.
+En esa ventana, la tecla **1** apaga el juego. Con **Enter** (o la X) se cierra solo la ventana y el juego sigue abierto atrás; para apagarlo después, **`APAGAR.bat`**.
 
 ## Cómo entran los demás
 
@@ -85,7 +85,7 @@ Cerrá el juego con `APAGAR.bat` y después:
 - **Con Git:** `git pull` en la carpeta del juego.
 - **Con el ZIP:** bajalo de nuevo y copialo encima de la carpeta, reemplazando los archivos.
 
-Los puntos y récords (`datos.json`), las repeticiones (`replays/`) y la música (`musica/`) no se tocan.
+Los puntos y récords (`datos.json`), las repeticiones (`replays/`), la música (`musica/`) y la lista de la rocola (`rocola/lista.txt`) no se tocan.
 
 ## Si algo falla
 
@@ -119,12 +119,15 @@ El que dirige también puede sacar jugadores desde la lista de la sala; no puede
 
 ## Reglas
 
+El que dirige cambia vueltas, choques, rebufo y ventaja con el botón **Reglas**, entre carreras. Quedan guardadas para la próxima vez.
+
 - Volver a la pista suma 5 segundos, con R, con el botón o cuando el juego te devuelve solo por alejarte del camino.
-- En los circuitos se dan 3 vueltas. Al pasar por la meta aparece el tiempo de esa vuelta; el récord es de la carrera entera.
+- En los circuitos se dan 3 vueltas, o las que elija el que dirige (de 1 a 10). Cada cantidad de vueltas tiene sus récords. Al pasar por la meta aparece el tiempo de esa vuelta; el récord es de la carrera entera.
 - En la tabla de posiciones, el reloj marca quién tiene la vuelta más rápida del circuito y el triángulo a los que tienen penalización (con el número si es más de una).
 - Después de volver a la pista el auto queda fantasma: transparente y sin choques con otros autos, hasta que retoma velocidad y no tiene a nadie encima.
 - Los pianos y las cosas del costado (carteles, conos, fardos, gomas, vallas) frenan: lo que se choca se cae y vuelve a su lugar en la próxima carrera.
-- Rebufo: en todos los mapas, ir pegado atrás de otro da más velocidad.
+- Rebufo: en todos los mapas, ir pegado atrás de otro da más velocidad. Se puede apagar.
+- Ventaja al de atrás (viene apagada): cuanto más atrás vas, más empuja el motor. El 5º va más rápido que el 4º, el 4º que el 3º, y así hasta el 1º, que no recibe nada. Las carreras con ventaja no marcan récords.
 - Con lluvia hay menos agarre y más charcos.
 - Puntos por carrera: 25, 18, 15, 12, 10, 8, 6, 4, 2 y 1, salvo que el campeonato use otros. No llegar no suma.
 - La última carrera del campeonato es la Power Stage: si no se cambia, los cinco primeros suman 5, 4, 3, 2 y 1 extra.
@@ -154,12 +157,27 @@ Cada carrera se graba sola en `replays/` (quedan las últimas 40). Con **Guardar
 
 Poner archivos mp3, m4a, ogg, wav o flac en la carpeta `musica/`. Aparecen solos y cada jugador los escucha desde esta PC. Esa carpeta no se sube al repositorio.
 
+## Rocola
+
+Para armar la música entre todos, con links de YouTube:
+
+1. Cualquiera toca **Rocola**, pega un link y lo sugiere.
+2. El que dirige aprueba los que quedan.
+3. El que dirige toca **Descargar**. Los temas se bajan a `musica/` en la PC que abrió el juego y les suenan a todos.
+
+La primera descarga baja sola la herramienta que hace falta (yt-dlp, en `bin/`). Si está instalado ffmpeg (`winget install Gyan.FFmpeg`), los temas quedan en mp3; si no, en m4a o webm, que también suenan. Máximo 20 minutos por tema.
+
+**Pasarle la rocola a otro:** los links aprobados quedan en `rocola/lista.txt`. El otro pone ese archivo en su carpeta `rocola/` antes de abrir el juego, o lo carga con **Cargar una lista**, y toca **Descargar**. También se baja desde el juego con **Guardar la lista**.
+
+Sacar un tema de la rocola lo saca de la música, pero no borra el archivo.
+
 ## Para desarrollar
 
 - `npm test` prueba todos los mapas y el servidor.
 - `http://127.0.0.1:3000/?solo` abre el modo contra la máquina.
 - `http://127.0.0.1:3000/?bot=1`, en otra ventana visible, suma un rival automático.
-- Se puede cambiar con variables de entorno: `PORT` (puerto), `DATOS` (archivo de récords), `REPLAYS` y `MUSICA` (carpetas).
+- Se puede cambiar con variables de entorno: `PORT` (puerto), `DATOS` (archivo de récords), `REPLAYS`, `MUSICA` y `ROCOLA` (carpetas), `YTDLP_PATH` y `FFMPEG_PATH` (programas de la rocola), `CALIDAD` (kbps de los temas, 128).
+- `PARTE=0/3 node test/tramos.js` corre un tercio de los mapas, para repartir la prueba en varias terminales.
 
 ## Licencias de terceros
 

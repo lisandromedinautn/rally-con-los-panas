@@ -1,0 +1,35 @@
+// Rocola y reglas de la carrera, contra un servidor aparte y con un yt-dlp de mentira
+import { spawn } from 'node:child_process'; import os from 'node:os'; import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert'; import WebSocket from 'ws'; import { idVideo, leerLista } from '../rocola.js';
+import { tramoPorId, conVueltas, claveRec } from '../public/js/stages.js'; import { buildTrack } from '../public/js/track.js'; import { ventaja } from '../public/js/physics.js';
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rocola-prueba-')), PORT = 3978, w = ms => new Promise(r => setTimeout(r, ms)), D = n => path.join(dir, n), H = `http://localhost:${PORT}/`;
+const env = { ...process.env, PORT, DATOS: D('d.json'), ESPERA: 200, MUSICA: D('mus'), ROCOLA: D('roc'), REPLAYS: D('reps'), YTDLP_PATH: path.resolve('test/ytfalso.mjs'), TITULOS: 'no' }; let sp = spawn(process.execPath, ['server.js'], { env, stdio: ['ignore', 'ignore', 'inherit'] });
+const con = (n, k) => new Promise((ok, no) => { const s = new WebSocket('ws://localhost:' + PORT), c = { s, m: [], tx: o => s.send(JSON.stringify(o)), last: t => c.m.filter(x => x.t === t).pop() }; s.on('message', r => { const m = JSON.parse(r); c.m.push(m); if (m.t === 'bienvenida') { c.id = m.id; ok(c); } }); s.on('open', () => c.tx({ t: 'hola', n, k, c: 1, a: 0 })); s.on('error', no); });
+const hasta = async (f, q) => { for (let i = 0; i < 120 && !f(); i++) await w(50); assert(f(), q); }, V = n => (n + 'xxxxxxxxxxx').slice(0, 11), U = n => 'https://youtu.be/' + V(n);
+try {
+  // links: solo YouTube, en cualquiera de sus formas
+  for (const u of ['https://www.youtube.com/watch?v=abcdefghijk&list=PL1', 'youtu.be/abcdefghijk?si=1', 'https://music.youtube.com/watch?v=abcdefghijk', 'https://youtube.com/shorts/abcdefghijk']) assert.equal(idVideo(u), 'abcdefghijk', u);
+  for (const u of ['', 'hola', 'https://evil.com/watch?v=abcdefghijk', 'https://youtube.com.evil.com/watch?v=abcdefghijk', 'file:///c:/x', 'https://youtu.be/--exec', 'https://www.youtube.com/watch?v=abc']) assert.equal(idVideo(u), '', u);
+  assert.deepEqual(leerLista('# nota\nhttps://youtu.be/abcdefghijk  Un tema\n\nhttps://youtu.be/abcdefghijk\n'), [{ v: 'abcdefghijk', t: 'Un tema' }]);
+  await w(700); let a = await con('Ana', 'ka'), b = await con('Beto', 'kb'); await w(80); const R = c => c.last('rocola'), e = v => R(b).lista.find(x => x.v === V(v))?.e;
+  b.tx({ t: 'roc', a: 'sug', x: U('uno') }); await hasta(() => R(a).pend.length === 1, 'llega la sugerencia'); assert.equal(R(a).pend[0].de, 'Beto'); assert.equal(R(a).lista.length, 0); assert(!JSON.stringify(R(a)).includes('"kb"'));
+  for (const x of ['ok', 'no', 'bajar']) b.tx({ t: 'roc', a: x, v: V('uno') }); b.tx({ t: 'roc', a: 'sug', x: 'https://evil.com/a' }); await w(120); assert.equal(R(a).pend.length, 1, 'el invitado no decide'); assert(b.last('rocok').m);
+  a.tx({ t: 'roc', a: 'ok', v: V('uno') }); a.tx({ t: 'roc', a: 'sug', x: `${U('dos')} Tema dos\n${U('mal')}\n${U('vivo')}` }); await hasta(() => R(b).lista.length === 4, 'aprobado y agregados'); assert.equal(e('uno'), 'falta'); assert(fs.readFileSync(D('roc/lista.txt'), 'utf8').includes(V('dos') + '  Tema dos'));
+  b.tx({ t: 'roc', a: 'sug', x: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'].map(U).join('\n') }); await hasta(() => R(a).pend.length === 5, 'tope por persona'); a.tx({ t: 'roc', a: 'no', v: V('p1') }); await hasta(() => R(a).pend.length === 4, 'rechazar');
+  // bajar: los que andan quedan sonando, los que no dicen por qué
+  a.tx({ t: 'roc', a: 'bajar' }); await hasta(() => e('uno') === 'listo' && e('dos') === 'listo' && e('mal') === 'mal' && e('vivo') === 'mal', 'descarga'); assert(R(a).lista.find(x => x.v === V('mal')).m.includes('unavailable')); assert(a.last('musica'));
+  const temas = async () => (await (await fetch(H + 'musica/lista.json')).json()); let L = await temas(); assert.deepEqual(L.map(x => x.t).sort(), ['Tema dos', 'Tema uno']); assert.equal((await fetch(H + 'musica/' + encodeURIComponent(L[0].f))).status, 200);
+  fs.writeFileSync(D('mus/Propio.mp3'), 'x'); a.tx({ t: 'roc', a: 'no', v: V('dos') }); await w(120); assert.deepEqual((await temas()).map(x => x.t).sort(), ['Propio', 'Tema uno']); assert(fs.readdirSync(D('mus')).length === 3, 'sacar un tema no borra el archivo');
+  const txt = await (await fetch(H + 'rocola/lista.txt')).text(); assert(txt.includes(V('uno')) && !txt.includes(V('dos')));
+  // reglas: solo el que dirige, quedan guardadas y viajan en la largada
+  b.tx({ t: 'cfg', vueltas: 9 }); a.tx({ t: 'cfg', tramo: 'gp-monza' }); a.tx({ t: 'cfg', vueltas: 1, rebufo: false, ventaja: true }); a.tx({ t: 'cfg', vueltas: 99, rebufo: 'x' }); await w(120); const g = a.last('sala').cfg; assert.deepEqual(g, { tramo: 'gp-monza~1', choques: true, rebufo: false, ventaja: true, vueltas: 1 });
+  a.tx({ t: 'largar' }); await hasta(() => b.last('largada'), 'larga'); const l = b.last('largada'); assert.deepEqual([l.tramo, l.rebufo, l.ventaja], ['gp-monza~1', false, true]); a.tx({ t: 'abandono' }); b.tx({ t: 'abandono' }); await hasta(() => a.last('resultados'), 'termina');
+  a.tx({ t: 'copa', tramos: ['f1-caracol', 'gp-spa'] }); a.tx({ t: 'cfg', vueltas: 5, tramo: 'gp-monza' }); a.tx({ t: 'largar' }); await w(300); assert.equal(a.last('largada').tramo, 'f1-caracol'); a.tx({ t: 'abandono' }); b.tx({ t: 'abandono' }); await hasta(() => a.last('sala').cfg.tramo === 'gp-spa~5', 'las vueltas valen en el campeonato');
+  // otro arranque: la lista, lo bajado y las reglas siguen
+  a.s.close(); b.s.close(); sp.kill(); await w(250); sp = spawn(process.execPath, ['server.js'], { env, stdio: ['ignore', 'ignore', 'inherit'] }); await w(700); b = await con('Beto', 'kb'); await w(80); assert.equal(e('uno'), 'listo'); assert.equal(R(b).lista.length, 3); assert.equal(b.last('sala').cfg.ventaja, true); assert.equal(b.last('sala').cfg.tramo, 'gp-spa~5');
+  // vueltas en el id
+  assert.equal(conVueltas('gp-spa~5', 3), 'gp-spa'); assert.equal(conVueltas('f1-caracol', 5), 'f1-caracol'); for (const x of ['gp-spa~3', 'gp-spa~0', 'gp-spa~11', 'f1-caracol~2', 'gp-spa~05', 'nada~2']) assert.equal(tramoPorId(x), null, x); assert.notEqual(claveRec('gp-spa~5'), claveRec('gp-spa'));
+  const t3 = buildTrack(tramoPorId('gp-monaco'));
+  for (const n of [1, 10]) { const t = buildTrack(tramoPorId('gp-monaco~' + n)); assert.equal(t.finish, t.start + n * t.L); assert.equal(t.vuelta(t.finish + 5), n); assert.deepEqual([...t.g.h.slice(0, 5000)], [...t3.g.h.slice(0, 5000)]); assert.equal(JSON.stringify([t.tirables, t.plantas, t.baches]), JSON.stringify([t3.tirables, t3.plantas, t3.baches]), 'el circuito no cambia con las vueltas'); assert([...t.k, ...t.hd].every(Number.isFinite)); }
+  for (const n of [2, 5, 16]) { const v = Array.from({ length: n }, (_, i) => ventaja(i, n)); assert.equal(v[0], 0); assert(v.every((x, i) => !i || x > v[i - 1]) && v.at(-1) <= 1, 'cada puesto más que el de adelante'); }
+  console.log('OK rocola y reglas');
+} catch (e) { console.log('MAL', e); process.exitCode = 1; } finally { sp.kill(); await w(200); fs.rmSync(dir, { recursive: true, force: true }); process.exit(); }

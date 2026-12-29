@@ -7,3 +7,5 @@ musica/
 replays/
 .rally.json
 logs/
+bin/
+rocola/lista.txt*

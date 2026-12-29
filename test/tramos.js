@@ -3,7 +3,8 @@ import { TRAMOS, tramoPorId } from '../public/js/stages.js';
 import { buildTrack, HW } from '../public/js/track.js';
 import { nuevoAuto, paso, piloto, reubicar, rebufo, hayRebufo, PASO } from '../public/js/physics.js';
 let mal = 0; const azar = Array.from({ length: +(process.argv[2] || 12) }, (_, i) => tramoPorId('azar-' + (i * 83 + 1)));
-for (const st of [...TRAMOS, ...azar]) {
+const [parte, partes] = (process.env.PARTE || '0/1').split('/').map(Number); // PARTE=1/4 corre un cuarto de los tramos, para repartirlo en varios procesos
+for (const st of [...TRAMOS, ...azar].filter((_, i) => i % partes === parte)) {
   const t0 = performance.now(), T = buildTrack(st), ms = performance.now() - t0, c = nuevoAuto(T.grilla(0)); c.idx = 20;
   let t = 0, resets = 0, golpes = 0, aire = 0, vmax = 0;
   while (c.prog < T.finish && t < 400) { paso(c, piloto(c, T), T, PASO); t += PASO; if (c.golpe > 3) golpes++; if (!c.suelo) aire += PASO; vmax = Math.max(vmax, c.vf); if (c.perdido > 2) { resets++; reubicar(c, T, c.prog); } }
@@ -12,6 +13,14 @@ for (const st of [...TRAMOS, ...azar]) {
   const nan = [c.x, c.y, c.z, ...T.g.h].some(v => !Number.isFinite(v)), ok = t < 400 && !nan && !ob && ms < 4000; if (!ok) mal++;
   console.log(ok ? 'OK ' : 'MAL', st.nombre.padEnd(18), st.tema.padEnd(8), `${T.len}m gen ${ms | 0}ms tiempo ${t.toFixed(1)}s vmax ${(vmax * 3.6) | 0} golpes ${golpes} resets ${resets} aire ${aire.toFixed(1)}s notas ${T.notes.length} plantas ${T.plantas.length} grilla ${T.g.nx}x${T.g.nz}`);
 }
+// tribunas: de frente, en diagonal o por el pasto, ningún auto las atraviesa, y se puede salir marcha atrás
+for (const st of TRAMOS.filter(t => t.vueltas).filter((_, i) => i % partes === parte)) {
+  const T = buildTrack(st), dentro = c => T.muro ? Math.max(...[1.15, -1.15].map(e => { const q = T.nearest(c.x + Math.sin(c.yaw) * e, c.z + Math.cos(c.yaw) * e, {}); return q.d < T.muro - 2 ? -9 : Math.abs(q.lat) - T.muro; })) > -.6 : T.gradas.some(g => { const dx = c.x - g.x, dz = c.z - g.z, a = dx * Math.cos(g.rot) - dz * Math.sin(g.rot), b = dx * Math.sin(g.rot) + dz * Math.cos(g.rot); return Math.abs(a) < 7.7 && b > -.6 && b < 4.8; });
+  let n = 0, pasa = 0, sale = 0, nan = 0, golpe = 0; const tira = (p, yaw, v) => { const c = nuevoAuto({ x: p.x, z: p.z, y: T.height(p.x, p.z), yaw }), q = T.nearest(p.x, p.z, {}); c.idx = c.prog = q.i; c.vx = Math.sin(yaw) * v; c.vz = Math.cos(yaw) * v; n++; let mal = 0, g = 0; for (let i = 0; i < 150; i++) { paso(c, { steer: 0, gas: 1, brake: 0 }, T, PASO); if (dentro(c)) mal = 1; g = Math.max(g, c.golpe); } const x = c.x, z = c.z; let m = 0; for (let i = 0; i < 240; i++) { paso(c, { steer: 0, gas: 0, brake: 1 }, T, PASO); m = Math.max(m, Math.hypot(c.x - x, c.z - z)); } if (dentro(c)) mal = 1; if (m > 2) sale++; pasa += mal; if (g > 2.5) golpe++; if (!Number.isFinite(c.x + c.z + c.vx + c.w)) nan++; };
+  if (T.muro) for (let i = 0; i < T.L; i += 9) for (const s of [-1, 1]) for (const [a, v] of [[1.5, 40], [.5, 55]]) tira(T.pose(i, s * 4), T.hd[i] - s * a, v); else for (const g of T.gradas) for (const a of [0, .6, -.6]) tira({ x: g.x - Math.sin(g.rot) * 9, z: g.z - Math.cos(g.rot) * 9 }, g.rot + a, 35);
+  const ok = !pasa && !nan && (T.muro ? n > 50 : 1) && (!n || golpe > n * .5) && sale > n * .8 - 1; if (!ok) mal++; console.log(ok ? 'OK ' : 'MAL', st.nombre, 'tribunas', JSON.stringify({ n, pasa, sale, golpe, nan }));
+}
+if (parte) process.exit(mal ? 1 : 0); // lo que sigue, una sola vez
 const a = buildTrack(TRAMOS[0]), b = buildTrack(TRAMOS[0]); if (JSON.stringify([...a.g.h]) !== JSON.stringify([...b.g.h])) { mal++; console.log('MAL no determinístico'); }
 // pianos y cosas que se tumban: frenan un poco, son iguales en todas las PC y se vuelven a parar
 for (const id of ['c-parque', TRAMOS[0].id]) {

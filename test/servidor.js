@@ -2,7 +2,7 @@ import { puntosDe } from '../public/js/reglas.js';
 // Prueba el protocolo con clientes reales contra un servidor aparte
 import { spawn } from 'node:child_process'; import os from 'node:os'; import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert'; import WebSocket from 'ws'; import { TRAMOS } from '../public/js/stages.js';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rally-')), PORT = 3977, w = ms => new Promise(r => setTimeout(r, ms));
-const sp = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT, DATOS: path.join(dir, 'd.json'), ESPERA: 300, MUSICA: dir, REPLAYS: path.join(dir, 'reps'), CIERRE: 1500, PLAZO: 900, QUIETO: 900 }, stdio: 'inherit' });
+const sp = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT, DATOS: path.join(dir, 'd.json'), ESPERA: 300, MUSICA: dir, ROCOLA: path.join(dir, 'roc'), REPLAYS: path.join(dir, 'reps'), CIERRE: 1500, PLAZO: 900, QUIETO: 900 }, stdio: 'inherit' });
 const con = (n, k) => new Promise((ok, no) => { const s = new WebSocket('ws://localhost:' + PORT), c = { s, m: [], tx: o => s.send(JSON.stringify(o)), last: t => c.m.filter(x => x.t === t).pop() }; s.on('message', r => { const m = JSON.parse(r); c.m.push(m); if (m.t === 'bienvenida') { c.id = m.id; ok(c); } }); s.on('open', () => c.tx({ t: 'hola', n, k, c: 1, a: 0 })); s.on('error', no); });
 try {
   await w(900); const a = await con('Ana<b>', 'ka'), b = await con('Beto', 'kb'), c = await con('Caro', 'kc'); await w(100);

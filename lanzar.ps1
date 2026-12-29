@@ -8,13 +8,25 @@ function Vive($p) { if (-not $p) { return $false } $q = Get-Process -Id $p.id; r
 function Ficha($q) { return @{ id = $q.Id; nombre = $q.ProcessName; hora = $q.StartTime.ToString('o') } }
 function Es-Rally($puerto) { try { $r = Invoke-WebRequest "http://127.0.0.1:$puerto/" -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop; return $r.Content -match 'Rally Revancha' } catch { return $false } }
 function Salir($cod) { if (-not $Prueba) { Write-Host ''; Write-Host '  Apretá una tecla para cerrar esta ventana.' -ForegroundColor DarkGray; try { [void][Console]::ReadKey($true) } catch {} } exit $cod }
+function Apagar-Todo { $e = Leer-Estado; $algo = $false; if ($e) { foreach ($p in @($e.tunel, $e.juego)) { if (Vive $p) { Stop-Process -Id $p.id -Force -Confirm:$false; $algo = $true } }; Remove-Item $estado -Force -Confirm:$false }; return $algo }
+# espera hasta $seg segundos (-1: sin límite) mirando el teclado: 1 apaga todo, Enter cierra solo la ventana
+function Mirar-Teclas($seg) {
+  if ($Prueba) { if ($seg -gt 0) { Start-Sleep $seg }; return }
+  $fin = (Get-Date).AddSeconds($seg)
+  while ($seg -lt 0 -or (Get-Date) -lt $fin) {
+    try { $hay = [Console]::KeyAvailable } catch { if ($seg -gt 0) { Start-Sleep $seg }; return }
+    if ($hay) {
+      $k = [Console]::ReadKey($true)
+      if ($k.KeyChar -eq '1') { Write-Host ''; Write-Host '  Apagando...'; [void](Apagar-Todo); Write-Host '  Listo, el juego y el tunel quedaron apagados.' -ForegroundColor Green; Start-Sleep 2; exit 0 }
+      if ($k.Key -eq 'Enter') { exit 0 }
+    } else { Start-Sleep -Milliseconds 150 }
+  }
+}
 $e = Leer-Estado
 Write-Host ''; Write-Host '  RALLY REVANCHA' -ForegroundColor Yellow; Write-Host ''
 
 if ($Apagar) {
-  $algo = $false
-  if ($e) { foreach ($p in @($e.tunel, $e.juego)) { if (Vive $p) { Stop-Process -Id $p.id -Force -Confirm:$false; $algo = $true } }; Remove-Item $estado -Force -Confirm:$false }
-  if ($algo) { Write-Host '  Listo, el juego y el tunel quedaron apagados.' -ForegroundColor Green } else { Write-Host '  No había nada prendido desde RALLY.bat.' }
+  if (Apagar-Todo) { Write-Host '  Listo, el juego y el tunel quedaron apagados.' -ForegroundColor Green } else { Write-Host '  No había nada prendido desde RALLY.bat.' }
   Salir 0
 }
 
@@ -51,11 +63,12 @@ else {
 Write-Host ''; Write-Host "  Para vos:         http://127.0.0.1:$puerto"
 if ($link) { Write-Host '  Para tus amigos:  ' -NoNewline; Write-Host $link -ForegroundColor Cyan; if (-not $Prueba) { Set-Clipboard $link; Write-Host '                    (ya está copiado, pegalo en el grupo)' -ForegroundColor DarkGray } }
 if (-not $Prueba) { Start-Process "http://127.0.0.1:$puerto" }
+Write-Host ''; Write-Host '  [1]      Apagar el juego (corta a todos)' -ForegroundColor Yellow; Write-Host '  [Enter]  Cerrar solo esta ventana: el juego sigue andando escondido'
 if ($link) {
   $nom = $link -replace 'https://', ''; $ok = $false; Write-Host ''; Write-Host '  Esperando que el link responda (puede tardar unos minutos)' -NoNewline -ForegroundColor DarkGray
   $tope = if ($Prueba) { 1 } else { 60 }
-  for ($i = 0; $i -lt $tope -and -not $ok; $i++) { try { $r = Invoke-RestMethod "https://cloudflare-dns.com/dns-query?name=$nom&type=A" -Headers @{ accept = 'application/dns-json' } -TimeoutSec 6 -ErrorAction Stop; $ok = [bool]$r.Answer } catch {}; if (-not $ok) { Write-Host '.' -NoNewline -ForegroundColor DarkGray; if ($i -lt $tope - 1) { Start-Sleep 10 } } }
+  for ($i = 0; $i -lt $tope -and -not $ok; $i++) { try { $r = Invoke-RestMethod "https://cloudflare-dns.com/dns-query?name=$nom&type=A" -Headers @{ accept = 'application/dns-json' } -TimeoutSec 6 -ErrorAction Stop; $ok = [bool]$r.Answer } catch {}; if (-not $ok) { Write-Host '.' -NoNewline -ForegroundColor DarkGray; if ($i -lt $tope - 1) { Mirar-Teclas 10 } } }
   Write-Host ''; if ($ok) { Write-Host '  El link ya anda.' -ForegroundColor Green } else { Write-Host '  Todavía no responde. Dejalo unos minutos más y probá.' }
 }
-Write-Host ''; Write-Host '  El juego y el tunel quedan andando escondidos aunque cierres esta ventana.'; Write-Host '  Para apagarlos: APAGAR.bat'
-Salir 0
+Mirar-Teclas -1
+exit 0
