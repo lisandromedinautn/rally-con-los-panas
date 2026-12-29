@@ -9,7 +9,7 @@ function Ficha($q) { return @{ id = $q.Id; nombre = $q.ProcessName; hora = $q.St
 function Es-Rally($puerto) { try { $r = Invoke-WebRequest "http://127.0.0.1:$puerto/" -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop; return $r.Content -match 'Rally Revancha' } catch { return $false } }
 function Salir($cod) { if (-not $Prueba) { Write-Host ''; Write-Host '  Apretá una tecla para cerrar esta ventana.' -ForegroundColor DarkGray; try { [void][Console]::ReadKey($true) } catch {} } exit $cod }
 function Apagar-Todo { $e = Leer-Estado; $algo = $false; if ($e) { foreach ($p in @($e.tunel, $e.juego)) { if (Vive $p) { Stop-Process -Id $p.id -Force -Confirm:$false; $algo = $true } }; Remove-Item $estado -Force -Confirm:$false }; return $algo }
-# espera hasta $seg segundos (-1: sin límite) mirando el teclado: 1 apaga todo, Enter cierra solo la ventana
+# espera hasta $seg segundos (-1: sin límite) mirando el teclado: 1 apaga todo, 2 busca actualizaciones sin cortar el tunel, Enter cierra solo la ventana
 function Mirar-Teclas([int]$seg) {
   if ($Prueba) { if ($seg -gt 0) { Start-Sleep $seg }; return }
   $fin = (Get-Date).AddSeconds($seg)
@@ -18,6 +18,7 @@ function Mirar-Teclas([int]$seg) {
     if ($hay) {
       $k = [Console]::ReadKey($true)
       if ($k.KeyChar -eq '1') { Write-Host ''; Write-Host '  Apagando...'; [void](Apagar-Todo); Write-Host '  Listo, el juego y el tunel quedaron apagados.' -ForegroundColor Green; Start-Sleep 2; exit 0 }
+      if ($k.KeyChar -eq '2') { Write-Host ''; & powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Puerto $Puerto; exit $LASTEXITCODE }
       if ($k.Key -eq 'Enter') { exit 0 }
     } else { Start-Sleep -Milliseconds 150 }
   }
@@ -33,12 +34,18 @@ if ($Apagar) {
 # --- actualización: mira GitHub antes de abrir. Sin internet, o si algo falla, se abre la versión que hay
 $repo = 'lisandromedinautn/rally-con-los-panas'; $marca = Join-Path $dir '.rally-version'
 function Preguntar([int]$seg) { # 1 = sí; Enter o dejar pasar el tiempo = no
-  if ($Prueba) { return $false }
+  if ($Prueba) { return $env:RALLY_SI -eq '1' }
   $fin = (Get-Date).AddSeconds($seg)
   while ((Get-Date) -lt $fin) { try { $hay = [Console]::KeyAvailable } catch { return $false }; if ($hay) { $k = [Console]::ReadKey($true); if ($k.KeyChar -eq '1') { return $true }; if ($k.Key -eq 'Enter') { return $false } } else { Start-Sleep -Milliseconds 150 } }
   return $false
 }
-function Ofrecer($titulo) { Write-Host '  Hay una versión nueva del juego:' -ForegroundColor Yellow; Write-Host "    $titulo"; Write-Host '  [1]      Actualizar'; Write-Host '  [Enter]  Abrir la que tenés (en 30 segundos se abre sola)'; return (Preguntar 30) }
+$cambio = $false; $andaba = [bool]($e -and (Vive $e.juego) -and (Es-Rally $e.puerto))
+function Avisar-Corte { Write-Host '           El link sigue siendo el mismo. Si hay una carrera en curso, se corta; todos vuelven a entrar solos.' -ForegroundColor DarkGray }
+function Ofrecer($titulo) {
+  Write-Host '  Hay una versión nueva del juego:' -ForegroundColor Yellow; Write-Host "    $titulo"
+  if ($andaba) { Write-Host '  [1]      Actualizar y reiniciar el juego, sin cerrar el tunel'; Avisar-Corte; Write-Host '  [Enter]  Dejarlo como está (en 30 segundos sigue solo)' } else { Write-Host '  [1]      Actualizar'; Write-Host '  [Enter]  Abrir la que tenés (en 30 segundos se abre sola)' }
+  return (Preguntar 30)
+}
 function Igual($a, $b) { # mismo contenido, sin contar los fines de línea de Windows
   if (-not (Test-Path -LiteralPath $b)) { return $false }; $l = [Text.Encoding]::GetEncoding(28591)
   return $l.GetString([IO.File]::ReadAllBytes($a)).Replace("`r", '') -ceq $l.GetString([IO.File]::ReadAllBytes($b)).Replace("`r", '')
@@ -54,7 +61,7 @@ function Actualizar {
     if ("$(& git -C $dir rev-parse --abbrev-ref HEAD 2>$null)" -ne 'main') { Write-Host '  Hay una versión nueva, pero esta carpeta no está en la rama main: no la toco.'; return }
     if (-not (Ofrecer $titulo)) { return }
     $env:GIT_TERMINAL_PROMPT = '0'; & git -C $dir fetch --quiet "https://github.com/$repo.git" main 2>$null; if ($LASTEXITCODE -eq 0) { & git -C $dir merge --ff-only --quiet $sha 2>$null | Out-Null }
-    if ($LASTEXITCODE -eq 0) { Write-Host '  Listo, actualizado.' -ForegroundColor Green } else { Write-Host '  No se pudo: hay cambios propios en esta carpeta. No toqué nada y abro la que tenés.' -ForegroundColor Red }
+    if ($LASTEXITCODE -eq 0) { $script:cambio = $true; Write-Host '  Listo, actualizado.' -ForegroundColor Green } else { Write-Host '  No se pudo: hay cambios propios en esta carpeta. No toqué nada y abro la que tenés.' -ForegroundColor Red }
     return
   }
   if ((Test-Path $marca) -and "$(Get-Content $marca)".Trim() -eq $sha) { Write-Host '  Tenés la última versión.' -ForegroundColor DarkGray; return }
@@ -66,12 +73,17 @@ function Actualizar {
     if ($dif.Count) {
       if (-not (Ofrecer $titulo)) { return }
       foreach ($f in $dif) { New-Item -ItemType Directory -Force (Split-Path "$dir\$f") | Out-Null; Copy-Item -LiteralPath "$raiz\$f" "$dir\$f" -Force -ErrorAction Stop }
-      Write-Host '  Listo, actualizado.' -ForegroundColor Green
+      $script:cambio = $true; Write-Host '  Listo, actualizado.' -ForegroundColor Green
     } else { Write-Host '  Tenés la última versión.' -ForegroundColor DarkGray }
     Set-Content $marca $sha
   } catch { Write-Host '  No se pudo actualizar. Si el juego no abre, bajalo de nuevo desde GitHub.' -ForegroundColor Red } finally { Remove-Item $tmp -Recurse -Force -Confirm:$false }
 }
-$deps = "$((Get-FileHash "$dir\package-lock.json").Hash)"; if (-not ($e -and (Vive $e.juego)) -and -not (Get-NetTCPConnection -LocalPort $Puerto -State Listen)) { Actualizar } # con el juego andando no se toca nada
+$deps = "$((Get-FileHash "$dir\package-lock.json").Hash)"; if ($andaba -or -not (Get-NetTCPConnection -LocalPort $Puerto -State Listen)) { Actualizar }
+if ($andaba -and -not $cambio) { # archivos cambiados a mano o con git pull después de abrir el juego
+  $desde = [datetime]::Parse($e.juego.hora); $nuevos = @(Get-Item "$dir\server.js", "$dir\rocola.js", "$dir\package-lock.json") + @(Get-ChildItem "$dir\public" -Recurse -File) | Where-Object { $_.LastWriteTime -gt $desde }
+  if ($nuevos) { Write-Host '  El juego que está abierto es anterior a lo que hay en esta carpeta.' -ForegroundColor Yellow; Write-Host '  [1]      Reiniciarlo para usar lo nuevo, sin cerrar el tunel'; Avisar-Corte; Write-Host '  [Enter]  Dejarlo como está (en 30 segundos sigue solo)'; $cambio = Preguntar 30 }
+}
+if ($andaba -and $cambio) { Write-Host '  Reiniciando el juego...'; Stop-Process -Id $e.juego.id -Force -Confirm:$false; for ($i = 0; $i -lt 30 -and (Get-NetTCPConnection -LocalPort $e.puerto -State Listen); $i++) { Start-Sleep -Milliseconds 200 } }
 $deps = $deps -ne "$((Get-FileHash "$dir\package-lock.json").Hash)"
 
 if (-not (Get-Command node)) { Write-Host '  Falta Node.js. Instalalo desde https://nodejs.org y volvé a abrir este archivo.' -ForegroundColor Red; Salir 1 }
@@ -82,7 +94,8 @@ New-Item -ItemType Directory -Force $logs | Out-Null
 $juego = $null; $puerto = $Puerto
 if ($e -and (Vive $e.juego) -and (Es-Rally $e.puerto)) { $juego = $e.juego; $puerto = $e.puerto; Write-Host '  El juego ya estaba andando.' }
 else {
-  foreach ($q in $Puerto, 3100, 3200, 3300) { if (Es-Rally $q) { Write-Host "  Ya hay un Rally abierto en otra ventana (JUGAR.bat). Cerralo y volvé a probar." -ForegroundColor Red; Salir 1 }; if (-not (Get-NetTCPConnection -LocalPort $q -State Listen)) { $puerto = $q; break } }
+  $puertos = @($Puerto, 3100, 3200, 3300); if ($andaba) { $puertos = @($e.puerto) + $puertos } # el tunel apunta a ese puerto
+  foreach ($q in $puertos) { if (Es-Rally $q) { Write-Host "  Ya hay un Rally abierto en otra ventana (JUGAR.bat). Cerralo y volvé a probar." -ForegroundColor Red; Salir 1 }; if (-not (Get-NetTCPConnection -LocalPort $q -State Listen)) { $puerto = $q; break } }
   Write-Host '  Abriendo el juego...'; $env:PORT = "$puerto"
   $q = Start-Process node -ArgumentList 'server.js' -WorkingDirectory $dir -WindowStyle Hidden -PassThru -RedirectStandardOutput "$logs\juego.log" -RedirectStandardError "$logs\juego-errores.log"
   for ($i = 0; $i -lt 40 -and -not (Es-Rally $puerto); $i++) { Start-Sleep -Milliseconds 300; if ($q.HasExited) { break } }
@@ -107,7 +120,7 @@ else {
 Write-Host ''; Write-Host "  Para vos:         http://127.0.0.1:$puerto"
 if ($link) { Write-Host '  Para tus amigos:  ' -NoNewline; Write-Host $link -ForegroundColor Cyan; if (-not $Prueba) { Set-Clipboard $link; Write-Host '                    (ya está copiado, pegalo en el grupo)' -ForegroundColor DarkGray } }
 if (-not $Prueba) { Start-Process "http://127.0.0.1:$puerto" }
-Write-Host ''; Write-Host '  [1]      Apagar el juego (corta a todos)' -ForegroundColor Yellow; Write-Host '  [Enter]  Cerrar solo esta ventana: el juego sigue andando escondido'
+Write-Host ''; Write-Host '  [1]      Apagar el juego (corta a todos)' -ForegroundColor Yellow; Write-Host '  [2]      Buscar actualizaciones (el link no cambia)'; Write-Host '  [Enter]  Cerrar solo esta ventana: el juego sigue andando escondido'
 if ($link) {
   $nom = $link -replace 'https://', ''; $ok = $false; Write-Host ''; Write-Host '  Esperando que el link responda (puede tardar unos minutos)' -NoNewline -ForegroundColor DarkGray
   $tope = if ($Prueba) { 1 } else { 60 }

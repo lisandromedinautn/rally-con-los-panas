@@ -80,12 +80,16 @@ cloudflared tunnel --url http://127.0.0.1:3000
 
 ## Actualizar
 
-`RALLY.bat` busca solo si hay una versión nueva antes de abrir: con **1** se actualiza y con **Enter** se abre la que ya tenés. Si el juego ya está andando, no busca.
+`RALLY.bat` busca solo si hay una versión nueva antes de abrir: con **1** se actualiza y con **Enter** se abre la que ya tenés.
 
-Para hacerlo a mano, cerrá el juego con `APAGAR.bat` y después:
+No hace falta cerrar el túnel: con el juego andando, tocá **2** en la ventana de `RALLY.bat` (o abrilo de nuevo). Se reinicia solo el juego, el link sigue siendo el mismo y los jugadores vuelven a entrar solos. Si hay una carrera en curso, se corta.
+
+Para hacerlo a mano:
 
 - **Con Git:** `git pull` en la carpeta del juego.
 - **Con el ZIP:** bajalo de nuevo y copialo encima de la carpeta, reemplazando los archivos.
+
+Después abrí `RALLY.bat`: si el juego estaba andando, te ofrece reiniciarlo con lo nuevo.
 
 Los puntos y récords (`datos.json`), las repeticiones (`replays/`), la música (`musica/`) y la lista de la rocola (`rocola/lista.txt`) no se tocan.
 
