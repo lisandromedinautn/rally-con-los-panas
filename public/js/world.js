@@ -56,6 +56,8 @@ const PERS = [0xe5262b, 0x1f5fe0, 0xffc21f, 0x18a558].map((c, i) => unir([caja(.
 
 export const dirDe = th => new THREE.Vector3(...(th.dir || [.7, .6, -.4])).normalize();
 export function crearMundo(T, calidad) {
+  // circuito: se dibuja una sola vuelta, y la largada es también la llegada
+  const cerr = !!T.L; if (cerr) T = { ...T, n: T.L + 1, finish: T.start, notes: T.notes.filter(n => n.i < T.L) }; const metas = cerr ? [T.start] : [T.start, T.finish];
   const g = new THREE.Group(), th = T.T, R = rng(T.st.seed + 99), tirar = [], C = th.ground.map(h => new THREE.Color(h)), CR = th.road.map(h => new THREE.Color(h)), G = T.g;
   const add = (geo, m, sh) => { const o = new THREE.Mesh(geo, m); o.receiveShadow = true; o.castShadow = !!sh; g.add(o); tirar.push(geo); return o; };
   const trozos = [];
@@ -80,7 +82,7 @@ export function crearMundo(T, calidad) {
   // camino: malla fina, con manchas, huellas y bordes irregulares
   const X = [-HW - 3, -HW - 1.2, -HW, -3.7, -2.5, -1.7, -.9, 0, .9, 1.7, 2.5, 3.7, HW, HW + 1.2, HW + 3], ns = calidad > 0 ? 2 : 1, blanco = new THREE.Color(0xe9e6dc), rojo = new THREE.Color(0xc8201c), cc = new THREE.Color();
   const eje = (i, l, dy) => { const a = Math.min(T.n - 1, Math.floor(i)), b = Math.min(T.n - 1, a + 1), f = i - a, h = T.hd[a] + (T.hd[b] - T.hd[a]) * f, x = T.px[a] + (T.px[b] - T.px[a]) * f - Math.cos(h) * l, z = T.pz[a] + (T.pz[b] - T.pz[a]) * f + Math.sin(h) * l, y = T.py[a] + (T.py[b] - T.py[a]) * f; return [x, y + dy, z]; };
-  const vert = (r, e) => { const i = r / ns, l = X[e], al = Math.abs(l), q = noise(r * 1.37, e * 3.1, sd + 21) - .5, w = noise(r * 2.1, e * 1.7, sd + 22) - .5; if (al > HW + 2) { const p = eje(i, l, 0); p[1] = Math.min(T.gridH(p[0], p[2]) - .25, p[1] + 1.5); return p; } const p = eje(Math.max(0, i + (al > HW - .1 ? 0 : w * .5)), l + (al > HW ? q * 1.1 : asf ? 0 : q * .7), .02 + (asf ? 0 : (w * .09 - (al > 1 && al < 2.2 ? .03 : 0)))); if (al > HW) p[1] = Math.min(p[1] + .12, (p[1] + T.gridH(p[0], p[2])) / 2 + .12); return p; };
+  const vert = (r, e) => { const i = r / ns, l = X[e], al = Math.abs(l), q = noise((cerr ? r % ((T.n - 1) * ns) : r) * 1.37, e * 3.1, sd + 21) - .5, w = cerr && !(r % ((T.n - 1) * ns)) ? 0 : noise(r * 2.1, e * 1.7, sd + 22) - .5; if (al > HW + 2) { const p = eje(i, l, 0); p[1] = Math.min(T.gridH(p[0], p[2]) - .25, p[1] + 1.5); return p; } const p = eje(Math.max(0, i + (al > HW - .1 ? 0 : w * .5)), l + (al > HW ? q * 1.1 : asf ? 0 : q * .7), .02 + (asf ? 0 : (w * .09 - (al > 1 && al < 2.2 ? .03 : 0)))); if (al > HW) p[1] = Math.min(p[1] + .12, (p[1] + T.gridH(p[0], p[2])) / 2 + .12); return p; };
   const huella = asf ? { 1.7: .9, 2.5: .95, .9: .95, 0: 1.04, 3.7: 1.05 } : { 1.7: .74, 2.5: .92, .9: .92, 0: 1.08, 3.7: 1.1 };
   for (let s = 0; s < T.n - 1; s += 60) {
     const pos = [], col = [], uv = [], idx = [], r1 = Math.min(s + 60, T.n - 1) * ns, E = X.length;
@@ -140,10 +142,10 @@ export function crearMundo(T, calidad) {
   if (calidad > 0 && !th.arido) for (const c of [0xffd23f, 0xffffff, 0xe85d75]) { const fg = flor(c), L = new Map(); tirar.push(fg); for (let i = 0; i < T.n; i++) if (noise(i / 12, c % 97, sd) > .55) for (let q = 0; q < 2; q++) { const l = (R() < .5 ? -1 : 1) * (HW + 2 + R() * 14), x = T.px[i] - Math.cos(T.hd[i]) * l, z = T.pz[i] + Math.sin(T.hd[i]) * l; if (T.nearest(x, z, {}).d < HW + 1.8) continue; const u = i / S | 0; if (!L.has(u)) L.set(u, []); L.get(u).push({ x, z, y: T.gridH(x, z), s: .8 + R() * .7, rot: R() * 6, tinte: 0 }); } for (const v of L.values()) inst(fg, v, false); }
   { const verde = !th.arido || th.llamas, D = [[casa(0xf1e6d0, 0xb5472f), 9, 30, 48, 1], [casa(0x9fc0c9, 0x7a4a3a), 7, 30, 48, 1]]; if (verde) D.push([molino, 6, 30, 50, 1.15], [th.llamas ? llama : vaca(0xf3ece2), 34, 29, 42, 1], [th.llamas ? llama : vaca(0x8a5230), 26, 29, 42, 1]); if (verde && !th.llamas) D.push([rollo, 26, 29, 46, 1.2]);
     for (const [geo, n, a, b, s] of D) { const L = []; for (let q = 0; q < n; q++) { const i = 10 + (R() * (T.n - 20) | 0), p = lejos(i, (R() < .5 ? -1 : 1) * (a + R() * (b - a))); if (p) { p.y += .1; p.s = s * (.92 + R() * .16); p.tinte = 0; if (geo === molino || s === 1 && n < 10) p.rot = Math.atan2(T.px[i] - p.x, T.pz[i] - p.z) + (R() - .5) * .6; L.push(p); } } for (const p of L) inst(geo, [p], true); }
-    for (const [q, c] of [0xe5262b, 0x1f5fe0, 0xffb000, 0x18a558].entries()) { const L = []; for (const b of [T.start, T.finish]) for (const sd2 of [-1, 1]) { const p = T.pose(b + 1 + q * 3, sd2 * (HW + 10.5)); if (T.nearest(p.x, p.z, {}).d > HW + 8) L.push({ ...p, s: 1, rot: p.yaw, tinte: 0 }); } inst(carpa(c), L, true); } }
+    for (const [q, c] of [0xe5262b, 0x1f5fe0, 0xffb000, 0x18a558].entries()) { const L = []; for (const b of metas) for (const sd2 of [-1, 1]) { const p = T.pose(b + 1 + q * 3, sd2 * (HW + 10.5)); if (T.nearest(p.x, p.z, {}).d > HW + 8) L.push({ ...p, s: 1, rot: p.yaw, tinte: 0 }); } inst(carpa(c), L, true); } }
   // público en largada, llegada y curvas cerradas
   const gente = PERS.map(() => []), poner = (i, l) => { if (i < 1 || i >= T.n) return; const x = T.px[i] - Math.cos(T.hd[i]) * l + R(), z = T.pz[i] + Math.sin(T.hd[i]) * l + R(); if (T.nearest(x, z, {}).d < HW + 3) return; const cx = T.px[i] - x, cz = T.pz[i] - z; gente[R() * PERS.length | 0].push({ x, y: T.height(x, z), z, s: .95 + R() * .15, rot: Math.atan2(cx, cz), tinte: 0 }); };
-  for (const b of [T.start, T.finish]) for (let k = 0; k < 44; k++) poner(b - 5 + (R() * 22 | 0), (R() < .5 ? -1 : 1) * (HW + 3.6 + R() * 4));
+  for (const b of metas) for (let k = 0; k < (cerr ? 80 : 44); k++) poner(b - 5 + (R() * 22 | 0), (R() < .5 ? -1 : 1) * (HW + 3.6 + R() * 4));
   const flecha = unir([caja(.1, 1.1, .1, -.8, .5, 0, 0x4a3a2a), caja(.1, 1.1, .1, .8, .5, 0, 0x4a3a2a), caja(2.2, .75, .08, 0, 1.2, 0, 0xffc21f), ...[-.65, 0, .65].flatMap(x => [caja(.36, .12, .1, x, 1.3, -.02, 0x15161a, 0, 0, -.7), caja(.36, .12, .1, x, 1.1, -.02, 0x15161a, 0, 0, .7)])], .03, R0), fl = [[], []]; tirar.push(flecha);
   for (const n of T.notes) if (!n.salto && n.sev <= 3) {
     if (R() < .6) for (let k = 0; k < 9; k++) poner(n.i + (R() * n.n | 0), -n.dir * (HW + 5 + R() * 4));
@@ -151,6 +153,19 @@ export function crearMundo(T, calidad) {
   }
   gente.forEach((L, i) => inst(PERS[i], L, true));
   fl.forEach((L, d) => { if (!L.length) return; const m = new THREE.InstancedMesh(flecha, mat2, L.length); L.forEach(([x, y, z, a], i) => m.setMatrixAt(i, M(x, y, z, d ? -1 : 1, 1, 1, 0, a, 0))); m.castShadow = true; m.computeBoundingSphere(); g.add(m); tirar.push(m); });
+  // recta principal de los circuitos: damero en la meta, cajones de largada y tribunas llenas
+  const recta = () => {
+    const pos = [], col = [], cuadro = (i0, l0, i1, l1, c) => { const A = eje(i0, l0, .055), B = eje(i0, l1, .055), D = eje(i1, l0, .055), E = eje(i1, l1, .055); for (const v of [A, D, B, B, D, E]) { pos.push(...v); col.push(c.r, c.g, c.b); } }, negro = new THREE.Color(0x17181c);
+    for (let q = 0; q < 3; q++) for (let e = 0; e < 14; e++) { const a = -HW + e * HW / 7; cuadro(T.start + q * .24, a, T.start + (q + 1) * .24, a + HW / 7, (q + e) & 1 ? blanco : negro); }
+    if (asf) for (let s = 0; s < 12; s++) { const i = T.start - 3 - (s >> 1) * 2.4 + .82, l = s % 2 ? 2.2 : -2.2; cuadro(i, l - 1.1, i + .05, l + 1.1, blanco); for (const d of [-1.1, .98]) cuadro(i - .4, l + d, i, l + d + .12, blanco); }
+    fin(new THREE.BufferGeometry(), pos, col);
+    const P = [], ropa = [0xe5262b, 0x1f5fe0, 0xffb000, 0x18a558, 0xf4f4f2, 0xff7a1a, 0x7a3fd0, 0x23262e], piel2 = [0xe8b48c, 0xc98a5e, 0x8a5a3c]; // de frente a -z
+    for (let f = 0; f < 5; f++) { P.push(caja(15, .5, 1, 0, .25 + f * .5, f, 0xb9bdc2)); for (let a = 0; a < 20; a++) if (R() < .82) { const x = -6.9 + a * .72 + R() * .15, y = .5 + f * .5, al = R() < .25 ? .25 : 0; P.push(caja(.42, .62 + al, .3, x, y + .31 + al / 2, f, ropa[R() * 8 | 0]), caja(.24, .26, .24, x, y + .76 + al, f, piel2[R() * 3 | 0])); } }
+    P.push(caja(15.6, .16, 6.4, 0, 6.1, 2.2, 0xd9480f, -.06), caja(15.4, 5.8, .14, 0, 2.9, 4.7, 0x5a6470), ...[-7.4, 0, 7.4].flatMap(x => [caja(.18, 6, .18, x, 3, 4.5, 0x3a4048), caja(.14, 6, .14, x, 3, -.6, 0x3a4048)]));
+    const tg = unir(P, .01, R0), L = []; tirar.push(tg);
+    for (const s of [-1, 1]) for (const d of [-22, -16, -10, 9, 15]) { const p = T.pose(T.start + d, s * (HW + 11)), p1 = T.pose(T.start + d, s * (HW + 16)); if (T.nearest(p.x, p.z, {}).d < HW + 9 || T.nearest(p1.x, p1.z, {}).d < HW + 9) continue; L.push({ ...p, y: Math.min(T.gridH(p.x, p.z), T.gridH(p1.x, p1.z)) - .1, s: 1, rot: Math.atan2(-Math.cos(p.yaw) * s, Math.sin(p.yaw) * s), tinte: 0 }); }
+    inst(tg, L, true);
+  };
   // arcos y cintas
   const arco = (i, txt, c) => {
     const o = new THREE.Group(), y = T.py[i], w = HW + 1.6, L = [caja(1.1, 6, 1.1, w, 2.4, 0, c), caja(1.1, 6, 1.1, -w, 2.4, 0, c), caja(w * 2 + 1.1, 1.5, 1, 0, 5.7, 0, c)]; for (const s of [-w, w]) for (const h of [1, 3]) L.push(caja(1.14, .4, 1.14, s, h, 0, 0xfff3dc));
@@ -158,8 +173,8 @@ export function crearMundo(T, calidad) {
     const tx = cartel(txt, null, '#fff3dc', 1024, 128, 'italic 900 100px "Arial Narrow", Arial, sans-serif'), m = new THREE.MeshBasicMaterial({ map: tx, transparent: true }), pg = new THREE.PlaneGeometry(9.5, 1.2); tirar.push(tx, m, pg);
     for (const s of [-1, 1]) { const p = new THREE.Mesh(pg, m); p.position.set(0, 5.7, s * .52); if (s < 0) p.rotation.y = Math.PI; o.add(p); } o.position.set(T.px[i], y, T.pz[i]); o.rotation.y = T.hd[i]; g.add(o);
   };
-  arco(T.start, 'LARGADA', 0x0f6f63); arco(T.finish, 'LLEGADA', 0xd9480f);
-  const cinta = []; for (const b of [T.start - 8, T.finish - 6]) for (const s of [-1, 1]) for (let i = Math.max(0, b); i < Math.min(T.n - 1, b + 20); i++) { const p = T.pose(i, s * (HW + 2.6)), q = T.pose(i + 1, s * (HW + 2.6)), L = Math.hypot(q.x - p.x, q.z - p.z); cinta.push(caja(.07, 1.1, .07, p.x, p.y + .5, p.z, 0x4a3a2a)); for (let k = 0; k < 4; k++) { const f = (k + .5) / 4; cinta.push(caja(.03, .12, L / 4, p.x + (q.x - p.x) * f, p.y + .95 + (q.y - p.y) * f, p.z + (q.z - p.z) * f, k % 2 ? 0xfff3dc : 0xe5262b, 0, Math.atan2(q.x - p.x, q.z - p.z))); } }
+  if (cerr) { arco(T.start, 'META', 0xd9480f); recta(); } else { arco(T.start, 'LARGADA', 0x0f6f63); arco(T.finish, 'LLEGADA', 0xd9480f); }
+  const cinta = []; for (const b of cerr ? [T.start - 8] : [T.start - 8, T.finish - 6]) for (const s of [-1, 1]) for (let i = Math.max(0, b); i < Math.min(T.n - 1, b + 20); i++) { const p = T.pose(i, s * (HW + 2.6)), q = T.pose(i + 1, s * (HW + 2.6)), L = Math.hypot(q.x - p.x, q.z - p.z); cinta.push(caja(.07, 1.1, .07, p.x, p.y + .5, p.z, 0x4a3a2a)); for (let k = 0; k < 4; k++) { const f = (k + .5) / 4; cinta.push(caja(.03, .12, L / 4, p.x + (q.x - p.x) * f, p.y + .95 + (q.y - p.y) * f, p.z + (q.z - p.z) * f, k % 2 ? 0xfff3dc : 0xe5262b, 0, Math.atan2(q.x - p.x, q.z - p.z))); } }
   add(unir(cinta, .02, R0), mat, true);
   // cielo y montañas: siguen a la cámara
   const cielo = new THREE.Group(), hor = new THREE.Color(th.cielo[1]), cen = new THREE.Color(th.cielo[0]), sg = new THREE.SphereGeometry(900, 40, 24), sq = new THREE.Color(th.sol).lerp(hor, .35), sc = [], sp = sg.attributes.position;

@@ -50,9 +50,9 @@ const memo = new Map();
 export function temaDe(st) { const k = st.tema + '|' + (st.sup || ''); if (!memo.has(k)) memo.set(k, { ...TEMAS[st.tema], ...(SUP[st.sup] || {}) }); return memo.get(k); }
 
 // rapido: rectas largas y curvas abiertas.
-// Los 28 tramos del torneo. La ruta es la del dibujo (lienzo de 200x140); los km del dibujo se corren a 1:ESCALA
+// Los 28 tramos del torneo y los circuitos. La ruta es la del dibujo (lienzo de 200x140); los km del dibujo se corren a 1:ESCALA
 export const ESCALA = 3;
-export const FECHAS = ['Asfalto', 'Ripio', 'Nieve', 'Arena y tierra'];
+export const FECHAS = ['Asfalto', 'Ripio', 'Nieve', 'Arena y tierra', 'Circuitos'];
 export const TRAMOS = [
   { id: 'f1-caracol', num: 1, fecha: 0, nombre: 'El Caracol', km: 9.0, dif: 2, tema: 'asfalto', sup: 'ASFALTO', amb: 'campo', seed: 301, ruta: '15,120 34,107 55,115 80,95 75,70 95,55 130,60 150,45 145,25 168,31 185,15' },
   { id: 'f1-herradura', num: 2, fecha: 0, nombre: 'La Herradura', km: 10.4, dif: 2, tema: 'otonoRuta', sup: 'ASFALTO', amb: 'otoño', seed: 314, ruta: '15,25 60,20 87,13 110,28 135,45 120,62 70,65 50,80 65,100 92,113 120,105 150,95 185,120' },
@@ -82,13 +82,22 @@ export const TRAMOS = [
   { id: 'f4-huella', num: 26, fecha: 3, nombre: 'Huella Perdida', km: 13.9, dif: 3, tema: 'desiertoNoche', sup: 'ARENA', amb: 'desierto de noche', seed: 626, ruta: '15,65 28,81 20,100 50,115 75,90 88,71 80,50 95,25 130,22 145,45 125,70 130,100 160,115 188,100' },
   { id: 'f4-loscardones', rapido: true, num: 27, fecha: 3, nombre: 'Los Cardones', km: 14.8, dif: 4, tema: 'cardones', sup: 'ARENA', amb: 'cardonal', seed: 639, ruta: '185,30 162,35 145,18 105,25 95,50 120,68 160,70 170,95 140,115 100,120 70,110 43,104 20,120' },
   { id: 'f4-granfinal', num: 28, fecha: 3, nombre: 'Gran Final', km: 17.7, dif: 5, tema: 'final', sup: 'TIERRA', amb: 'atardecer', seed: 652, ruta: '20,15 30,45 12,58 15,80 30,105 55,100 53,80 70,70 100,55 120,75 115,100 140,120 170,110 185,80' },
+  // Circuitos cerrados: la ruta es una vuelta, el primer punto queda en plena recta principal
+  { id: 'c-parque', vueltas: 3, vuelta: 1560, num: 29, fecha: 4, nombre: 'Parque Real', dif: 2, tema: 'otonoRuta', sup: 'ASFALTO', amb: 'parque', seed: 701, rapido: true, ruta: '112,125 60,125 47,122 40,113 26,107 16,92 15,72 21,56 33,46 32,32 40,18 56,12 74,13 86,24 104,48 118,58 130,58 140,68 162,82 184,94 192,108 184,122 168,126' },
+  { id: 'c-lagunas', vueltas: 3, vuelta: 1500, num: 30, fecha: 4, nombre: 'Dos Lagunas', dif: 3, tema: 'asfalto', sup: 'ASFALTO', amb: 'campo', seed: 715, ruta: '104,14 60,17 42,24 36,38 22,50 20,72 30,112 44,127 70,126 98,116 108,100 96,86 72,90 54,82 52,66 66,56 90,62 116,64 130,80 142,100 162,102 176,86 176,54 164,30 140,16' },
+  { id: 'c-bosque', vueltas: 3, vuelta: 1750, num: 31, fecha: 4, nombre: 'Bosque Viejo', dif: 3, tema: 'niebla', sup: 'ASFALTO', amb: 'bosque con niebla', seed: 729, ruta: '28,66 20,44 24,30 36,30 48,46 62,54 76,46 120,22 144,12 158,18 176,26 180,42 164,50 142,54 134,68 142,84 160,94 164,110 148,126 122,124 92,104 62,98 46,102 36,90' },
+  { id: 'c-puerto', vueltas: 3, vuelta: 1300, num: 32, fecha: 4, nombre: 'Puerto Chico', dif: 4, tema: 'ocaso', sup: 'ASFALTO', amb: 'puerto al atardecer', seed: 743, ruta: '58,110 32,108 18,98 26,84 58,64 86,40 102,24 118,30 134,28 146,14 164,10 172,22 160,36 164,52 180,64 180,84 168,102 150,104 142,120 122,126 108,114 94,122 80,110' },
+  { id: 'c-plata', vueltas: 3, vuelta: 1650, num: 33, fecha: 4, nombre: 'Autódromo del Plata', dif: 2, tema: 'costa', sup: 'ASFALTO', amb: 'costa', seed: 757, rapido: true, ruta: '96,126 150,126 176,120 186,104 174,90 148,88 134,74 142,56 170,46 178,28 162,14 126,16 104,32 82,20 48,14 24,24 18,44 34,58 58,62 66,78 50,92 26,98 18,112 34,125' },
+  { id: 'c-base', vueltas: 3, vuelta: 1600, num: 34, fecha: 4, nombre: 'La Base', dif: 4, tema: 'noche', sup: 'ASFALTO', amb: 'noche', seed: 771, ruta: '70,22 106,16 130,22 140,38 158,44 178,48 186,64 178,82 154,86 126,74 104,56 84,60 78,78 92,94 120,98 142,106 138,122 112,126 70,122 40,124 20,110 30,90 20,68 24,42 44,28' },
+  { id: 'c-olla', vueltas: 3, vuelta: 1250, saltos: true, num: 35, fecha: 4, nombre: 'La Olla', dif: 3, tema: 'final', sup: 'TIERRA', amb: 'rallycross', seed: 785, ruta: '100,122 50,122 24,110 22,88 42,76 64,84 82,74 74,54 46,44 36,24 58,12 98,16 118,34 112,56 126,74 148,66 156,42 174,30 188,46 184,92 162,118' },
+  { id: 'c-anillo', vueltas: 3, vuelta: 1350, num: 36, fecha: 4, nombre: 'Anillo de Hielo', dif: 3, tema: 'lago', sup: 'NIEVE', amb: 'lago helado', seed: 799, ruta: '100,18 150,16 178,30 184,54 164,68 140,58 118,64 116,84 138,98 138,118 112,126 84,114 78,92 60,80 36,90 18,78 18,44 42,24' },
 ];
-for (const t of TRAMOS) t.largo = t.km * 1000 / ESCALA;
+for (const t of TRAMOS) { if (t.vueltas) t.km = (t.vuelta * t.vueltas + 150) * ESCALA / 1000; t.largo = t.km * 1000 / ESCALA; }
 const KT = ['sierra', 'selva', 'puna', 'nieve', 'asfalto', 'noche', 'otono', 'volcan', 'ocaso', 'salina', 'niebla'];
 // "azar-123" = tramo sorpresa: la misma semilla da el mismo tramo en todas las PC
 // Los récords se guardan por trazado: si cambia el dibujo de los tramos, subir TRAZADO para no comparar tiempos de caminos distintos
 export const TRAZADO = 3, claveRec = id => String(id).startsWith('azar-') ? id : id + '@' + TRAZADO;
-export const N_AUTOS = 8;
+export const N_AUTOS = 9, N_COLORES = 22;
 export function tramoPorId(id) {
   const t = TRAMOS.find(t => t.id === id);
   if (t) return t;

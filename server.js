@@ -1,6 +1,6 @@
 import http from 'node:http'; import zlib from 'node:zlib'; import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { TRAMOS, tramoPorId, claveRec, N_AUTOS } from './public/js/stages.js';
+import { TRAMOS, tramoPorId, claveRec, N_AUTOS, N_COLORES } from './public/js/stages.js';
 import { buildTrack } from './public/js/track.js';
 import { Grabador, resumen } from './public/js/replay.js';
 import { puntosDe, penas } from './public/js/reglas.js';
@@ -31,14 +31,19 @@ function musica(u, q, r) {
   });
 }
 // Repeticiones: cada carrera queda en replays/ comprimida; se guardan las últimas MAXREP
-const REPS = process.env.REPLAYS || path.join(DIR, 'replays'), MAXREP = 40, reps = []; // { id, res, gz }, la más nueva primero
-try { for (const f of fs.readdirSync(REPS).filter(f => /^\d{13}\.rep$/.test(f)).sort().reverse().slice(0, MAXREP)) try { const gz = fs.readFileSync(path.join(REPS, f)), id = f.slice(0, 13); reps.push({ id, gz, res: resumen(JSON.parse(zlib.gunzipSync(gz)), id) }); } catch { console.log('Repetición ilegible, la salteo:', f); } } catch {}
+const REPS = process.env.REPLAYS || path.join(DIR, 'replays'), MAXREP = 40, MAXG = 100, reps = []; // { id, res, gz, g }, la más nueva primero; g = guardada: no se borra sola y su archivo termina en .g.rep
+try { let q = 0; for (const f of fs.readdirSync(REPS).filter(f => /^\d{13}(\.g)?\.rep$/.test(f)).sort().reverse()) try { const g = f.includes('.g.'), i0 = f.slice(0, 13), ya = reps.find(x => x.id === i0); if (ya) { ya.g ||= g; continue; } if (!g && ++q > MAXREP) continue; const gz = fs.readFileSync(path.join(REPS, f)), id = f.slice(0, 13); reps.push({ id, gz, g, res: resumen(JSON.parse(zlib.gunzipSync(gz)), id) }); } catch { console.log('Repetición ilegible, la salteo:', f); } } catch {}
 function guardarRep(r) {
-  if (!r) return ''; let n = r.ts; while (reps.some(x => x.id === String(n))) n++; const id = String(n), gz = zlib.gzipSync(JSON.stringify(r)); reps.unshift({ id, gz, res: resumen(r, id) }); const viejas = reps.splice(MAXREP);
+  if (!r) return ''; let n = r.ts; while (reps.some(x => x.id === String(n))) n++; const id = String(n), gz = zlib.gzipSync(JSON.stringify(r)); reps.unshift({ id, gz, res: resumen(r, id) }); const viejas = reps.filter(x => !x.g).slice(MAXREP); for (const v of viejas) reps.splice(reps.indexOf(v), 1);
   fs.promises.mkdir(REPS, { recursive: true }).then(() => fs.promises.writeFile(path.join(REPS, id + '.rep'), gz)).then(() => Promise.all(viejas.map(v => fs.promises.unlink(path.join(REPS, v.id + '.rep')).catch(() => {})))).catch(e => console.log('No pude guardar la repetición:', e.message)); return id;
 }
+async function marcarRep(j, id, g) {
+  const x = reps.find(x => x.id === id), di = t => manda(j, { t: 'repok', id, g: !!x?.g, m: t }); if (!x) { di('Ese replay ya no está.'); return; } if (!!x.g === g) { di(''); return; }
+  if (!g && j.id !== host) { di('Solo el que dirige puede sacar un replay guardado.'); return; } if (g && reps.filter(x => x.g).length >= MAXG) { di(`Ya hay ${MAXG} replays guardados. Saquen alguno primero.`); return; }
+  x.g = g; const n = g => path.join(REPS, id + (g ? '.g.rep' : '.rep')); try { await fs.promises.mkdir(REPS, { recursive: true }); await fs.promises.writeFile(n(g), x.gz); await fs.promises.unlink(n(!g)).catch(() => {}); di(''); } catch (e) { x.g = !g; console.log('No pude guardar la repetición:', e.message); di('No se pudo guardar el replay.'); }
+}
 function replays(u, r) {
-  const h = { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' }; if (u === '/replays/lista.json') { r.writeHead(200, h); r.end(JSON.stringify(reps.map(x => x.res))); return; }
+  const h = { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' }; if (u === '/replays/lista.json') { r.writeHead(200, h); r.end(JSON.stringify(reps.map(x => x.g ? { ...x.res, g: true } : x.res))); return; }
   const x = reps.find(x => x.id === u.slice(9)); if (!x) { r.writeHead(404).end('No existe'); return; } r.writeHead(200, { ...h, 'Content-Encoding': 'gzip' }); r.end(x.gz);
 }
 const cache = new Map(); // archivos ya comprimidos: por túnel pesan mucho menos
@@ -79,11 +84,21 @@ const CARRERAS = 5, fijo = t => TRAMOS.some(x => x.id === t), ordenar = o => Obj
 const tablaCopa = c => ordenar(c.tabla).map(([k, x]) => ({ id: [...J.values()].find(j => j.k === k)?.id || 0, n: x.n, pts: x.pts, v: x.v }));
 const verCopa = () => copa && { tramos: copa.tramos, i: copa.i, gan: copa.gan, ult: copa.ult, tabla: tablaCopa(copa) };
 function guardarCopa(c) { copa = c; db.copa = c; guardar(); }
-const desmarcar = () => { for (const j of J.values()) j.listo = false; };
-function siListos() { if (copa && !carrera && J.size && [...J.values()].every(j => j.listo)) largar(); }
+const desmarcar = () => { plazo = 0; for (const j of J.values()) j.listo = false; };
+// Los que miran (esp) no cuentan para largar. Si ya hay al menos la mitad lista, el resto tiene PLAZO para marcar LISTO; si no, pasa a mirar
+const PLAZO = +(process.env.PLAZO || 60000), QUIETO = +(process.env.QUIETO || 45000); let plazo = 0; const corren = () => [...J.values()].filter(j => !j.esp);
+function siListos() {
+  const L = corren(), q = L.filter(j => j.listo).length, antes = plazo; if (!copa || carrera || !L.length) { plazo = 0; return; } if (q === L.length) { largar(); return; }
+  plazo = q && q * 2 >= L.length ? plazo || Date.now() + PLAZO : 0; if (plazo !== antes) sala();
+}
+function aMirar(j, v, porque) {
+  j.esp = v; j.listo = false; if (v) { todos({ t: 'chat', n: '', m: `${j.n} pasa a mirar${porque ? ': ' + porque : ''}` }); if (host === j.id) { const o = corren()[0]; if (o) { host = o.id; todos({ t: 'chat', n: '', m: `Ahora dirige ${o.n}` }); } } }
+}
+const datosCarrera = () => ({ t: 'largada', n: carrera.n, tramo: carrera.tramo, t0: carrera.t0, choques: cfg.choques, grilla: Object.fromEntries([...carrera.p].map(([id, p]) => [id, p.slot])) });
+const mostrar = j => manda(j, { ...datosCarrera(), mira: true, llegaron: Object.fromEntries([...carrera.p].filter(([, p]) => p.ms).map(([id, p]) => [id, p.ms])), cierre: carrera.cierre });
 function sala() {
-  todos({ t: 'sala', host, cfg, corriendo: !!carrera, copa: verCopa(), camp: campeonato(), rec: (db.records[claveRec(cfg.tramo)] || []).slice(0, 10).map(({ n, ms }) => ({ n, ms })),
-    j: [...J.values()].map(j => ({ id: j.id, n: j.n, c: j.c, a: j.a, en: !!(carrera && carrera.p.has(j.id) && !carrera.p.get(j.id).listo), pr: !!j.prac, li: !!j.listo })) });
+  todos({ t: 'sala', host, cfg, corriendo: !!carrera, plazo, copa: verCopa(), camp: campeonato(), rec: (db.records[claveRec(cfg.tramo)] || []).slice(0, 10).map(({ n, ms }) => ({ n, ms })),
+    j: [...J.values()].map(j => ({ id: j.id, n: j.n, c: j.c, a: j.a, num: j.num, en: !!(carrera && carrera.p.has(j.id) && !carrera.p.get(j.id).listo), pr: !!j.prac, li: !!j.listo, esp: !!j.esp })) });
 }
 function record(tr, j, ms) {
   const L = db.records[claveRec(tr)] ||= [], prev = L.find(r => r.k === j.k); if (prev && prev.ms <= ms) return false;
@@ -93,13 +108,15 @@ function record(tr, j, ms) {
 const tiempo = (ms, desde, tr) => { const real = Date.now() - desde; if (real < largo(tr) / 62 * 1000) return 0; ms = Math.round(+ms); return Number.isFinite(ms) && Math.abs(ms - real) < 1500 ? ms : real; };
 
 function largar() {
-  desmarcar();  const ids = [...J.keys()]; for (let i = ids.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0;[ids[i], ids[k]] = [ids[k], ids[i]]; }
+  if (!corren().length) { todos({ t: 'chat', n: '', m: 'Están todos mirando: alguien tiene que volver a correr' }); return; } desmarcar(); const ids = corren().map(j => j.id); for (let i = ids.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0;[ids[i], ids[k]] = [ids[k], ids[i]]; }
   largo(cfg.tramo); carrera = { n: ++nCarrera, tramo: cfg.tramo, t0: Date.now() + ESPERA, p: new Map(), cierre: 0, copa, g: new Grabador(cfg.tramo) };
-  ids.forEach((id, slot) => { const j = J.get(id); j.prac = null; j.pos = null; carrera.p.set(id, { j, slot, listo: false, ms: 0 }); });
-  todos({ t: 'largada', n: carrera.n, tramo: carrera.tramo, t0: carrera.t0, choques: cfg.choques, grilla: Object.fromEntries([...carrera.p].map(([id, p]) => [id, p.slot])) }); sala();
+  ids.forEach((id, slot) => { const j = J.get(id); j.prac = null; j.pos = null; carrera.p.set(id, { j, slot, listo: false, ms: 0, mt: carrera.t0, mx: 0, mz: 0 }); });
+  todos(datosCarrera()); sala();
 }
 function revisar() {
-  if (!carrera) return; const ps = [...carrera.p.values()];
+  if (!carrera) return; const ps = [...carrera.p.values()], ya = Date.now();
+  for (const p of ps) if (!p.listo && ya - p.mt > QUIETO * .67) { // se fue: avisa y después lo pasa a mirar, así no frena a los demás
+    if (ya - p.mt > QUIETO) { p.listo = true; aMirar(p.j, true, 'no se movía'); mostrar(p.j); sala(); } else if (!p.aviso) { p.aviso = true; manda(p.j, { t: 'quieto', s: Math.round(QUIETO * .33 / 1000) }); } }
   if (ps.every(p => p.listo) || (carrera.cierre && Date.now() > carrera.cierre) || Date.now() > carrera.t0 + 15 * 60000) terminar();
 }
 function terminar() {
@@ -109,7 +126,7 @@ function terminar() {
     if (p.ms) { const k = db.camp[p.j.k] ||= { n: p.j.n, pts: 0, v: 0 }; k.n = p.j.n; k.pts += pts; if (i === 0 && ps.length > 1) k.v++; }
     return { id: p.j.id, n: p.j.n, c: p.j.c, ms: p.ms, pen: p.pen || 0, pts, rec: !!p.rec };
   });
-  const rep = guardarRep(c.g.cerrar(ps.map(p => ({ id: p.j.id, n: p.j.n, c: p.j.c, a: p.j.a, ms: p.ms, pen: p.pen }))));
+  const rep = guardarRep(c.g.cerrar(ps.map(p => ({ id: p.j.id, n: p.j.n, c: p.j.c, a: p.j.a, num: p.j.num || p.j.id % 99 || 1, ms: p.ms, pen: p.pen }))));
   let final = null; desmarcar();
   if (copa && c.copa === copa) {
     ps.forEach((p, i) => { const k = copa.tabla[p.j.k] ||= { n: p.j.n, pts: 0, v: 0 }; k.n = p.j.n; k.pts += filas[i].pts; if (p.ms && i === 0) k.v++; });
@@ -125,22 +142,24 @@ wss.on('connection', ws => {
     let m; try { m = JSON.parse(raw); } catch { return; } if (!m || typeof m !== 'object') return;
     if (m.t === 'reloj') { ws.send(JSON.stringify({ t: 'reloj', c: m.c, s: Date.now() })); return; }
     if (m.t === 'hola') {
-      const datos = { n: limpio(m.n, 14) || 'Piloto', c: Math.abs(m.c | 0) % 10, a: Math.abs(m.a | 0) % N_AUTOS };
+      const datos = { n: limpio(m.n, 14) || 'Piloto', c: Math.abs(m.c | 0) % N_COLORES, a: Math.abs(m.a | 0) % N_AUTOS, num: Math.max(0, Math.min(99, m.num | 0)) };
       if (j) { Object.assign(j, datos); sala(); return; }
       if (sacados.get(limpio(m.k, 40)) > Date.now()) { chau(ws, limpio(m.k, 40)); return; }
       if (J.size >= MAX) { ws.send(JSON.stringify({ t: 'lleno', max: MAX })); ws.close(); return; }
       j = { id: sig++, ws, k: limpio(m.k, 40) || 'x' + sig + Math.random(), pos: null, prac: null, ...datos };
       J.set(j.id, j); if (!J.has(host)) host = j.id;
-      manda(j, { t: 'bienvenida', id: j.id, v: VER, ip: ips(), puerto: PORT }); sala(); if (!m.v) manda(j, { t: 'chat', n: '', m: 'Hay una versión nueva del juego: apretá F5.' }); return;
+      manda(j, { t: 'bienvenida', id: j.id, v: VER, ip: ips(), puerto: PORT }); sala(); siListos(); if (!m.v) manda(j, { t: 'chat', n: '', m: 'Hay una versión nueva del juego: apretá F5.' }); return;
     }
     if (!j) return; const p = carrera?.p.get(j.id);
     switch (m.t) {
-      case 'p': if (!Array.isArray(m.d) || m.d.length < 9 || m.d.length > 10 || !m.d.every(Number.isFinite)) break; j.pos = m.d.slice(0, 9); if (p && m.d.length === 10) { const [x, y, z, yaw, vf, st, , prog, fl, t] = m.d; if (t <= Date.now() - carrera.t0 + 2000 && (!p.ms || t < p.ms - p.pen + 4500)) carrera.g.muestra(j.id, t, x, y, z, yaw, vf, st, prog, fl & 3); } break;
+      case 'p': if (!Array.isArray(m.d) || m.d.length < 9 || m.d.length > 10 || !m.d.every(Number.isFinite)) break; j.pos = m.d.slice(0, 9); if (p && Math.hypot(m.d[0] - p.mx, m.d[2] - p.mz) > 3) { p.mx = m.d[0]; p.mz = m.d[2]; p.mt = Math.max(Date.now(), carrera.t0); p.aviso = false; } if (p && m.d.length === 10) { const [x, y, z, yaw, vf, st, , prog, fl, t] = m.d; if (t <= Date.now() - carrera.t0 + 2000 && (!p.ms || t < p.ms - p.pen + 4500)) carrera.g.muestra(j.id, t, x, y, z, yaw, vf, st, prog, fl & 7); } break;
       case 'cfg': if (j.id !== host || carrera || copa) break; if (tramoPorId(m.tramo)) cfg.tramo = m.tramo; if (typeof m.choques === 'boolean') cfg.choques = m.choques; sala(); break;
       case 'largar': if (j.id === host && !carrera) largar(); break;
       case 'copa': if (j.id !== host || carrera || copa || !Array.isArray(m.tramos) || m.tramos.length !== CARRERAS || !m.tramos.every(fijo)) break; desmarcar(); cfg.tramo = m.tramos[0]; guardarCopa({ tramos: m.tramos, i: 0, gan: [], ult: null, tabla: {} }); sala(); break;
       case 'copafin': if (j.id !== host || !copa) break; guardarCopa(null); desmarcar(); todos({ t: 'chat', n: '', m: j.n + ' canceló el campeonato' }); sala(); break;
-      case 'listo': if (!copa || carrera) break; j.listo = m.v !== false; sala(); siListos(); break;
+      case 'listo': if (!copa || carrera) break; j.listo = m.v !== false; if (j.listo) j.esp = false; sala(); siListos(); break;
+      case 'esp': if (p && !p.listo) break; if (!!j.esp !== !!m.v) aMirar(j, !!m.v); sala(); siListos(); break;
+      case 'mirar': if (carrera && (!p || p.listo)) mostrar(j); break;
       case 'cortar': if (j.id === host && carrera) terminar(); break;
       case 'reset': if (j.id === host) { db.camp = {}; guardar(); sala(); } break;
       case 'host': if (j.id === host && J.has(m.id)) { host = m.id; sala(); } break;
@@ -155,6 +174,7 @@ wss.on('connection', ws => {
       case 'abandono': if (p && !p.listo) { p.listo = true; todos({ t: 'chat', n: '', m: j.n + ' abandonó' }); sala(); revisar(); } break;
       case 'prac': j.pos = null; j.prac = m.tramo && tramoPorId(m.tramo) && (!p || p.listo) ? { tramo: m.tramo, t0: Date.now() + (Math.max(0, Math.min(5000, m.en | 0))) } : null; sala(); break;
       case 'pracfin': { if (!j.prac) break; const { tramo, t0 } = j.prac, real = tiempo(m.ms, t0, tramo), ms = real && real + penas(m.r); j.prac = null; if (!ms) break; const rec = record(tramo, j, ms); if (rec) todos({ t: 'chat', n: '', m: `¡${j.n} hizo récord en ${tramoPorId(tramo).nombre}!` }); manda(j, { t: 'pracok', ms, tramo, rec: rec, top: db.records[claveRec(tramo)].slice(0, 5).map(({ n, ms }) => ({ n, ms })) }); sala(); break; }
+      case 'rep': if (typeof m.id === 'string') marcarRep(j, m.id, m.g !== false); break;
       case 'chat': { const s = limpio(m.m, 120); if (s) todos({ t: 'chat', n: j.n, c: j.c, m: s }); break; }
     }
   });
@@ -164,6 +184,7 @@ setInterval(() => { // posiciones a 20 Hz
   if (!carrera) return; const d = []; for (const [id, p] of carrera.p) if (p.j.pos && J.has(id)) d.push([id, ...p.j.pos]);
   if (d.length) todos({ t: 'pos', s: Date.now(), n: carrera.n, d }); revisar();
 }, 50);
+setInterval(() => { if (!plazo || Date.now() < plazo) return; plazo = 0; for (const j of corren()) if (!j.listo) aMirar(j, true, 'no marcó LISTO'); sala(); siListos(); }, 500);
 setInterval(() => { for (const w of wss.clients) { if (!w.vivo) { w.terminate(); continue; } w.vivo = false; w.ping(); } }, 8000);
 
 function ips() { const o = []; for (const [n, L] of Object.entries(os.networkInterfaces())) for (const a of L) if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254')) o.push({ a: a.address, v: /virtual|vethernet|vmware|vbox|wsl|docker|tailscale|zerotier|radmin|hamachi/i.test(n) || a.address.startsWith('192.168.56.') }); return o.sort((a, b) => a.v - b.v).map(x => x.a); }

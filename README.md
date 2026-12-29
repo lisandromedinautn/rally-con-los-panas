@@ -2,7 +2,7 @@
 
 Rally 3D en el navegador para jugar en red local, hasta 16 jugadores. No necesita internet.
 
-28 tramos en 4 fechas (asfalto, ripio, nieve, arena y tierra), 9 de ellos rápidos, con baches y charcos, ocho autos, notas de copiloto con voz, campeonato, récords y un modo contra la máquina en `/?solo`.
+28 tramos en 4 fechas (asfalto, ripio, nieve, arena y tierra) más 8 circuitos cerrados a 3 vueltas, con baches y charcos, nueve autos, notas de copiloto con voz, campeonato, récords y un modo contra la máquina en `/?solo`.
 
 ## Abrir todo con un clic
 `RALLY.bat` abre el juego y el túnel escondidos, copia el link para los amigos y abre el navegador. La ventana se puede cerrar: sigue andando atrás. Si ya estaba abierto, muestra el mismo link. `APAGAR.bat` cierra todo. Si algo no arranca, el motivo queda en la carpeta `logs/`.
@@ -22,9 +22,19 @@ El que dirige también puede sacar jugadores desde la lista de la sala; no puede
 
 ## Reglas
 - Volver a la pista suma 5 segundos, con R, con el botón o cuando el juego te devuelve solo por alejarte del camino.
+- En los circuitos se dan 3 vueltas. Al pasar por la meta aparece el tiempo de esa vuelta; el récord es de la carrera entera.
+- Después de volver a la pista el auto queda fantasma: transparente y sin choques con otros autos, hasta que retoma velocidad y no tiene a nadie encima.
 - Puntos por carrera: 25, 18, 15, 12, 10, 8, 6, 4, 2 y 1. No llegar no suma.
 - La última carrera del campeonato es la Power Stage: los cinco primeros suman 5, 4, 3, 2 y 1 extra.
 - El auto queda frenado hasta el YA, así que no hay largada en falso.
+
+## Mirar sin correr
+**Solo mirar** te saca de la parrilla: nadie te espera y ves las carreras en vivo (flechas para cambiar de auto). **Volver a correr** o LISTO te suman de nuevo. El que entra con la carrera empezada tiene **Mirar la carrera**.
+
+Si alguien se va sin avisar, pasa a mirar solo: a los 45 segundos sin moverse en carrera, o a los 60 si en el campeonato ya hay al menos la mitad lista. Si era el que dirigía, el mando pasa a otro.
+
+## Garaje
+Nombre, dorsal del 1 al 99 (vacío: lo pone el juego), modelo y 22 combinaciones de colores.
 
 ## Celular
 Se juega en horizontal, con botones en pantalla. En Android se pone solo en pantalla completa; en iPhone hay que girarlo.
@@ -35,7 +45,7 @@ Flechas o WASD, Espacio (freno de mano), R (volver a la pista), C (cámara), Esc
 ## Replays
 Al terminar cada carrera se ven unos 15 segundos con los mejores momentos: adelantamientos, saltos, derrapes, golpes y la llegada del ganador. Se saltean con Espacio, Esc o el botón Saltar.
 
-Cada carrera se graba sola en `replays/` (quedan las últimas 40). Se ven desde el botón Replays o al terminar una carrera: cinco cámaras, cámara lenta y cambio de auto. H oculta los controles, para grabar la pantalla. Las prácticas quedan solo en el navegador hasta cerrarlo.
+Cada carrera se graba sola en `replays/` (quedan las últimas 40). Con **Guardar** no se borra más; solo el que dirige puede sacarla. **Descargar** la baja como archivo y **Abrir archivo**, en la lista, la vuelve a mostrar. Se ven desde el botón Replays o al terminar una carrera: cinco cámaras, cámara lenta y cambio de auto. H oculta los controles, para grabar la pantalla. Las prácticas quedan en el navegador hasta cerrarlo, salvo que las guardes.
 
 ## Música
 Poner archivos mp3, m4a, ogg, wav o flac en la carpeta `musica/`. Aparecen solos y cada jugador los escucha desde esta PC. Esa carpeta no se sube al repositorio.

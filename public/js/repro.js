@@ -1,7 +1,7 @@
 // Reproductor: mueve los autos grabados y maneja las cámaras
 import * as THREE from '../lib/three.module.js';
 import { decodificar, leer } from './replay.js';
-import { crearAuto, animarAuto } from './car.js';
+import { crearAuto, animarAuto, fantasma } from './car.js';
 import { DS, HW } from './track.js';
 export const CAMARAS = ['TV', 'Detrás', 'A bordo', 'Rueda', 'Helicóptero'];
 export function crearRepro({ esc, cam, pista, apoyar, echar, mojar }) {
@@ -16,7 +16,7 @@ export function crearRepro({ esc, cam, pista, apoyar, echar, mojar }) {
   const api = {
     get r() { return R; },
     abrir(dat) {
-      api.cerrar(); const autos = dat.autos.map((a, i) => { const s = decodificar(a.d), g = crearAuto(a.a, a.c, a.n, i + 1, dat.autos.length < 5); g.rotation.order = 'YXZ'; if (g.userData.tag) g.userData.tag.visible = false; esc.add(g); return { n: a.n, c: a.c, ms: a.ms, pen: a.pen || 0, s, g, o: { k: 0 } }; }), fin = Math.max(...autos.map(a => Math.min(a.s.t[a.s.n - 1], a.ms ? a.ms - a.pen + 3500 : 1e12)));
+      api.cerrar(); const autos = dat.autos.map((a, i) => { const s = decodificar(a.d), g = crearAuto(a.a, a.c, a.n, a.num || i + 1, dat.autos.length < 5); g.rotation.order = 'YXZ'; if (g.userData.tag) g.userData.tag.visible = false; esc.add(g); return { n: a.n, c: a.c, ms: a.ms, pen: a.pen || 0, s, g, o: { k: 0 } }; }), fin = Math.max(...autos.map(a => Math.min(a.s.t[a.s.n - 1], a.ms ? a.ms - a.pen + 3500 : 1e12)));
       R = { dat, autos, t: -1200, dur: fin, vel: 1, pausa: false, foco: 0, cam: 0, tv: new Map(), corte: -1, giro: 0, cy: 0, listo: false }; return R;
     },
     cerrar() { if (!R) return; for (const a of R.autos) { esc.remove(a.g); a.g.liberar(); } R = null; },
@@ -25,7 +25,7 @@ export function crearRepro({ esc, cam, pista, apoyar, echar, mojar }) {
       const T = pista(), ade = R.pausa ? 0 : dt * R.vel; R.t = Math.min(R.dur, R.t + ade * 1000); if (R.t >= R.dur) R.pausa = true;
       for (const a of R.autos) {
         const o = leer(a.s, Math.max(0, R.t), a.o.k, a.o), gy = T.height(o.x, o.z), aire = !!(o.fl & 2), y = aire ? Math.max(gy, o.y) : gy, quieto = R.t < 0 || R.t >= R.dur; if (quieto) o.vf = 0; o.py = o.py === undefined || !R.listo || Math.abs(o.py - y) > 3 ? y : aire ? y : o.py + (y - o.py) * Math.min(1, ade * 25 + (R.pausa ? 1 : 0));
-        apoyar(a.g, o.x, o.py, o.z, o.yaw, R.listo ? ade : 1, aire); animarAuto(a.g, { vf: o.vf, steer: o.steer, w: o.w, brake: o.fl & 1, gas: o.gas }, ade);
+        fantasma(a.g, o.fl & 4); apoyar(a.g, o.x, o.py, o.z, o.yaw, R.listo ? ade : 1, aire); animarAuto(a.g, { vf: o.vf, steer: o.steer, w: o.w, brake: o.fl & 1, gas: o.gas }, ade);
         if (ade && !aire) mojar(o, ade, a === R.autos[R.foco] && R.vel === 1);
         const D = cam.position.distanceTo(a.g.position); if (ade && !aire && D < 110 && Math.abs(o.vf) > 6 && Math.random() < ade * (T.T.sup === 'ASFALTO' ? (Math.abs(o.vl) > 3 ? 20 : 0) : 22 + Math.abs(o.vl) * 4)) { const l = Math.random() < .5 ? .75 : -.75; echar(o.x - Math.sin(o.yaw) * 1.7 + Math.cos(o.yaw) * l, o.py + .15, o.z - Math.cos(o.yaw) * 1.7 - Math.sin(o.yaw) * l, 0, 0, .5); }
       }

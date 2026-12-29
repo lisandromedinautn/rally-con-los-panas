@@ -1,5 +1,5 @@
 // Formato de las repeticiones. Lo usan el servidor (graba las carreras) y el navegador (prácticas y modo solo)
-// Cada muestra son 9 enteros guardados como diferencia con la anterior: tiempo, x, y, z, rumbo, velocidad, volante, avance, marcas (1 freno, 2 en el aire)
+// Cada muestra son 9 enteros guardados como diferencia con la anterior: tiempo, x, y, z, rumbo, velocidad, volante, avance, marcas (1 freno, 2 en el aire, 4 fantasma)
 import { TRAZADO } from './stages.js';
 const ESC = [1, 100, 100, 100, 1000, 10, 20, 10, 1], N = 9, MAX = 9600; // 9600 muestras = 16 minutos
 export class Grabador {
@@ -9,7 +9,13 @@ export class Grabador {
     const v = [t, x, y, z, yaw, vf, steer, prog, fl]; for (let i = 0; i < N; i++) { const q = Math.round(v[i] * ESC[i]); if (!Number.isFinite(q) || Math.abs(q) > 1e9) return; v[i] = q; } for (let i = 0; i < N; i++) { a.d.push(v[i] - a.u[i]); a.u[i] = v[i]; } a.n++;
   }
   // autos: [{ id, n, c, a, ms, pen }] (ms ya incluye la penalización); devuelve null si no hay nada que valga la pena ver
-  cerrar(autos) { const L = autos.map(({ id, n, c, a, ms, pen }) => ({ n, c, a, ms: ms || 0, pen: pen || 0, d: this.m.get(id)?.d || [] })).filter(x => x.d.length >= 20 * N).sort((p, q) => (p.ms || 1e12) - (q.ms || 1e12)); return L.length ? { v: TRAZADO, tramo: this.tramo, ts: Date.now(), autos: L } : null; }
+  cerrar(autos) { const L = autos.map(({ id, n, c, a, num, ms, pen }) => ({ n, c, a, num: num || 0, ms: ms || 0, pen: pen || 0, d: this.m.get(id)?.d || [] })).filter(x => x.d.length >= 20 * N).sort((p, q) => (p.ms || 1e12) - (q.ms || 1e12)); return L.length ? { v: TRAZADO, tramo: this.tramo, ts: Date.now(), autos: L } : null; }
+}
+// un archivo que trae un jugador puede venir roto o de otra versión: devuelve el replay limpio, o null
+export function validar(r) {
+  if (!r || r.v !== TRAZADO || typeof r.tramo !== 'string' || !Array.isArray(r.autos) || !r.autos.length || r.autos.length > 16) return null; const ent = (x, m) => Math.max(0, Math.min(m, x | 0)), autos = [];
+  for (const a of r.autos) { if (!a || !Array.isArray(a.d) || a.d.length < 20 * N || a.d.length % N || a.d.length > MAX * N || !a.d.every(x => Number.isInteger(x) && Math.abs(x) < 1e9)) return null; for (let i = N; i < a.d.length; i += N) if (a.d[i] <= 0) return null; autos.push({ n: String(a.n ?? '').slice(0, 14) || 'Piloto', c: ent(a.c, 99), a: ent(a.a, 99), num: ent(a.num, 99), ms: ent(a.ms, 36e5), pen: ent(a.pen, 36e5), d: a.d }); }
+  return { v: TRAZADO, tramo: r.tramo, ts: Number.isFinite(r.ts) ? r.ts : Date.now(), autos };
 }
 export const resumen = (r, id) => ({ id, v: r.v, tramo: r.tramo, ts: r.ts, autos: r.autos.map(({ n, ms }) => ({ n, ms })) });
 export function decodificar(d) { const n = d.length / N | 0, c = Array.from({ length: N }, () => new Float64Array(n)), u = new Array(N).fill(0); for (let k = 0; k < n; k++) for (let i = 0; i < N; i++) { u[i] += d[k * N + i]; c[i][k] = u[i] / ESC[i]; } const y = c[4]; for (let k = 1; k < n; k++) { while (y[k] - y[k - 1] > Math.PI) y[k] -= 2 * Math.PI; while (y[k] - y[k - 1] < -Math.PI) y[k] += 2 * Math.PI; } return { n, t: c[0], x: c[1], y: c[2], z: c[3], yaw: y, vf: c[5], steer: c[6], prog: c[7], fl: c[8] }; }

@@ -7,8 +7,8 @@
 <div id="hud" hidden>
   <div id="reloj">0:00.000</div><div id="notas"></div>
   <ol id="puestos"></ol><canvas id="mapa" width="360" height="360"></canvas>
-  <div id="vel"><b>0</b><span>km/h</span><i id="marcha">1</i><div id="rpm"><u></u></div></div>
-  <div id="avance"><i></i></div><div id="grande"></div><div id="aviso"></div>
+  <div id="vel"><b>0</b><span>km/h</span><i id="marcha">1</i><div id="rpm"><u></u></div><div id="vuelta"></div></div>
+  <div id="avance"><i></i></div><div id="grande"></div><div id="aviso"></div><div id="viendoa"></div>
   <button id="bpausa" aria-label="Pausa">II</button><button id="bvolver" aria-label="Volver a la pista">↺ Pista +5s</button>
   <div id="tactil" hidden><button data-k="izq">◀</button><button data-k="der">▶</button><button data-k="mano">MANO</button><button data-k="freno">FRENO</button><button data-k="gas">GAS</button></div>
 </div>
@@ -20,6 +20,7 @@
     <div id="cards"></div>
     <div class="fila" id="opc"><button id="bazar">Sorpresa</button><button id="bchoq"></button></div>
     <button id="blargar" class="pri">LARGAR</button>
+    <div class="fila" id="fmira" hidden></div>
     <button id="bcopa">Campeonato de 5 carreras</button>
     <div class="fila"><button id="bprac">Practicar</button><button id="bgar">Garaje</button><button id="brep">Replays</button><button id="baj">Ajustes</button></div>
     <p id="dir"></p><claude-share></claude-share>
@@ -32,7 +33,7 @@
     <div class="caja" id="chat"><div id="msjs" aria-live="polite"></div><form id="fchat"><input id="ichat" maxlength="120" placeholder="Escribí algo…" autocomplete="off" aria-label="Mensaje"></form></div>
   </section>
 </main>
-<div id="rbar" hidden><input id="rpos" type="range" min="-1200" max="1" step="50" aria-label="Momento del replay"><div class="fila"><button id="rplay">Pausa</button><button id="rvel" aria-label="Velocidad">1×</button><button id="rcam">Cámara</button><button id="rant" aria-label="Auto anterior">◀</button><b id="rauto"></b><button id="rsig" aria-label="Auto siguiente">▶</button><button id="rsal">Salir</button></div><small>Espacio: pausa · ← →: 5 s · ↑ ↓: auto · C: cámara · , . velocidad · H: ocultar todo</small></div>
+<div id="rbar" hidden><input id="rpos" type="range" min="-1200" max="1" step="50" aria-label="Momento del replay"><div class="fila"><button id="rplay">Pausa</button><button id="rvel" aria-label="Velocidad">1×</button><button id="rcam">Cámara</button><button id="rant" aria-label="Auto anterior">◀</button><b id="rauto"></b><button id="rsig" aria-label="Auto siguiente">▶</button><button id="rgua">Guardar</button><button id="rbaj">Descargar</button><button id="rsal">Salir</button></div><small>Espacio: pausa · ← →: 5 s · ↑ ↓: auto · C: cámara · , . velocidad · H: ocultar todo</small></div>
 <div id="hl" hidden><div id="hlcorte"></div><b>Mejores momentos</b><p id="hltxt"></p><span id="hlpts"></span><button id="hlsal">Saltar</button></div>
 <div id="musica" hidden><span aria-hidden="true">♪</span><b id="mtema"></b><button id="mpausa" class="mini">Tocar</button><button id="msig" class="mini">Siguiente</button></div>
 <div id="modal" hidden><div id="mc" role="dialog"></div></div>
