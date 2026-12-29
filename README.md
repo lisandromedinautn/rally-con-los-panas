@@ -1,26 +1,124 @@
-# Rally Revancha (LAN)
+# Rally Revancha
 
-Rally 3D en el navegador para jugar en red local, hasta 16 jugadores. No necesita internet.
+Rally 3D para jugar con amigos desde el navegador, hasta 16 jugadores. Una sola PC instala el juego; los demás entran con un link, desde la compu o el celular.
 
-48 tramos en 4 grupos (asfalto, ripio, nieve, arena y tierra) más 30 circuitos cerrados a 3 vueltas y 25 circuitos de Fórmula 1 con el trazado real (algunos con lluvia, de noche o al atardecer), con baches y charcos, 28 autos, notas de copiloto con voz, campeonato, récords y un modo contra la máquina en `/?solo`.
+Tiene 103 mapas (48 tramos de rally, 30 circuitos y 25 de Fórmula 1 con el trazado real), 28 autos, lluvia, noche, campeonatos, repeticiones y copiloto con voz.
 
-## Abrir todo con un clic
-`RALLY.bat` abre el juego y el túnel escondidos, copia el link para los amigos y abre el navegador. La ventana se puede cerrar: sigue andando atrás. Si ya estaba abierto, muestra el mismo link. `APAGAR.bat` cierra todo. Si algo no arranca, el motivo queda en la carpeta `logs/`.
+## Instalación en Windows
 
-El link cambia cada vez que se apaga y se vuelve a abrir. Para verlo en ventanas a la vista están `JUGAR.bat` y `TUNEL.bat`, como se explica abajo.
+Solo la hace quien va a abrir la partida.
 
-## Jugar
-1. En UNA sola PC (el servidor): doble clic en `JUGAR.bat`. Hace falta Node.js 18 o más nuevo. La primera vez baja las dependencias, así que ahí sí necesita internet.
-2. Si Windows pregunta por el Firewall, permitir Node.js en redes **privadas**.
-3. Los demás abren en Chrome o Edge la dirección que muestra la ventana negra, por ejemplo `http://192.168.1.50:3000`.
-4. El primero que entra dirige: elige el tramo y aprieta LARGAR. Puede pasarle el mando a otro.
+### 1. Instalar Node.js (obligatorio)
+
+Bajá la versión **LTS** de [nodejs.org](https://nodejs.org) e instalala con todo por defecto. Sirve cualquiera desde la 18.
+
+O desde una terminal:
+
+```
+winget install OpenJS.NodeJS.LTS
+```
+
+### 2. Instalar cloudflared (solo para jugar por internet)
+
+Es lo que crea el link para tus amigos. No pide cuenta. Si van a jugar todos en la misma red, salteá este paso.
+
+```
+winget install --id Cloudflare.cloudflared
+```
+
+### 3. Bajar el juego
+
+**Sin Git:** [bajá el ZIP](https://github.com/lisandromedinautn/rally-con-los-panas/archive/refs/heads/main.zip) y descomprimilo entero en una carpeta. No lo abras desde adentro del ZIP.
+
+**Con Git:**
+
+```
+git clone https://github.com/lisandromedinautn/rally-con-los-panas.git
+```
+
+### 4. Abrirlo
+
+Doble clic en **`RALLY.bat`**. La primera vez necesita internet para bajar dos dependencias.
+
+- Si Windows avisa que protegió la PC: **Más información** y **Ejecutar de todas formas**.
+- Si pregunta por el Firewall: permitir Node.js en redes **privadas**.
+
+Se abre el juego en tu navegador y el link para tus amigos queda copiado. Puede tardar unos minutos en empezar a andar.
+
+La ventana se puede cerrar: el juego sigue abierto atrás. Para apagarlo, **`APAGAR.bat`**.
+
+## Cómo entran los demás
+
+| Dónde están | Qué abren |
+| --- | --- |
+| En otra casa | El link `https://….trycloudflare.com` que muestra `RALLY.bat` |
+| En la misma red | `http://` + la IP de tu PC + `:3000`, por ejemplo `http://192.168.1.50:3000` |
+| En la PC que abrió el juego | `http://127.0.0.1:3000` |
+
+La IP de tu PC aparece al abrir `JUGAR.bat`, o con el comando `ipconfig` donde dice "Dirección IPv4".
+
+El link cambia cada vez que se apaga y se vuelve a abrir. Cualquiera que lo tenga puede entrar.
+
+El primero que entra dirige: elige el tramo y aprieta LARGAR. Puede pasarle el mando a otro.
+
+## Mac y Linux
+
+Los `.bat` son solo para Windows. Con Node.js 18 o más nuevo:
+
+```
+git clone https://github.com/lisandromedinautn/rally-con-los-panas.git
+cd rally-con-los-panas
+npm install --omit=dev
+npm start
+```
+
+Para jugar por internet, con cloudflared instalado, en otra terminal:
+
+```
+cloudflared tunnel --url http://127.0.0.1:3000
+```
+
+## Actualizar
+
+Cerrá el juego con `APAGAR.bat` y después:
+
+- **Con Git:** `git pull` en la carpeta del juego.
+- **Con el ZIP:** bajalo de nuevo y copialo encima de la carpeta, reemplazando los archivos.
+
+Los puntos y récords (`datos.json`), las repeticiones (`replays/`) y la música (`musica/`) no se tocan.
+
+## Si algo falla
+
+| Qué pasa | Qué hacer |
+| --- | --- |
+| "Falta Node.js" | Instalalo (paso 1) y volvé a abrir `RALLY.bat`. Si recién lo instalaste, reiniciá la PC. |
+| "Falta cloudflared" | Hacé el paso 2. Sin eso se puede jugar igual en la misma red. |
+| El link no abre | Esperá unos minutos. Si sigue igual, `APAGAR.bat` y `RALLY.bat` de nuevo: te da otro link. |
+| No les abre en la misma red | Tienen que estar en el mismo Wi-Fi, con la red de Windows en "Privada" y Node.js permitido en el Firewall. Algunos Wi-Fi de invitados bloquean la conexión entre PC. |
+| "Ya hay un Rally abierto" | Cerrá la ventana de `JUGAR.bat` y probá otra vez. |
+| Puerto 3000 ocupado | `RALLY.bat` busca otro solo; usá la dirección que muestra. A mano: `set PORT=3001` y después `node server.js`. |
+| Anda lento o a los tirones | Ajustes, Gráficos, Media o Baja. Cerrá las otras pestañas del juego y activá la aceleración por hardware del navegador. |
+| No se escucha nada | Hacé clic en la página o tocá una tecla: el navegador bloquea el audio hasta entonces. |
+| Otra cosa | El motivo queda en la carpeta `logs/`. |
+
+Si preferís ver las ventanas en vez de tenerlas escondidas, abrí `JUGAR.bat` y después `TUNEL.bat`, y dejá las dos abiertas.
+
+## Controles
+
+Flechas o WASD, Espacio (freno de mano), R (volver a la pista), C (cámara), X (espejo retrovisor; también en Ajustes), Esc (pausa), M (parar la música), N (siguiente tema). También joystick.
+
+## Celular
+
+Se juega en horizontal, con botones en pantalla; CÁM cambia la cámara; el espejo se pone en Ajustes, también desde la pausa. En Android se pone solo en pantalla completa; en iPhone hay que girarlo.
 
 ## Campeonato
+
 El que dirige toca "Campeonato" y elige cuántas fechas tiene (de 5 a 30, de 5 en 5, o todos), cuántos puntos da cada puesto y los tramos: una copa armada (por dificultad, por ambiente o especial) o los que quiera, en orden. Los puntos salen de una lista ya hecha (Mundial, Clásico, Parejo, Podio, Todo o nada) o se escriben a mano, con un extra opcional para la última fecha. Entre carreras todos ven los resultados, la tabla y el próximo tramo, y larga solo cuando todos tocaron LISTO (el que dirige puede forzarlo con "Largar igual"). Si el servidor se reinicia, el campeonato sigue donde estaba.
 
 El que dirige también puede sacar jugadores desde la lista de la sala; no pueden volver por 5 minutos.
 
 ## Reglas
+
 - Volver a la pista suma 5 segundos, con R, con el botón o cuando el juego te devuelve solo por alejarte del camino.
 - En los circuitos se dan 3 vueltas. Al pasar por la meta aparece el tiempo de esa vuelta; el récord es de la carrera entera.
 - Después de volver a la pista el auto queda fantasma: transparente y sin choques con otros autos, hasta que retoma velocidad y no tiene a nadie encima.
@@ -32,44 +130,36 @@ El que dirige también puede sacar jugadores desde la lista de la sala; no puede
 - El auto queda frenado hasta el YA, así que no hay largada en falso.
 
 ## Mirar sin correr
+
 **Solo mirar** te saca de la parrilla: nadie te espera y ves las carreras en vivo (flechas para cambiar de auto). **Volver a correr** o LISTO te suman de nuevo. El que entra con la carrera empezada tiene **Mirar la carrera**.
 
 Si alguien se va sin avisar, pasa a mirar solo: a los 45 segundos sin moverse en carrera, o a los 60 si en el campeonato ya hay al menos la mitad lista. Si era el que dirigía, el mando pasa a otro.
 
 ## Garaje
+
 Nombre, dorsal del 1 al 99 (vacío: lo pone el juego), uno de 28 modelos (clásicos argentinos, un TC 2000, un Fórmula y un monster truck), cada uno con su sonido, y 66 pinturas: 18 de un solo color y 48 combinaciones de colores.
 
-## Celular
-Se juega en horizontal, con botones en pantalla; CÁM cambia la cámara; el espejo se pone en Ajustes, también desde la pausa. En Android se pone solo en pantalla completa; en iPhone hay que girarlo.
+## Fantasmas
 
-## Controles
-Flechas o WASD, Espacio (freno de mano), R (volver a la pista), C (cámara), X (espejo retrovisor; también en Ajustes), Esc (pausa), M (parar la música), N (siguiente tema). También joystick.
+En la práctica corren dos autos transparentes: tu mejor pasada (celeste, queda en tu navegador) y la mejor del tramo (dorado, la guarda el servidor). A la izquierda se ve cuánto les ganás o perdés. Se sacan en Ajustes.
 
 ## Replays
+
 Al terminar cada carrera se ven unos 15 segundos con los mejores momentos: adelantamientos, saltos, derrapes, golpes y la llegada del ganador. Se saltean con Espacio, Esc o el botón Saltar.
 
 Cada carrera se graba sola en `replays/` (quedan las últimas 40). Con **Guardar** no se borra más; solo el que dirige puede sacarla. **Descargar** la baja como archivo y **Abrir archivo**, en la lista, la vuelve a mostrar. Se ven desde el botón Replays o al terminar una carrera: cinco cámaras, cámara lenta y cambio de auto. H oculta los controles, para grabar la pantalla. Las prácticas quedan en el navegador hasta cerrarlo, salvo que las guardes.
 
 ## Música
+
 Poner archivos mp3, m4a, ogg, wav o flac en la carpeta `musica/`. Aparecen solos y cada jugador los escucha desde esta PC. Esa carpeta no se sube al repositorio.
 
-## Si algo falla
-- **No les abre a los demás:** misma red, red de Windows en "Privada" y Node.js permitido en el Firewall. Algunos Wi-Fi de invitados bloquean la conexión entre PC.
-- **Anda lento:** Ajustes, Gráficos, Baja. En Chrome, activar la aceleración por hardware.
-- **No se escucha nada:** hacer clic en la página o tocar una tecla; el navegador bloquea el audio hasta entonces.
-- **Puerto ocupado:** `set PORT=3001` y después `node server.js`.
+## Para desarrollar
 
-Puntos y récords quedan en `datos.json`. Pruebas: `npm test`. Rivales automáticos: abrir `http://127.0.0.1:3000/?bot=1` en otra ventana visible.
-
-## Jugar por internet (túnel)
-1. Abrir `JUGAR.bat` y dejarlo abierto.
-2. Abrir `TUNEL.bat` (usa cloudflared, sin cuenta) y pasar el link `https://….trycloudflare.com`.
-3. Tener paciencia: el link puede tardar unos minutos en empezar a abrir. No cerrar la ventana.
-4. Cerrar esa ventana corta el acceso. Sirve cualquier otro túnel HTTP con WebSocket que apunte al puerto 3000.
+- `npm test` prueba todos los mapas y el servidor.
+- `http://127.0.0.1:3000/?solo` abre el modo contra la máquina.
+- `http://127.0.0.1:3000/?bot=1`, en otra ventana visible, suma un rival automático.
+- Se puede cambiar con variables de entorno: `PORT` (puerto), `DATOS` (archivo de récords), `REPLAYS` y `MUSICA` (carpetas).
 
 ## Licencias de terceros
+
 three.js y ws (MIT). Trazados de F1: github.com/bacinger/f1-circuits (MIT, © Tomislav Bacinger). Tipografía Saira Condensed (OFL, ver `public/fuentes/LICENCIA.txt`).
-
-## Fantasmas
-
-En la práctica corren dos autos transparentes: tu mejor pasada (celeste, queda en tu navegador) y la mejor del tramo (dorado, la guarda el servidor). A la izquierda se ve cuánto les ganás o perdés. Se sacan en Ajustes.
