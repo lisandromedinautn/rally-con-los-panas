@@ -7,7 +7,7 @@ const LATERAL = 1.75, VOLANTE = 9, FRENO = 1.35;
 const BASE = 1.6, GRAV = 13, PEGA = 1.35;
 const cl = (v, a, b) => v < a ? a : v > b ? b : v;
 export function nuevoAuto(p) {
-  return { x: p.x, y: p.y, z: p.z, yaw: p.yaw, vx: 0, vz: 0, vy: 0, w: 0, steer: 0, suelo: true, vf: 0, vl: 0, idx: 0, prog: 0, lat: 0, fuera: false, golpe: 0, caida: 0, bache: 0, agua: 0, piano: 0, tiro: null, ult: null, perdido: 0, near: {}, nl: {} };
+  return { x: p.x, y: p.y, z: p.z, yaw: p.yaw, vx: 0, vz: 0, vy: 0, w: 0, steer: 0, suelo: true, vf: 0, vl: 0, idx: 0, prog: 0, lat: 0, fuera: false, golpe: 0, caida: 0, bache: 0, agua: 0, piano: 0, reb: 0, tiro: null, ult: null, perdido: 0, near: {}, nl: {} };
 }
 export function reubicar(c, T, s) { const p = T.pose(cl(s, 0, T.n - 1), 0); c.x = p.x; c.y = p.y; c.z = p.z; c.yaw = p.yaw; c.vx = c.vz = c.vy = c.w = c.vf = c.vl = 0; c.suelo = true; c.perdido = 0; c.idx = Math.round(s); }
 
@@ -24,6 +24,11 @@ export function choque(c, ox, oz, or, rebote) {
   return F;
 }
 
+// rebufo: ir pegado atrás de otro auto, a fondo, en un circuito de asfalto. Devuelve cuánto (0 a 1) chupa el que está mejor ubicado
+export const hayRebufo = T => !!T.L && T.T.sup === 'ASFALTO';
+export function rebufo(c, L) {
+  let q = 0; if (c.vf > 18 && c.suelo && !c.fuera) { const s = Math.sin(c.yaw), k = Math.cos(c.yaw); for (const o of L) { if (o === c || o.vf < 15) continue; const dx = o.x - c.x, dz = o.z - c.z, ad = dx * s + dz * k, la = Math.abs(dx * k - dz * s); if (ad < 3 || ad > 26 || la > 2.2 || Math.cos(o.yaw - c.yaw) < .92) continue; q = Math.max(q, Math.min(1, (26 - ad) / 13) * Math.min(1, (2.2 - la) / .9)); } } return q;
+}
 export function paso(c, inp, T, dt) {
   const near = T.nearest(c.x, c.z, c.near), mt = T.T.mu;
   c.fuera = Math.abs(near.lat) > HW + .6;
@@ -40,7 +45,7 @@ export function paso(c, inp, T, dt) {
     if (inp.gas > 0) a += inp.gas * Math.min(mu * 8.6, 205 / Math.max(Math.abs(vf), 5));
     if (inp.brake > 0) { if (vf > .8) a -= inp.brake * mu * 10.5 * FRENO; else if (vf > -9) a -= inp.brake * 5; }
     if (inp.hb && Math.abs(vf) > .3) a -= Math.sign(vf) * mu * 3.6;
-    a -= vf * Math.abs(vf) * .0016 + cl(vf * 2, -.4, .4);
+    a -= vf * Math.abs(vf) * .0016 * (1 - .4 * c.reb) - (inp.gas > 0 && vf > 12 ? c.reb * 1.1 : 0) + cl(vf * 2, -.4, .4);
     if (c.fuera) a -= vf * .2; if (agua === 'charco') a -= vf * .42; if (c.piano && !c.fuera) a -= vf * .13;
     const nv = vf + a * dt;
     vf = (!inp.gas && !inp.brake && Math.abs(vf) < .25) ? 0 : nv;

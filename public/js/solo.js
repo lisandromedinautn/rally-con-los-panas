@@ -1,5 +1,5 @@
 // Modo web: reemplaza al servidor y corre rivales con la misma física que el jugador
-import { nuevoAuto, paso, piloto, reubicar, PASO } from './physics.js';
+import { nuevoAuto, paso, piloto, reubicar, rebufo, hayRebufo, PASO } from './physics.js';
 import { DS } from './track.js';
 import { puntosDe, penas, PENA, reglasCopa } from './reglas.js';
 import { TRAMOS, tramoPorId, claveRec, N_AUTOS, N_COLORES } from './stages.js';
@@ -14,7 +14,7 @@ export function crearSolo({ R, yo, lee, guarda, pista }) {
   const cancelar = () => { timers.forEach(clearTimeout); timers = []; C = null; };
   function avanzar(b, hasta) { // simula un rival hasta ese instante de carrera
     const T = C.T; while (b.t + PASO * 1000 <= hasta && !C.ms[b.id]) {
-      const c = b.c; if (!(b.k++ % 4)) { b.inp = piloto(c, T, b.hab, b.carril); } paso(c, b.inp, T, PASO); b.t += PASO * 1000;
+      const c = b.c; if (!(b.k++ % 4)) { b.inp = piloto(c, T, b.hab, b.carril); } if (hayRebufo(T) && !(b.k % 12)) c.reb += (rebufo(c, [...C.b.filter(o => !C.ms[o.id]).map(o => o.c), ...(C.yo ? [C.yo] : [])]) - c.reb) * .35; paso(c, b.inp, T, PASO); b.t += PASO * 1000;
       if (c.perdido > 2 || (c.vf < 1 && b.t > 4000 && (b.quieto += PASO) > 2)) { reubicar(c, T, c.prog); b.quieto = 0; C.pen[b.id] = (C.pen[b.id] || 0) + PENA; b.fan = b.t + 2000; } else if (c.vf > 3) b.quieto = 0;
       if (b.fan && b.t > b.fan && c.vf > 8) b.fan = 0; if (c.prog >= T.finish) C.ms[b.id] = Math.round(b.t) + (C.pen[b.id] || 0);
     }
@@ -32,6 +32,7 @@ export function crearSolo({ R, yo, lee, guarda, pista }) {
       for (const b of C.b) { const antes = C.ms[b.id]; if (t - b.t > 400 && !document.hidden) b.t = Math.max(b.t, t - 400); avanzar(b, t); if (!antes && C.ms[b.id]) R.llego({ id: b.id, name: b.n, ms: C.ms[b.id], puesto: puesto(C.ms[b.id]), cierre: 0 }); }
       R.pos({ n: 1, s: now, d: C.b.map(({ id, c, inp, fan }) => [id, c.x, c.y, c.z, c.yaw, c.vf, c.steer, c.w, c.prog, (inp.brake ? 1 : 0) | (c.suelo ? 0 : 2) | (fan ? 4 : 0)]) });
     },
+    ver(c) { if (C) C.yo = c; }, // el auto del jugador, para el rebufo
     pausa(ms) { if (C) { C.t0 += ms; } },
     tx(m) {
       if (m.t === 'hola') { R.bienvenida({ id: 1, ip: [] }); sala(); }

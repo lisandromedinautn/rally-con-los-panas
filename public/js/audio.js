@@ -1,23 +1,66 @@
 // Motor, piso, golpes y avisos sintetizados; el copiloto son frases grabadas
 let ac = null, n = null, vol = 1, voz = true;
 export const ajustes = o => { if ('vol' in o) { vol = o.vol; if (n) n.m.gain.value = vol * .8; } if ('voz' in o) { voz = o.voz; if (!voz) try { speechSynthesis.cancel(); } catch {} } };
+// Un motor por auto. a/b/c: formas de onda; f: Hz en ralentí y a fondo; r: relación de b y c con a; m: peso de cada una; lp: filtro cerrado y abierto;
+// am: [golpeteo respecto de la nota, profundidad]; tur: silbido del turbo; tac: ruido de taqués o gasoil; g: volumen
+const SQ = 'square', SA = 'sawtooth', TR = 'triangle', SI = 'sine', mot = (a, b, c, f, r, m, lp, am = [.5, 0], tur = 0, tac = 0, g = 1) => ({ a, b, c, f, r, m, lp, am, tur, tac, g });
+const SON = [
+  mot(SA, SQ, TR, [45, 190], [.5, 1.01], [.5, .3, .6], [350, 1450], [.5, 0], .25), // Hatch
+  mot(SA, SQ, TR, [42, 172], [.5, 1.5], [.45, .4, .5], [330, 1300], [.25, .35], .35), // Sedán: bóxer turbo
+  mot(SA, SA, TR, [50, 205], [.505, 2], [.5, .3, .35], [450, 1900], [.5, .12]), // Clásico
+  mot(SA, SQ, SI, [48, 215], [1.5, .5], [.45, .2, .6], [400, 1700], [.5, .1], .12), // Coupé
+  mot(SA, SA, SQ, [44, 210], [1.25, .625], [.42, .32, .3], [420, 2100], [.625, .3], .7), // Grupo B: cinco en línea
+  mot(SQ, SA, TR, [58, 236], [2, .5], [.28, .3, .5], [420, 1700], [.5, .15], 0, .1, .9), // Mini
+  mot(SA, TR, SI, [40, 160], [.5, 1.5], [.45, .6, .4], [300, 1150], [.5, .1], .2), // Rural
+  mot(SA, SQ, TR, [32, 122], [.5, 1.01], [.5, .3, .7], [240, 900], [.5, .3], .3, .35, 1.05), // Camioneta
+  mot(SA, SA, TR, [54, 262], [1.5, 3], [.45, .3, .25], [500, 2700], [.5, .06]), // Deportivo: seis bóxer
+  mot(SA, SQ, TR, [30, 124], [.5, 1.5], [.55, .4, .6], [280, 1250], [.25, .6], 0, 0, 1.15), // Muscle: V8
+  mot(SA, TR, SI, [28, 108], [1.5, .5], [.5, .5, .7], [230, 850], [.5, .25], .35, .5, 1.05), // Todoterreno
+  mot(SA, SQ, TR, [34, 130], [2, .5], [.4, .15, .6], [260, 950], [.5, .3], .45, .55), // Furgón diésel
+  mot(SA, SA, SQ, [56, 250], [.5, 2.01], [.5, .35, .12], [520, 2300], [.5, .22], 0, .08), // Berlineta
+  mot(SA, SQ, TR, [46, 208], [1.01, .5], [.4, .3, .6], [380, 1800], [.5, .1], .95), // Turbo 80
+  mot(SQ, TR, SI, [52, 198], [1.5, .5], [.3, .5, .5], [350, 1300], [.5, .2], .15, .12, .9), // Cubito
+  mot(SA, SA, SA, [96, 560], [1.5, .5], [.4, .3, .28], [900, 5200], [.25, .05], .3, 0, .85), // Fórmula
+  mot(SA, SQ, TR, [44, 176], [.5, 2], [.42, .35, .35], [330, 1250], [.5, .18], 0, .15, .95), // Duna
+  mot(SQ, SA, TR, [54, 222], [1.01, .5], [.25, .35, .5], [430, 1600], [.5, .2], 0, .1, .92), // Uno
+  mot(SA, TR, SQ, [43, 168], [1.5, .5], [.45, .4, .2], [340, 1200], [.25, .22], 0, .28, .95), // R12
+  mot(SA, SQ, TR, [27, 104], [1.51, .5], [.5, .25, .8], [220, 880], [.25, .5], 0, .15, 1.15), // F100: V8
+  mot(SQ, SA, TR, [24, 84], [2.02, .5], [.35, .35, .6], [260, 900], [1, .75], 0, .95, 1), // Rastrojero: diésel
+  mot(SA, SA, TR, [38, 168], [1.5, .5], [.5, .4, .55], [320, 1750], [.5, .28], 0, .05, 1.12), // Torino: seis en línea
+  mot(SA, TR, SQ, [35, 142], [1.5, .5], [.5, .55, .22], [270, 1150], [.5, .2], 0, .08, 1.08), // Falcon
+  mot(SA, SQ, SA, [37, 158], [.5, 1.5], [.48, .28, .32], [300, 1500], [.5, .34], 0, .05, 1.1), // Chevy
+  mot(SA, SA, SQ, [66, 330], [.5, 1.5], [.45, .4, .14], [650, 3400], [.5, .12], 0, 0, .95), // TC 2000
+  mot(SA, SQ, SA, [21, 92], [.505, 1.5], [.55, .45, .35], [260, 1400], [.25, .85], 0, .1, 1.35), // Monster truck
+];
+function crearVoz(sal) {
+  const o = [0, 1, 2].map(() => { const o = ac.createOscillator(), g = ac.createGain(); o.connect(g); o.start(); return [o, g]; }), lp = ac.createBiquadFilter(), amg = ac.createGain(), am = ac.createOscillator(), amk = ac.createGain(), out = ac.createGain(), pan = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(), tu = ac.createOscillator(), tg = ac.createGain(), nz = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();
+  lp.type = 'lowpass'; lp.Q.value = 1.1; out.gain.value = 0; for (const [, g] of o) g.connect(amg); am.type = 'sawtooth'; am.connect(amk).connect(amg.gain); am.start(); amg.connect(lp).connect(out); tu.type = 'sine'; tg.gain.value = 0; tu.connect(tg).connect(out); tu.start(); nz.buffer = n?.b || ruidoB; nz.loop = true; nf.type = 'bandpass'; nf.frequency.value = 1900; nf.Q.value = .8; ng.gain.value = 0; nz.connect(nf).connect(ng); const na = ac.createGain(); na.gain.value = .5; amk.connect(na.gain); ng.connect(na).connect(out); nz.start(); out.connect(pan).connect(sal);
+  let cual = -1, P = SON[0], pr = 0; return { poner(mod, r, gas, vol2, pn = 0, dop = 1) {
+    const t = ac.currentTime, s = (p, x, k = .05) => p.setTargetAtTime(x, t, k); if (cual !== mod) { cual = mod; P = SON[mod] || SON[0]; [P.a, P.b, P.c].forEach((w, i) => { o[i][0].type = w; o[i][1].gain.value = P.m[i]; }); amg.gain.value = 1 - P.am[1] * .4; amk.gain.value = P.am[1] * .6; }
+    const f = (P.f[0] + r * (P.f[1] - P.f[0])) * dop; pr += ((gas ? r : 0) - pr) * .06; s(o[0][0].frequency, f); s(o[1][0].frequency, f * P.r[0]); s(o[2][0].frequency, f * P.r[1]); s(am.frequency, f * P.am[0]); s(lp.frequency, P.lp[0] + r * (P.lp[1] - P.lp[0]) + gas * (P.lp[1] - P.lp[0]) * .7); s(tu.frequency, 1400 + pr * 5200); s(tg.gain, P.tur * .05 * pr * pr); s(ng.gain, P.tac * (.16 + r * .2)); s(out.gain, vol2 * P.g, .08); if (pan.pan) s(pan.pan, pn);
+  } }; }
+let ruidoB = null;
 export function iniciar() {
   if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
   try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
   const m = ac.createGain(); m.gain.value = vol * .8; const cp = ac.createDynamicsCompressor(); m.connect(cp).connect(ac.destination);
-  const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  const osc = (t, k) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = t; g.gain.value = k; o.connect(g); o.start(); return [o, g]; };
-  const eg = ac.createGain(), lp = ac.createBiquadFilter(); eg.gain.value = 0; lp.type = 'lowpass'; const eg2 = ac.createGain(); lp.connect(eg).connect(eg2).connect(m); // eg2 baja el motor mientras habla el copiloto
-  const [o1, a] = osc('sawtooth', .5), [o2, c] = osc('square', .3), [o3, e] = osc('triangle', .6); a.connect(lp); c.connect(lp); e.connect(lp);
+  const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; ruidoB = b;
+  const eg2 = ac.createGain(); eg2.connect(m); const mio = crearVoz(eg2), vecino = crearVoz(eg2); // eg2 baja el motor mientras habla el copiloto
   const ruido = (tipo, f, q) => { const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; s.loop = true; fl.type = tipo; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl).connect(g).connect(m); s.start(); return { fl, g }; };
-  n = { m, b, eg, eg2, lp, o1, o2, o3, piso: ruido('lowpass', 500, .5), der: ruido('bandpass', 1100, 1.5), viento: ruido('highpass', 2500, .3) }; cargarVoz();
+  n = { m, b, eg2, mio, vecino, agua: ruido('bandpass', 3800, .35), piso: ruido('lowpass', 500, .5), der: ruido('bandpass', 1100, 1.5), viento: ruido('highpass', 2500, .3) }; cargarVoz();
 }
 const RAT = [0, 13, 21, 30, 40, 54];
 export function marcha(v) { v = Math.abs(v); let g = 1; while (g < 5 && v > RAT[g]) g++; return { g, rpm: Math.min(1, .3 + .7 * (v - RAT[g - 1] * .55) / (RAT[g] - RAT[g - 1] * .55)) }; }
-export function motor(v, gas, desl, suelo, asf, on) {
-  if (!n) return; const t = ac.currentTime, { rpm } = marcha(v), r = !suelo && gas ? 1 : Math.max(rpm, .22 + (Math.abs(v) < 2 ? gas * .5 : 0)), f = 45 + r * 145, s = (p, x, k = .05) => p.setTargetAtTime(x, t, k);
-  s(n.o1.frequency, f); s(n.o2.frequency, f * .5); s(n.o3.frequency, f * 1.01); s(n.lp.frequency, 350 + r * 1100 + gas * 900); s(n.eg.gain, on ? .1 + gas * .1 : 0, .08);
-  s(n.piso.g.gain, on && suelo ? Math.min(.3, Math.abs(v) * .008) * (asf ? .5 : 1) : 0); s(n.piso.fl.frequency, 250 + Math.abs(v) * 14); s(n.der.g.gain, on && suelo ? Math.min(.28, Math.max(0, desl - 2) * .04) : 0); s(n.der.fl.frequency, asf ? 1500 : 700); s(n.viento.g.gain, on ? Math.min(.07, v * v * .00003) : 0);
+// el auto más cercano también se escucha: más fuerte de cerca, del lado que está y con efecto Doppler
+export function cerca(o, x, z, yaw, vx, vz) { if (!n) return; if (!o) { n.vecino.poner(0, 0, 0, 0); return; } const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz) || 1, pn = (-dx * Math.cos(yaw) + dz * Math.sin(yaw)) / d, ap = ((Math.sin(o.yaw) * o.vf - vx) * dx + (Math.cos(o.yaw) * o.vf - vz) * dz) / d; n.vecino.poner(o.a, marcha(o.vf).rpm, o.fl & 1 ? 0 : 1, .13 / (1 + (d / 9) ** 2), Math.max(-.8, Math.min(.8, pn * Math.min(1, d / 5))), Math.max(.8, Math.min(1.25, 343 / (343 + ap)))); }
+export function lluvia(k) { if (n) n.agua.g.gain.setTargetAtTime(k * .085, ac.currentTime, .4); }
+export function trueno() { if (!n) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), k = ac.createGain(); s.buffer = n.b; s.playbackRate.value = .5; f.type = 'lowpass'; f.frequency.setValueAtTime(420, t); f.frequency.exponentialRampToValueAtTime(70, t + 2.6); k.gain.setValueAtTime(.001, t); k.gain.linearRampToValueAtTime(.55, t + .08); k.gain.exponentialRampToValueAtTime(.12, t + .7); k.gain.linearRampToValueAtTime(.3, t + 1); k.gain.exponentialRampToValueAtTime(.001, t + 3); s.connect(f).connect(k).connect(n.m); s.start(t, Math.random() * .4, 3.1); }
+// acelerada de muestra al elegir el auto en el garaje
+let rug = 0; export function rugido(mod) { iniciar(); if (!n) return; clearInterval(rug); let i = 0; rug = setInterval(() => { const t = i++ / 30, r = t < .35 ? .15 + t * 2.2 : t < .55 ? .95 - (t - .35) * 1.5 : t < 1 ? .65 + (t - .55) * .8 : Math.max(.05, 1 - (t - 1) * 1.4), on = t < 1.7; n.mio.poner(mod, r, t < .35 || t > .55 && t < 1 ? 1 : 0, on ? .2 : 0); if (!on) clearInterval(rug); }, 33); }
+export function motor(v, gas, desl, suelo, asf, on, mod = 0, reb = 0) {
+  if (!n) return; const t = ac.currentTime, { rpm } = marcha(v), r = !suelo && gas ? 1 : Math.max(rpm, .22 + (Math.abs(v) < 2 ? gas * .5 : 0)) , s = (p, x, k = .05) => p.setTargetAtTime(x, t, k);
+  if (on) clearInterval(rug); n.mio.poner(mod, Math.max(0, (r - .22) / .78), gas, on ? .1 + gas * .1 : 0); if (!on) cerca(null);
+  s(n.piso.g.gain, on && suelo ? Math.min(.3, Math.abs(v) * .008) * (asf ? .5 : 1) : 0); s(n.piso.fl.frequency, 250 + Math.abs(v) * 14); s(n.der.g.gain, on && suelo ? Math.min(.28, Math.max(0, desl - 2) * .04) : 0); s(n.der.fl.frequency, asf ? 1500 : 700); s(n.viento.g.gain, on ? Math.min(.07, v * v * .00003) * (1 + reb * 1.8) : 0);
 }
 export function bip(f, d = .15, g = .25, tipo = 'square') { if (!n) return; const t = ac.currentTime, o = ac.createOscillator(), k = ac.createGain(); o.type = tipo; o.frequency.value = f; k.gain.setValueAtTime(g, t); k.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(k).connect(n.m); o.start(); o.stop(t + d); }
 export function golpe(F) { if (!n) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), k = ac.createGain(); s.buffer = n.b; f.type = 'lowpass'; f.frequency.value = 900; k.gain.setValueAtTime(Math.min(.9, F * .06), t); k.gain.exponentialRampToValueAtTime(.001, t + .35); s.connect(f).connect(k).connect(n.m); s.start(t, Math.random(), .4); bip(70, .2, Math.min(.5, F * .04), 'sine'); }

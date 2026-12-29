@@ -51,6 +51,22 @@ Object.assign(TEMAS, {
   pampa: V('otono', { ground: [0xc8ac58, 0xb89a4c, 0xd8bc68, 0xa08a48], amp: 9, plantas: { arbusto: 5, copa: 2, seco: 1 }, dens: 1.2, cielo: [0x4f9adc, 0xf4e4c0], cae: null }),
   final: V('ocaso', { road: [0x9a5a30, 0x86492a, 0xb0703c], polvo: 0xb98a5c, plantas: { copa: 4, alamo: 2, arbusto: 3, roca: 1 }, dens: 2.4 }),
 });
+// lluvia: piso mojado (menos agarre, más charcos), cielo cerrado y gotas
+const LL = { lluvia: true, vista: .8, cielo: [0x68747f, 0xa3adb3], sol: 0xe4ebf0, solI: 1.25, amb: 1.5, monte: 0x7d8a92 }, NL = { lluvia: true, noche: true, vista: .8, cielo: [0x0a0f1c, 0x222c3d], sol: 0x9db0d8, solI: .5, amb: .72, monte: 0x182030 };
+const AT = { sol: 0xffa65a, solI: 3.5, amb: .98, dir: [.66, .26, .7] };
+Object.assign(TEMAS, {
+  lluvia: V('asfalto', { ...LL, ground: [0x7f8a3e, 0x6f7d38, 0x8f9446, 0x5f7034] }),
+  lluviaNoche: V('noche', { ...NL }),
+  lluviaCosta: V('costa', { ...LL, ground: [0xb8a87c, 0xa8986c, 0x87904a, 0xc4b68c], monte: 0x5f7886 }),
+  lluviaBosque: V('noche', { ...NL, plantas: { pino: 7, copa: 1, arbusto: 3 }, dens: 3.4 }),
+  lluviaSelva: V('selva', { ...LL, cielo: [0x6f8480, 0xaab8ae] }),
+  lluviaOcaso: V('ocaso', { ...AT, lluvia: true, vista: .85, cielo: [0x4a4a68, 0xe08a62], solI: 2.7, monte: 0x6a5068 }),
+  ocasoCosta: V('costa', { ...AT, cielo: [0x4a68ac, 0xffa878], monte: 0x7a6a98, ground: [0xe0b888, 0xcfa678, 0xa89a4c, 0xeac89c] }),
+  ocasoParque: V('otono', { ...AT, cielo: [0x54508e, 0xff9a68], monte: 0x7c5670, dens: 2.6 }),
+  ocasoPuna: V('puna', { ...AT, cielo: [0x54478e, 0xff8e5e], monte: 0x8a4e62, amp: 16 }),
+  ocasoVina: V('vina', { ...AT, cielo: [0x5a63a4, 0xffb27c], monte: 0x80607e }),
+});
+for (const t of Object.values(TEMAS)) if (t.lluvia) t.cae = null;
 // La superficie de cada fecha manda sobre la del paisaje
 const SUP = {
   ASFALTO: { sup: 'ASFALTO', mu: 1.42, polvo: 0xcccccc, road: [0x4c4f56, 0x45484f, 0x55585f] },
@@ -58,7 +74,7 @@ const SUP = {
   NIEVE: { sup: 'NIEVE', mu: .78 }, ARENA: { sup: 'ARENA', mu: 1.0 }, TIERRA: { sup: 'TIERRA', mu: 1.08 }, SAL: { sup: 'SAL', mu: 1.12 },
 };
 const memo = new Map();
-export function temaDe(st) { const k = st.tema + '|' + (st.sup || ''); if (!memo.has(k)) memo.set(k, { ...TEMAS[st.tema], ...(SUP[st.sup] || {}) }); return memo.get(k); }
+export function temaDe(st) { const k = st.tema + '|' + (st.sup || ''); if (!memo.has(k)) { const t = { ...TEMAS[st.tema], ...(SUP[st.sup] || {}) }; if (t.lluvia) { t.mu *= .84; if (t.sup === 'ASFALTO') { t.road = [0x33363c, 0x2d3036, 0x3b3f46]; t.polvo = 0xb8c2ca; } } memo.set(k, t); } return memo.get(k); }
 
 // rapido: rectas largas y curvas abiertas.
 // Los tramos del torneo y los circuitos. La ruta es la del dibujo (lienzo de 200x140); los km del dibujo se corren a 1:ESCALA
@@ -128,6 +144,24 @@ export const TRAMOS = [
   { id: 'c-estadio', vueltas: 3, vuelta: 1100, saltos: true, fecha: 4, nombre: 'El Estadio', dif: 3, tema: 'noche', sup: 'TIERRA', amb: 'rallycross de noche', seed: 1187, ruta: '100,18 146,18 176,34 180,62 158,78 132,70 112,82 118,106 98,122 66,116 60,90 36,80 18,60 30,30 60,18' },
   { id: 'c-nevado', vueltas: 3, vuelta: 1450, fecha: 4, nombre: 'Vuelta Nevada', dif: 3, tema: 'pinar', sup: 'NIEVE', amb: 'pinar', seed: 1200, ruta: '96,126 144,124 176,112 184,84 166,66 138,72 114,62 118,38 98,20 66,22 58,46 74,68 62,88 32,86 14,104 34,122' },
   { id: 'c-dunas', vueltas: 3, vuelta: 1500, rapido: true, fecha: 4, nombre: 'Gran Premio del Desierto', dif: 3, tema: 'oasis', sup: 'ARENA', amb: 'oasis', seed: 1213, ruta: '104,16 152,18 182,36 180,68 152,82 146,108 118,122 88,110 80,82 54,74 40,96 18,88 16,48 44,24' },
+  // tercera tanda: circuitos con lluvia, de noche y al atardecer
+  { id: 'c-tormenta', vueltas: 3, vuelta: 1550, fecha: 4, nombre: 'La Tormenta', dif: 3, tema: 'lluvia', sup: 'ASFALTO', amb: 'campo con lluvia', seed: 1301, ruta: '100,124 40,124 18,112 16,90 34,80 60,84 78,74 74,56 50,50 30,38 34,18 60,12 86,22 100,42 118,50 138,40 150,20 176,18 188,38 180,60 156,70 148,88 166,100 172,118 150,126' },
+  { id: 'c-aguacero', vueltas: 3, vuelta: 1650, fecha: 4, nombre: 'Aguacero Nocturno', dif: 4, tema: 'lluviaNoche', sup: 'ASFALTO', amb: 'noche con lluvia', seed: 1314, ruta: '100,14 170,14 188,28 176,42 120,44 108,56 120,68 172,70 188,86 174,102 128,98 112,108 100,124 70,126 52,112 60,92 56,74 30,68 16,50 26,28 50,16' },
+  { id: 'c-temporal', vueltas: 3, vuelta: 1450, rapido: true, fecha: 4, nombre: 'Temporal en la Costa', dif: 3, tema: 'lluviaCosta', sup: 'ASFALTO', amb: 'costa con lluvia', seed: 1327, ruta: '60,120 24,118 14,100 40,66 62,30 84,14 108,18 120,36 112,54 122,68 146,66 168,72 186,92 182,114 160,124 130,114 104,120' },
+  { id: 'c-diluvio', vueltas: 3, vuelta: 1600, fecha: 4, nombre: 'El Diluvio', dif: 5, tema: 'lluviaBosque', sup: 'ASFALTO', amb: 'bosque, noche y lluvia', seed: 1340, ruta: '20,70 18,34 36,16 62,18 72,36 66,58 82,72 104,62 108,34 126,16 156,14 184,28 186,52 164,64 150,82 170,98 168,118 142,126 118,112 96,100 74,108 56,126 30,120 18,102' },
+  { id: 'c-barrial', vueltas: 3, vuelta: 1300, fecha: 4, nombre: 'El Barrial', dif: 4, tema: 'lluviaSelva', sup: 'TIERRA', amb: 'selva con lluvia', seed: 1353, ruta: '102,123 62,120 38,108 20,96 21,66 25,47 31,29 79,44 103,16 114,50 167,24 184,42 156,66 172,89 123,86 142,126' },
+  { id: 'c-chaparron', vueltas: 3, vuelta: 1550, rapido: true, fecha: 4, nombre: 'Último Chaparrón', dif: 3, tema: 'lluviaOcaso', sup: 'ASFALTO', amb: 'lluvia al atardecer', seed: 1366, ruta: '100,126 44,126 18,104 16,62 34,24 72,12 104,28 128,30 156,12 184,28 188,64 170,84 178,108 156,126' },
+  { id: 'c-poniente', vueltas: 3, vuelta: 1600, rapido: true, fecha: 4, nombre: 'Poniente', dif: 2, tema: 'ocasoCosta', sup: 'ASFALTO', amb: 'costa al atardecer', seed: 1379, ruta: '140,115 170,111 174,83 154,67 178,54 140,48 144,20 112,20 95,36 54,15 44,41 25,52 15,65 25,84 36,105 58,121 92,124 109,119' },
+  { id: 'c-crepusculo', vueltas: 3, vuelta: 1700, fecha: 4, nombre: 'Crepúsculo', dif: 3, tema: 'ocasoParque', sup: 'ASFALTO', amb: 'parque al atardecer', seed: 1392, ruta: '110,16 60,14 30,20 18,40 30,58 56,56 78,46 96,58 88,78 60,82 34,90 28,110 48,126 80,122 108,108 132,114 156,126 180,112 182,88 160,78 140,64 156,46 180,40 178,20 150,14' },
+  { id: 'c-solpuna', vueltas: 3, vuelta: 1600, rapido: true, fecha: 4, nombre: 'Sol de la Puna', dif: 2, tema: 'ocasoPuna', sup: 'ASFALTO', amb: 'puna al atardecer', seed: 1405, ruta: '109,120 81,122 65,110 49,118 42,96 21,82 13,70 12,46 22,37 46,28 70,15 90,11 120,13 127,19 153,29 175,38 150,57 179,65 189,85 183,102 160,121 136,117' },
+  { id: 'c-vendimia', vueltas: 3, vuelta: 1650, fecha: 4, nombre: 'La Vendimia', dif: 4, tema: 'ocasoVina', sup: 'ASFALTO', amb: 'viñedos al atardecer', seed: 1418, ruta: '186,70 188,104 170,124 138,122 126,104 138,86 130,70 108,72 96,92 84,116 58,126 26,118 14,94 30,76 56,68 58,48 36,38 28,20 52,10 90,16 112,34 136,38 158,22 182,34' },
+  { id: 'c-cobre', vueltas: 3, vuelta: 1250, saltos: true, fecha: 4, nombre: 'Cerro Cobre', dif: 3, tema: 'final', sup: 'TIERRA', amb: 'atardecer', seed: 1431, ruta: '96,120 57,122 54,100 20,98 40,70 12,52 39,21 75,30 107,17 138,19 169,29 161,50 153,68 177,92 169,109 134,117' },
+  { id: 'c-luces', vueltas: 3, vuelta: 1750, fecha: 4, nombre: 'Las Luces', dif: 4, tema: 'noche', sup: 'ASFALTO', amb: 'noche', seed: 1444, ruta: '100,128 152,128 184,118 186,96 160,88 120,96 104,84 116,70 158,66 184,54 182,32 154,28 110,40 92,28 64,14 32,20 18,44 36,60 62,60 66,78 40,90 18,104 30,122 62,128' },
+  { id: 'c-lunallena', vueltas: 3, vuelta: 1650, rapido: true, fecha: 4, nombre: 'Luna Llena', dif: 3, tema: 'desiertoNoche', sup: 'ASFALTO', amb: 'desierto de noche', seed: 1457, ruta: '100,20 160,18 186,34 182,56 150,58 96,54 78,66 96,82 150,84 184,94 182,118 150,126 90,122 40,126 16,108 20,80 38,60 22,40 40,22' },
+  { id: 'c-serrano', vueltas: 3, vuelta: 1650, fecha: 4, nombre: 'Circuito Serrano', dif: 4, tema: 'altura', sup: 'ASFALTO', amb: 'alta montaña', seed: 1470, ruta: '14,80 16,112 38,126 66,114 84,94 108,98 118,118 146,126 178,114 186,88 166,74 138,78 124,62 138,44 168,40 182,22 160,10 124,18 100,34 80,20 52,12 30,26 40,46 62,56 54,74 32,64' },
+  { id: 'c-relampago', vueltas: 3, vuelta: 1750, rapido: true, fecha: 4, nombre: 'El Relámpago', dif: 2, tema: 'asfalto', sup: 'ASFALTO', amb: 'campo', seed: 1483, ruta: '66,25 92,15 106,47 146,25 169,26 179,56 185,76 172,90 138,89 149,125 120,120 92,102 68,118 27,106 44,82 25,72 25,51 39,34' },
+  { id: 'c-ventisquero', vueltas: 3, vuelta: 1350, fecha: 4, nombre: 'Ventisquero', dif: 4, tema: 'nieveNoche', sup: 'NIEVE', amb: 'noche nevada', seed: 1496, ruta: '120,126 70,126 40,118 20,98 18,66 38,50 64,62 84,84 108,82 104,58 80,36 90,16 124,12 146,28 142,54 158,70 184,72 188,98 172,120' },
+  { id: 'c-canaveral', vueltas: 3, vuelta: 1450, fecha: 4, nombre: 'El Cañaveral', dif: 3, tema: 'selva', sup: 'TIERRA', amb: 'selva', seed: 1509, ruta: '91,124 128,122 152,121 162,107 187,85 139,70 140,61 179,34 139,21 115,36 88,20 82,48 45,29 18,39 24,67 52,77 20,92 35,117 53,126' },
 ];
 TRAMOS.sort((a, b) => a.fecha - b.fecha).forEach((t, i) => t.num = i + 1); // agrupados y numerados por fecha
 for (const t of TRAMOS) { if (t.vueltas) t.km = (t.vuelta * t.vueltas + 150) * ESCALA / 1000; t.largo = t.km * 1000 / ESCALA; }
@@ -135,7 +169,7 @@ const KT = ['sierra', 'selva', 'puna', 'nieve', 'asfalto', 'noche', 'otono', 'vo
 // "azar-123" = tramo sorpresa: la misma semilla da el mismo tramo en todas las PC
 // Los récords se guardan por trazado: si cambia el dibujo de los tramos, subir TRAZADO para no comparar tiempos de caminos distintos
 export const TRAZADO = 3, claveRec = id => String(id).startsWith('azar-') ? id : id + '@' + TRAZADO;
-export const N_AUTOS = 16, N_COLORES = 48;
+export const N_AUTOS = 26, N_COLORES = 66;
 export function tramoPorId(id) {
   const t = TRAMOS.find(t => t.id === id);
   if (t) return t;

@@ -2,7 +2,7 @@
 
 Rally 3D en el navegador para jugar en red local, hasta 16 jugadores. No necesita internet.
 
-48 tramos en 4 grupos (asfalto, ripio, nieve, arena y tierra) más 13 circuitos cerrados a 3 vueltas, con baches y charcos, 16 autos, notas de copiloto con voz, campeonato, récords y un modo contra la máquina en `/?solo`.
+48 tramos en 4 grupos (asfalto, ripio, nieve, arena y tierra) más 30 circuitos cerrados a 3 vueltas (algunos con lluvia, de noche o al atardecer), con baches y charcos, 26 autos, notas de copiloto con voz, campeonato, récords y un modo contra la máquina en `/?solo`.
 
 ## Abrir todo con un clic
 `RALLY.bat` abre el juego y el túnel escondidos, copia el link para los amigos y abre el navegador. La ventana se puede cerrar: sigue andando atrás. Si ya estaba abierto, muestra el mismo link. `APAGAR.bat` cierra todo. Si algo no arranca, el motivo queda en la carpeta `logs/`.
@@ -16,7 +16,7 @@ El link cambia cada vez que se apaga y se vuelve a abrir. Para verlo en ventanas
 4. El primero que entra dirige: elige el tramo y aprieta LARGAR. Puede pasarle el mando a otro.
 
 ## Campeonato
-El que dirige toca "Campeonato" y elige cuántas fechas tiene (de 1 a 20), cuántos puntos da cada puesto y los tramos: una copa armada (por dificultad, por ambiente o especial) o los que quiera, en orden. Los puntos salen de una lista ya hecha (Mundial, Clásico, Parejo, Podio, Todo o nada) o se escriben a mano, con un extra opcional para la última fecha. Entre carreras todos ven los resultados, la tabla y el próximo tramo, y larga solo cuando todos tocaron LISTO (el que dirige puede forzarlo con "Largar igual"). Si el servidor se reinicia, el campeonato sigue donde estaba.
+El que dirige toca "Campeonato" y elige cuántas fechas tiene (de 5 a 30, de 5 en 5, o todos), cuántos puntos da cada puesto y los tramos: una copa armada (por dificultad, por ambiente o especial) o los que quiera, en orden. Los puntos salen de una lista ya hecha (Mundial, Clásico, Parejo, Podio, Todo o nada) o se escriben a mano, con un extra opcional para la última fecha. Entre carreras todos ven los resultados, la tabla y el próximo tramo, y larga solo cuando todos tocaron LISTO (el que dirige puede forzarlo con "Largar igual"). Si el servidor se reinicia, el campeonato sigue donde estaba.
 
 El que dirige también puede sacar jugadores desde la lista de la sala; no pueden volver por 5 minutos.
 
@@ -25,6 +25,8 @@ El que dirige también puede sacar jugadores desde la lista de la sala; no puede
 - En los circuitos se dan 3 vueltas. Al pasar por la meta aparece el tiempo de esa vuelta; el récord es de la carrera entera.
 - Después de volver a la pista el auto queda fantasma: transparente y sin choques con otros autos, hasta que retoma velocidad y no tiene a nadie encima.
 - Los pianos y las cosas del costado (carteles, conos, fardos, gomas, vallas) frenan: lo que se choca se cae y vuelve a su lugar en la próxima carrera.
+- Rebufo: en los circuitos de asfalto, ir pegado atrás de otro da más velocidad.
+- Con lluvia hay menos agarre y más charcos.
 - Puntos por carrera: 25, 18, 15, 12, 10, 8, 6, 4, 2 y 1, salvo que el campeonato use otros. No llegar no suma.
 - La última carrera del campeonato es la Power Stage: si no se cambia, los cinco primeros suman 5, 4, 3, 2 y 1 extra.
 - El auto queda frenado hasta el YA, así que no hay largada en falso.
@@ -35,13 +37,13 @@ El que dirige también puede sacar jugadores desde la lista de la sala; no puede
 Si alguien se va sin avisar, pasa a mirar solo: a los 45 segundos sin moverse en carrera, o a los 60 si en el campeonato ya hay al menos la mitad lista. Si era el que dirigía, el mando pasa a otro.
 
 ## Garaje
-Nombre, dorsal del 1 al 99 (vacío: lo pone el juego), uno de 16 modelos (hay un Fórmula) y 48 combinaciones de colores.
+Nombre, dorsal del 1 al 99 (vacío: lo pone el juego), uno de 26 modelos (clásicos argentinos, un TC 2000, un Fórmula y un monster truck), cada uno con su sonido, y 66 pinturas: 18 de un solo color y 48 combinaciones de colores.
 
 ## Celular
-Se juega en horizontal, con botones en pantalla; CÁM cambia la cámara y pone el espejo. En Android se pone solo en pantalla completa; en iPhone hay que girarlo.
+Se juega en horizontal, con botones en pantalla; CÁM cambia la cámara; el espejo se pone en Ajustes, también desde la pausa. En Android se pone solo en pantalla completa; en iPhone hay que girarlo.
 
 ## Controles
-Flechas o WASD, Espacio (freno de mano), R (volver a la pista), C (cámara; las dos últimas tienen espejo retrovisor), Esc (pausa), M (parar la música), N (siguiente tema). También joystick.
+Flechas o WASD, Espacio (freno de mano), R (volver a la pista), C (cámara), X (espejo retrovisor; también en Ajustes), Esc (pausa), M (parar la música), N (siguiente tema). También joystick.
 
 ## Replays
 Al terminar cada carrera se ven unos 15 segundos con los mejores momentos: adelantamientos, saltos, derrapes, golpes y la llegada del ganador. Se saltean con Espacio, Esc o el botón Saltar.
