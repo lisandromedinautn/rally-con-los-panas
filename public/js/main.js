@@ -4,6 +4,7 @@ import { temaDe, FECHAS, TRAMOS, tramoPorId, claveRec, baseDe, MAXV, N_AUTOS, N_
 import { buildTrack, trazado, DS, HW } from './track.js';
 import { nuevoAuto, paso, piloto, reubicar, choque, rebufo, ventaja, PASO } from './physics.js';
 import { crearMundo, dirDe } from './world.js';
+import { crearSol, calidadSombras, moverSol } from './luces.js';
 import { crearAuto, animarAuto, fantasma, mFan, mOro, ponerEntorno, COLORES, LISOS, MODELOS, hexa } from './car.js';
 import * as A from './audio.js';
 import * as Mu from './musica.js';
@@ -23,11 +24,11 @@ const aj = { cal: 2, vol: .8, mus: .5, voz: true, cam: 0, esp: false, fan: true,
 
 // ---------- escena ----------
 let ren; try { ren = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: true, powerPreference: 'high-performance' }); } catch { $('carga').textContent = 'Este navegador no tiene WebGL. Activá la aceleración por hardware o probá con Chrome.'; throw new Error('sin WebGL'); }
-const esc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .3, 1000), hemi = new THREE.HemisphereLight(0xffffff, 0x8a7a60, 1), sol = new THREE.DirectionalLight(0xffffff, 2), dirSol = new THREE.Vector3(.7, .6, -.4).normalize(), pmrem = new THREE.PMREMGenerator(ren); let envRT = null, vista = 1;
-sol.castShadow = true; Object.assign(sol.shadow.camera, { left: -62, right: 62, top: 62, bottom: -62, near: 1, far: 300 }); sol.shadow.bias = -.0006; sol.shadow.normalBias = .06; esc.add(hemi, sol, sol.target);
+const esc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .3, 1000), hemi = new THREE.HemisphereLight(0xffffff, 0x8a7a60, 1), sol = crearSol(), dirSol = new THREE.Vector3(.7, .6, -.4).normalize(), pmrem = new THREE.PMREMGenerator(ren); let envRT = null, vista = 1;
+const mira3 = new THREE.Vector3(); esc.add(hemi, sol, sol.target);
 const foco = new THREE.SpotLight(0xffefc8, 0, 110, .55, .6, 1.1); esc.add(foco, foco.target);
 let pr = 1; const DIST = [170, 230, 300];
-function calidad() { pr = Math.min(devicePixelRatio || 1, [.75, 1.25, 2][aj.cal]); ren.shadowMap.enabled = aj.cal > 0; ren.shadowMap.type = THREE.PCFSoftShadowMap; const s = aj.cal > 1 ? 2048 : 1024; if (sol.shadow.mapSize.x !== s) { sol.shadow.mapSize.set(s, s); sol.shadow.map?.dispose(); sol.shadow.map = null; } tam(); }
+function calidad() { pr = Math.min(devicePixelRatio || 1, [.75, 1.25, 2][aj.cal]); calidadSombras(ren, sol, aj.cal); tam(); }
 function tam() { ren.setPixelRatio(pr); ren.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
 addEventListener('resize', tam);
 // polvo: bocanadas suaves que miran a la cámara
@@ -74,7 +75,7 @@ const jugador = i => S?.j.find(j => j.id === i);
 function cargar(tid) {
   if (T && T.st.id === tid && calW === aj.cal) return; if (W) { esc.remove(W.g); W.liberar(); }
   const st = tramoPorId(tid), th = temaDe(st); T = buildTrack(st); $('vuelta').textContent = ''; W = crearMundo(T, aj.cal); calW = aj.cal; frio = true; esc.add(W.g);
-  esc.background = W.niebla; vista = th.vista || 1; esc.fog = new THREE.Fog(W.niebla, DIST[aj.cal] * (th.vista ? .06 : .3), DIST[aj.cal] * vista); dirSol.copy(dirDe(th)); reflejos(th); clima(th); borrarHuellas(); hemi.color.set(th.noche ? 0x8fa4dd : 0xe9f3ff); hemi.groundColor.set(th.ground[0]).lerp(new THREE.Color(0xffffff), .35); hemi.intensity = th.amb * (th.noche ? 1 : .86); sol.color.set(th.sol); sol.intensity = th.solI * (th.noche ? 1 : 1.12); foco.intensity = th.noche ? 700 : 0; proxRayo = 6; rayo = 0; colP.set(th.polvo).multiplyScalar(th.noche ? .3 : 1); colA.set(th.cielo[1]).lerp(new THREE.Color(0xffffff), .45); if (th.noche) colA.multiplyScalar(.55); for (let i = 0; i < NP; i++) polvo.setColorAt(i, colP); polvo.instanceColor.needsUpdate = true; dibujarMapa();
+  esc.background = W.niebla; vista = th.vista || 1; esc.fog = new THREE.Fog(W.niebla, DIST[aj.cal] * (th.vista ? .06 : .3), DIST[aj.cal] * vista); dirSol.copy(dirDe(th)); reflejos(th); clima(th); borrarHuellas(); hemi.color.set(th.noche ? 0x8fa4dd : 0xe9f3ff); hemi.groundColor.set(th.ground[0]).lerp(new THREE.Color(0xffffff), .35); hemi.intensity = th.amb * (th.noche ? 1 : .86); sol.color.set(th.sol); sol.intensity = th.solI * (th.noche ? 1 : 1.12); foco.intensity = th.noche ? 700 : 0; foco.visible = !!th.noche; /* en cero igual se calculaba en cada píxel */ proxRayo = 6; rayo = 0; colP.set(th.polvo).multiplyScalar(th.noche ? .3 : 1); colA.set(th.cielo[1]).lerp(new THREE.Color(0xffffff), .45); if (th.noche) colA.multiplyScalar(.55); for (let i = 0; i < NP; i++) polvo.setColorAt(i, colP); polvo.instanceColor.needsUpdate = true; dibujarMapa();
 }
 // reflejos de la pintura: cielo y suelo del tramo
 function reflejos(th) { const e = new THREE.Scene(), g = new THREE.SphereGeometry(50, 64, 40), p = g.attributes.position, col = [], a = new THREE.Color(th.cielo[1]), b = new THREE.Color(th.cielo[0]), s = new THREE.Color(th.road[0]), k = new THREE.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 50; const an = Math.atan2(p.getZ(i), p.getX(i)); y > 0 && y < .1 + .07 * Math.sin(an * 5) + .05 * Math.sin(an * 13 + 1) ? k.set(th.ground[1]).multiplyScalar(.45) : y > 0 ? k.lerpColors(a, b, Math.pow(y, .6)) : k.lerpColors(a, s, Math.min(1, -y * 6)).multiplyScalar(.7); col.push(k.r, k.g, k.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }); e.add(new THREE.Mesh(g, m)); const lg = new THREE.SphereGeometry(7, 8, 8), lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(th.sol).multiplyScalar(th.noche ? 2 : 6) }), l = new THREE.Mesh(lg, lm); l.position.copy(dirSol).multiplyScalar(40); e.add(l); const rt = pmrem.fromScene(e, .02); ponerEntorno(rt.texture, th.noche ? .9 : .75); W.agua.envMap = rt.texture; W.agua.envMapIntensity = 1.5; W.agua.needsUpdate = true; if (W.mojado) { W.mojado.envMap = rt.texture; W.mojado.envMapIntensity = th.noche ? .8 : .7; W.mojado.needsUpdate = true; } envRT?.dispose(); envRT = rt; for (const x of [g, m, lg, lm]) x.dispose(); }
@@ -485,7 +486,7 @@ function calentar(ep) {
   if (ep) { ren.shadowMap.autoUpdate = false; ren.setRenderTarget(ep.rt); ren.render(esc, camE); ren.setRenderTarget(null); ren.shadowMap.autoUpdate = true; esN = 0; espejo(); } for (const o of F) o.frustumCulled = true; for (const o of V) o.visible = false;
 }
 function final(now, dt, f, vis) {
-  animarPolvo(dt); animarClima(dt, now); animarLluvia(dt, f); sol.position.set(f.x + dirSol.x * 150, f.y + dirSol.y * 150, f.z + dirSol.z * 150); sol.target.position.set(f.x, f.y, f.z);
+  animarPolvo(dt); animarClima(dt, now); animarLluvia(dt, f); cam.getWorldDirection(mira3); moverSol(sol, dirSol, f, mira3.x, mira3.z);
   if (foco.intensity) { const s = Math.sin(vis.yaw), k = Math.cos(vis.yaw); foco.position.set(vis.x + s * 1.6, vis.y + 1.3, vis.z + k * 1.6); foco.target.position.set(vis.x + s * 22, vis.y - .3 - Math.sin(mio.userData.px || 0) * 18, vis.z + k * 22); }
   const gj = fase === 'menu' && innerWidth >= 760 && !!document.querySelector('#modal:not([hidden]) .mods'); if (gj) cam.setViewOffset(innerWidth, innerHeight, -innerWidth * .23, 0, innerWidth, innerHeight); else if (cam.view?.enabled) cam.clearViewOffset(); // en el garaje, el auto a la derecha
   W.cosas(dt); ren.info.autoReset = false; ren.info.reset(); const ep = espejo(); if (frio) calentar(ep); W.cielo.position.copy(cam.position); W.cielo.position.y -= 12; W.ver(cam.position, DIST[aj.cal] * vista); ren.render(esc, cam); if (ep) pintarEspejo(ep);

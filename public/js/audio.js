@@ -33,6 +33,14 @@ const SON = [
   mot(SA, SQ, SA, [21, 92], [.505, 1.5], [.55, .45, .35], [260, 1400], [.25, .85], 0, .1, 1.35), // Monster truck
   mot(SQ, SA, TR, [62, 246], [.5, 2], [.3, .22, .55], [480, 1500], [.5, .3], 0, .3, .88), // Fitito: chiquito y atrás
   mot(SQ, TR, SI, [38, 150], [.5, 1.5], [.4, .5, .5], [380, 1150], [.5, .7], 0, .5, .95), // 3CV: dos cilindros por aire
+  mot(SA, SQ, SI, [40, 200], [1.01, .5], [.42, .3, .85], [340, 1600], [.25, .3], .8, 0, 1.08), // Bafle: turbo y mucho grave
+  mot(SA, SQ, TR, [50, 224], [1.5, .505], [.45, .38, .4], [420, 2000], [.5, .4], .55, .1, 1), // Gorrudo: escape libre
+  mot(SA, TR, SQ, [60, 290], [1.5, 2], [.42, .4, .15], [520, 2800], [.5, .1], .15, 0, .95), // Pichón
+  mot(SA, SA, SQ, [36, 176], [1.02, .5], [.5, .4, .3], [320, 1700], [.25, .45], .6, .05, 1.08), // Ventajero: nitro
+  mot(SA, SA, TR, [33, 146], [.5, 1.5], [.5, .42, .6], [290, 1400], [.25, .42], 0, .12, 1.12), // Don Campeón: ocho en V de antes
+  mot(SA, TR, SQ, [31, 118], [1.5, .5], [.48, .45, .3], [260, 980], [.5, .32], 0, .45, 1.02), // Jeep
+  mot(SQ, TR, SI, [36, 138], [2, 3], [.35, .5, .35], [300, 1150], [.5, .25], .1, .4, .95), // Heladero
+  mot(SQ, SA, TR, [26, 92], [1.5, .5], [.36, .35, .6], [250, 860], [1, .65], .2, .85, 1.02), // Fletero: gasolero cargado
 ];
 function crearVoz(sal) {
   const o = [0, 1, 2].map(() => { const o = ac.createOscillator(), g = ac.createGain(); o.connect(g); o.start(); return [o, g]; }), lp = ac.createBiquadFilter(), amg = ac.createGain(), am = ac.createOscillator(), amk = ac.createGain(), out = ac.createGain(), pan = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(), tu = ac.createOscillator(), tg = ac.createGain(), nz = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();

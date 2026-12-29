@@ -2,7 +2,7 @@
 
 Rally 3D para jugar con amigos desde el navegador, hasta 16 jugadores. Una sola PC instala el juego; los demás entran con un link, desde la compu o el celular.
 
-Tiene 103 mapas (48 tramos de rally, 30 circuitos y 25 de Fórmula 1 con el trazado real), 28 autos, lluvia, noche, campeonatos, repeticiones y copiloto con voz.
+Tiene 103 mapas (48 tramos de rally, 30 circuitos y 25 de Fórmula 1 con el trazado real), 36 autos, lluvia, noche, campeonatos, repeticiones y copiloto con voz.
 
 ## Instalación en Windows
 
@@ -143,7 +143,7 @@ Si alguien se va sin avisar, pasa a mirar solo: a los 45 segundos sin moverse en
 
 ## Garaje
 
-Nombre, dorsal del 1 al 99 (vacío: lo pone el juego), uno de 28 modelos (clásicos argentinos, un TC 2000, un Fórmula y un monster truck), cada uno con su sonido, y 66 pinturas: 18 de un solo color y 48 combinaciones de colores.
+Nombre, dorsal del 1 al 99 (vacío: lo pone el juego), uno de 36 modelos (clásicos argentinos, un TC 2000, un Fórmula, un monster truck, dos tuneados planchados al piso, tres corredores con historia, un jeep con parrilla, un heladero y un flete), cada uno con su sonido, y 66 pinturas: 18 de un solo color y 48 combinaciones de colores.
 
 ## Fantasmas
 
