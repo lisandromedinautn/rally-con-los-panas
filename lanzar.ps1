@@ -10,7 +10,7 @@ function Es-Rally($puerto) { try { $r = Invoke-WebRequest "http://127.0.0.1:$pue
 function Salir($cod) { if (-not $Prueba) { Write-Host ''; Write-Host '  Apretá una tecla para cerrar esta ventana.' -ForegroundColor DarkGray; try { [void][Console]::ReadKey($true) } catch {} } exit $cod }
 function Apagar-Todo { $e = Leer-Estado; $algo = $false; if ($e) { foreach ($p in @($e.tunel, $e.juego)) { if (Vive $p) { Stop-Process -Id $p.id -Force -Confirm:$false; $algo = $true } }; Remove-Item $estado -Force -Confirm:$false }; return $algo }
 # espera hasta $seg segundos (-1: sin límite) mirando el teclado: 1 apaga todo, Enter cierra solo la ventana
-function Mirar-Teclas($seg) {
+function Mirar-Teclas([int]$seg) {
   if ($Prueba) { if ($seg -gt 0) { Start-Sleep $seg }; return }
   $fin = (Get-Date).AddSeconds($seg)
   while ($seg -lt 0 -or (Get-Date) -lt $fin) {
@@ -30,8 +30,52 @@ if ($Apagar) {
   Salir 0
 }
 
+# --- actualización: mira GitHub antes de abrir. Sin internet, o si algo falla, se abre la versión que hay
+$repo = 'lisandromedinautn/rally-con-los-panas'; $marca = Join-Path $dir '.rally-version'
+function Preguntar([int]$seg) { # 1 = sí; Enter o dejar pasar el tiempo = no
+  if ($Prueba) { return $false }
+  $fin = (Get-Date).AddSeconds($seg)
+  while ((Get-Date) -lt $fin) { try { $hay = [Console]::KeyAvailable } catch { return $false }; if ($hay) { $k = [Console]::ReadKey($true); if ($k.KeyChar -eq '1') { return $true }; if ($k.Key -eq 'Enter') { return $false } } else { Start-Sleep -Milliseconds 150 } }
+  return $false
+}
+function Ofrecer($titulo) { Write-Host '  Hay una versión nueva del juego:' -ForegroundColor Yellow; Write-Host "    $titulo"; Write-Host '  [1]      Actualizar'; Write-Host '  [Enter]  Abrir la que tenés (en 30 segundos se abre sola)'; return (Preguntar 30) }
+function Igual($a, $b) { # mismo contenido, sin contar los fines de línea de Windows
+  if (-not (Test-Path -LiteralPath $b)) { return $false }; $l = [Text.Encoding]::GetEncoding(28591)
+  return $l.GetString([IO.File]::ReadAllBytes($a)).Replace("`r", '') -ceq $l.GetString([IO.File]::ReadAllBytes($b)).Replace("`r", '')
+}
+function Actualizar {
+  $ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+  Write-Host '  Buscando actualizaciones...' -ForegroundColor DarkGray
+  try { $u = Invoke-RestMethod "https://api.github.com/repos/$repo/commits/main" -UserAgent 'rally' -TimeoutSec 6 -ErrorAction Stop } catch { Write-Host '  No pude consultar GitHub. Abro la versión que tenés.' -ForegroundColor DarkGray; return }
+  $sha = "$($u.sha)"; $titulo = ("$($u.commit.message)" -split "`n")[0]; if ($sha -notmatch '^[0-9a-f]{40}$') { return }
+  if (Test-Path "$dir\.git") {
+    if (-not (Get-Command git)) { return }
+    & git -C $dir merge-base --is-ancestor $sha HEAD 2>$null; if ($LASTEXITCODE -eq 0) { Write-Host '  Tenés la última versión.' -ForegroundColor DarkGray; return }
+    if ("$(& git -C $dir rev-parse --abbrev-ref HEAD 2>$null)" -ne 'main') { Write-Host '  Hay una versión nueva, pero esta carpeta no está en la rama main: no la toco.'; return }
+    if (-not (Ofrecer $titulo)) { return }
+    $env:GIT_TERMINAL_PROMPT = '0'; & git -C $dir fetch --quiet "https://github.com/$repo.git" main 2>$null; if ($LASTEXITCODE -eq 0) { & git -C $dir merge --ff-only --quiet $sha 2>$null | Out-Null }
+    if ($LASTEXITCODE -eq 0) { Write-Host '  Listo, actualizado.' -ForegroundColor Green } else { Write-Host '  No se pudo: hay cambios propios en esta carpeta. No toqué nada y abro la que tenés.' -ForegroundColor Red }
+    return
+  }
+  if ((Test-Path $marca) -and "$(Get-Content $marca)".Trim() -eq $sha) { Write-Host '  Tenés la última versión.' -ForegroundColor DarkGray; return }
+  $tmp = Join-Path ([IO.Path]::GetTempPath()) ('rally-' + [guid]::NewGuid().ToString('N'))
+  try {
+    New-Item -ItemType Directory -Force $tmp -ErrorAction Stop | Out-Null; Invoke-WebRequest "https://github.com/$repo/archive/$sha.zip" -OutFile "$tmp\n.zip" -UseBasicParsing -TimeoutSec 60 -ErrorAction Stop; Expand-Archive "$tmp\n.zip" "$tmp\n" -ErrorAction Stop
+    $raiz = (Get-ChildItem "$tmp\n" -Directory | Select-Object -First 1).FullName; if (-not (Test-Path "$raiz\server.js")) { throw 'incompleto' }
+    $dif = @(Get-ChildItem $raiz -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($raiz.Length + 1) } | Where-Object { -not (Igual "$raiz\$_" "$dir\$_") })
+    if ($dif.Count) {
+      if (-not (Ofrecer $titulo)) { return }
+      foreach ($f in $dif) { New-Item -ItemType Directory -Force (Split-Path "$dir\$f") | Out-Null; Copy-Item -LiteralPath "$raiz\$f" "$dir\$f" -Force -ErrorAction Stop }
+      Write-Host '  Listo, actualizado.' -ForegroundColor Green
+    } else { Write-Host '  Tenés la última versión.' -ForegroundColor DarkGray }
+    Set-Content $marca $sha
+  } catch { Write-Host '  No se pudo actualizar. Si el juego no abre, bajalo de nuevo desde GitHub.' -ForegroundColor Red } finally { Remove-Item $tmp -Recurse -Force -Confirm:$false }
+}
+$deps = "$((Get-FileHash "$dir\package-lock.json").Hash)"; if (-not ($e -and (Vive $e.juego)) -and -not (Get-NetTCPConnection -LocalPort $Puerto -State Listen)) { Actualizar } # con el juego andando no se toca nada
+$deps = $deps -ne "$((Get-FileHash "$dir\package-lock.json").Hash)"
+
 if (-not (Get-Command node)) { Write-Host '  Falta Node.js. Instalalo desde https://nodejs.org y volvé a abrir este archivo.' -ForegroundColor Red; Salir 1 }
-if (-not (Test-Path "$dir\node_modules\three\build\three.module.js") -or -not (Test-Path "$dir\node_modules\ws\package.json")) { Write-Host '  Primera vez: bajo lo que falta...'; Push-Location $dir; & cmd /c 'npm install --omit=dev'; Pop-Location }
+if ($deps -or -not (Test-Path "$dir\node_modules\three\build\three.module.js") -or -not (Test-Path "$dir\node_modules\ws\package.json")) { Write-Host '  Bajo lo que falta...'; Push-Location $dir; & cmd /c 'npm install --omit=dev'; Pop-Location }
 New-Item -ItemType Directory -Force $logs | Out-Null
 
 # --- juego

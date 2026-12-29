@@ -6,6 +6,7 @@ datos.json.*
 musica/
 replays/
 .rally.json
+.rally-version
 logs/
 bin/
 rocola/lista.txt*

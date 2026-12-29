@@ -80,7 +80,9 @@ cloudflared tunnel --url http://127.0.0.1:3000
 
 ## Actualizar
 
-Cerrá el juego con `APAGAR.bat` y después:
+`RALLY.bat` busca solo si hay una versión nueva antes de abrir: con **1** se actualiza y con **Enter** se abre la que ya tenés. Si el juego ya está andando, no busca.
+
+Para hacerlo a mano, cerrá el juego con `APAGAR.bat` y después:
 
 - **Con Git:** `git pull` en la carpeta del juego.
 - **Con el ZIP:** bajalo de nuevo y copialo encima de la carpeta, reemplazando los archivos.
