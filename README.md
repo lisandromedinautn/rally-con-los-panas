@@ -121,6 +121,7 @@ El que dirige también puede sacar jugadores desde la lista de la sala; no puede
 
 - Volver a la pista suma 5 segundos, con R, con el botón o cuando el juego te devuelve solo por alejarte del camino.
 - En los circuitos se dan 3 vueltas. Al pasar por la meta aparece el tiempo de esa vuelta; el récord es de la carrera entera.
+- En la tabla de posiciones, el reloj marca quién tiene la vuelta más rápida del circuito y el triángulo a los que tienen penalización (con el número si es más de una).
 - Después de volver a la pista el auto queda fantasma: transparente y sin choques con otros autos, hasta que retoma velocidad y no tiene a nadie encima.
 - Los pianos y las cosas del costado (carteles, conos, fardos, gomas, vallas) frenan: lo que se choca se cae y vuelve a su lugar en la próxima carrera.
 - Rebufo: en todos los mapas, ir pegado atrás de otro da más velocidad.

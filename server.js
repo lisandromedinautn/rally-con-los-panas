@@ -104,8 +104,10 @@ function siListos() {
 function aMirar(j, v, porque) {
   j.esp = v; j.listo = false; if (v) { todos({ t: 'chat', n: '', m: `${j.n} pasa a mirar${porque ? ': ' + porque : ''}` }); if (host === j.id) { const o = corren()[0]; if (o) { host = o.id; todos({ t: 'chat', n: '', m: `Ahora dirige ${o.n}` }); } } }
 }
+// quién tiene la vuelta más rápida y cuántas veces volvió cada uno a la pista
+const marcas = () => ({ t: 'marcas', n: carrera.n, v: Object.fromEntries([...carrera.p].filter(([, p]) => p.vr).map(([id, p]) => [id, p.vr])), r: Object.fromEntries([...carrera.p].filter(([, p]) => p.r).map(([id, p]) => [id, p.r])) });
 const datosCarrera = () => ({ t: 'largada', n: carrera.n, tramo: carrera.tramo, t0: carrera.t0, choques: cfg.choques, grilla: Object.fromEntries([...carrera.p].map(([id, p]) => [id, p.slot])) });
-const mostrar = j => manda(j, { ...datosCarrera(), mira: true, llegaron: Object.fromEntries([...carrera.p].filter(([, p]) => p.ms).map(([id, p]) => [id, p.ms])), cierre: carrera.cierre });
+const mostrar = j => { manda(j, { ...datosCarrera(), mira: true, llegaron: Object.fromEntries([...carrera.p].filter(([, p]) => p.ms).map(([id, p]) => [id, p.ms])), cierre: carrera.cierre }); manda(j, marcas()); };
 function sala() {
   todos({ t: 'sala', host, cfg, corriendo: !!carrera, plazo, copa: verCopa(), camp: campeonato(), rec: (db.records[claveRec(cfg.tramo)] || []).slice(0, 10).map(({ n, ms }) => ({ n, ms })),
     j: [...J.values()].map(j => ({ id: j.id, n: j.n, c: j.c, a: j.a, num: j.num, en: !!(carrera && carrera.p.has(j.id) && !carrera.p.get(j.id).listo), pr: !!j.prac, li: !!j.listo, esp: !!j.esp })) });
@@ -134,7 +136,7 @@ function terminar() {
   const filas = ps.map((p, i) => {
     const pts = p.ms ? rg ? puntosDe(i, power, rg.pts, rg.extra) : puntosDe(i) : 0;
     if (p.ms) { const k = db.camp[p.j.k] ||= { n: p.j.n, pts: 0, v: 0 }; k.n = p.j.n; k.pts += puntosDe(i); if (i === 0 && ps.length > 1) k.v++; }
-    return { id: p.j.id, n: p.j.n, c: p.j.c, ms: p.ms, pen: p.pen || 0, pts, rec: !!p.rec };
+    return { id: p.j.id, n: p.j.n, c: p.j.c, ms: p.ms, pen: p.pen || p.r * 5000 || 0, vr: p.vr || 0, pts, rec: !!p.rec };
   });
   const rep = guardarRep(c.g.cerrar(ps.map(p => ({ id: p.j.id, n: p.j.n, c: p.j.c, a: p.j.a, num: p.j.num || p.j.id % 99 || 1, ms: p.ms, pen: p.pen }))));
   let final = null; desmarcar();
@@ -162,7 +164,7 @@ wss.on('connection', ws => {
     }
     if (!j) return; const p = carrera?.p.get(j.id);
     switch (m.t) {
-      case 'p': if (!Array.isArray(m.d) || m.d.length < 9 || m.d.length > 10 || !m.d.every(Number.isFinite)) break; j.pos = m.d.slice(0, 9); if (p && Math.hypot(m.d[0] - p.mx, m.d[2] - p.mz) > 3) { p.mx = m.d[0]; p.mz = m.d[2]; p.mt = Math.max(Date.now(), carrera.t0); p.aviso = false; } if (p && m.d.length === 10) { const [x, y, z, yaw, vf, st, , prog, fl, t] = m.d; if (t <= Date.now() - carrera.t0 + 2000 && (!p.ms || t < p.ms - p.pen + 4500)) carrera.g.muestra(j.id, t, x, y, z, yaw, vf, st, prog, fl & 7); } break;
+      case 'p': if (!Array.isArray(m.d) || m.d.length < 9 || m.d.length > 10 || !m.d.every(Number.isFinite)) break; j.pos = m.d.slice(0, 9); j.posT = Date.now(); if (p && Math.hypot(m.d[0] - p.mx, m.d[2] - p.mz) > 3) { p.mx = m.d[0]; p.mz = m.d[2]; p.mt = Math.max(Date.now(), carrera.t0); p.aviso = false; } if (p && m.d.length === 10) { const [x, y, z, yaw, vf, st, , prog, fl, t] = m.d; if (t <= Date.now() - carrera.t0 + 2000 && (!p.ms || t < p.ms - p.pen + 4500)) carrera.g.muestra(j.id, t, x, y, z, yaw, vf, st, prog, fl & 7); } break;
       case 'cfg': if (j.id !== host || carrera || copa) break; if (tramoPorId(m.tramo)) cfg.tramo = m.tramo; if (typeof m.choques === 'boolean') cfg.choques = m.choques; sala(); break;
       case 'largar': if (j.id === host && !carrera) largar(); break;
       case 'copa': if (j.id !== host || carrera || copa || !Array.isArray(m.tramos) || !m.tramos.length || m.tramos.length > MAXF || !m.tramos.every(fijo) || !Object.values(reglasCopa(m)).every(Boolean)) break; desmarcar(); cfg.tramo = m.tramos[0]; guardarCopa({ tramos: m.tramos, ...reglasCopa(m), i: 0, gan: [], ult: null, tabla: {} }); sala(); break;
@@ -174,6 +176,10 @@ wss.on('connection', ws => {
       case 'reset': if (j.id === host) { db.camp = {}; guardar(); sala(); } break;
       case 'host': if (j.id === host && J.has(m.id)) { host = m.id; sala(); } break;
       case 'sacar': { const q = J.get(m.id); if (j.id !== host || !q || q === j) break; sacados.set(q.k, Date.now() + AFUERA); todos({ t: 'chat', n: '', m: `${j.n} sacó a ${q.n}` }); chau(q.ws, q.k); break; }
+      case 'marca': {
+        if (!p || p.listo || m.n !== carrera.n) break; const st = tramoPorId(carrera.tramo), v = m.v | 0, r = Math.max(p.r || 0, Math.min(99, m.r | 0)); let cambia = r !== (p.r || 0); p.r = r;
+        if (st.vueltas && v >= st.vuelta / 62 * 1000 && v <= Date.now() - carrera.t0 + 1500 + penas(r) && (!p.vr || v < p.vr)) { p.vr = v; cambia = true; } if (cambia) todos(marcas()); break;
+      }
       case 'fin': {
         if (!p || p.listo || m.n !== carrera.n) break; let ms = tiempo(m.ms, carrera.t0, carrera.tramo); if (!ms) break;
         p.pen = penas(m.r); ms += p.pen; p.ms = ms; p.listo = true; p.rec = record(carrera.tramo, j, ms); if (p.rec) guardarFant(carrera.g, carrera.tramo, j, ms, p.pen);
@@ -183,6 +189,7 @@ wss.on('connection', ws => {
       }
       case 'abandono': if (p && !p.listo) { p.listo = true; todos({ t: 'chat', n: '', m: j.n + ' abandonó' }); sala(); revisar(); } break;
       case 'prac': j.pos = null; j.prac = m.tramo && tramoPorId(m.tramo) && (!p || p.listo) ? { tramo: m.tramo, t0: Date.now() + (Math.max(0, Math.min(5000, m.en | 0))), g: new Grabador(m.tramo) } : null; sala(); break;
+      case 'tiron': if (Number.isFinite(m.ms) && Number.isFinite(m.l)) console.log(`tirón ${new Date().toLocaleTimeString()} ${j.n}: ${m.ms | 0} ms, ${m.l | 0} latidos`); break;
       case 'pp': if (j.prac && Array.isArray(m.d) && m.d.length === 9 && m.d.every(Number.isFinite) && m.d[0] <= Date.now() - j.prac.t0 + 2000) { const [t, x, y, z, yaw, vf, st, prog, fl] = m.d; j.prac.g.muestra(j.id, t, x, y, z, yaw, vf, st, prog, fl & 7); } break;
       case 'pracfin': { if (!j.prac) break; const { tramo, t0, g } = j.prac, real = tiempo(m.ms, t0, tramo), ms = real && real + penas(m.r); j.prac = null; if (!ms) break; const rec = record(tramo, j, ms); if (rec) guardarFant(g, tramo, j, ms, penas(m.r)); if (rec) todos({ t: 'chat', n: '', m: `¡${j.n} hizo récord en ${tramoPorId(tramo).nombre}!` }); manda(j, { t: 'pracok', ms, tramo, rec: rec, top: db.records[claveRec(tramo)].slice(0, 5).map(({ n, ms }) => ({ n, ms })) }); sala(); break; }
       case 'rep': if (typeof m.id === 'string') marcarRep(j, m.id, m.g !== false); break;
@@ -192,7 +199,7 @@ wss.on('connection', ws => {
   ws.on('close', () => { if (!j) return; J.delete(j.id); const p = carrera?.p.get(j.id); if (p && !p.listo) p.listo = true; if (host === j.id) host = J.keys().next().value || 0; sala(); revisar(); siListos(); });
 });
 setInterval(() => { // posiciones a 20 Hz
-  if (!carrera) return; const d = []; for (const [id, p] of carrera.p) if (p.j.pos && J.has(id)) d.push([id, ...p.j.pos]);
+  if (!carrera) return; const d = []; for (const [id, p] of carrera.p) if (p.j.pos && J.has(id)) d.push([id, ...p.j.pos, Math.min(5000, Date.now() - p.j.posT)]);
   if (d.length) todos({ t: 'pos', s: Date.now(), n: carrera.n, d }); revisar();
 }, 50);
 setInterval(() => { if (!plazo || Date.now() < plazo) return; plazo = 0; for (const j of corren()) if (!j.listo) aMirar(j, true, 'no marcó LISTO'); sala(); siListos(); }, 500);
