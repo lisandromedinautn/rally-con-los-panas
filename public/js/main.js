@@ -12,6 +12,8 @@ import { Grabador, resumen, validar, decodificar, leer } from './replay.js';
 import { crearRepro, CAMARAS } from './repro.js';
 import { crearSolo } from './solo.js';
 import { momentos, TOMA } from './momentos.js';
+import * as Ma from './mando.js';
+import { crearMandoUI } from './mandoui.js';
 
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), BOT = Q.has('bot'), SOLO = Q.has('solo') || 'solo' in document.documentElement.dataset; let solo = null;
 const lee = (k, d) => { try { const v = localStorage.getItem('rr.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, guarda = (k, v) => { try { localStorage.setItem('rr.' + k, JSON.stringify(v)); } catch {} };
@@ -111,7 +113,7 @@ function conectar() {
   ws.onclose = () => { if (afuera) return; if (HL) { HL = null; if (fase === 'replay') cerrarReplay(); else alMenu(); } $('red').hidden = false; id = 0; if (fase !== 'menu' && modo === 'carrera') { alMenu(); msj('', 'Se cortó la conexión y quedaste fuera de la carrera.'); } setTimeout(conectar, 1500); };
   ws.onmessage = e => { const m = JSON.parse(e.data); R[m.t]?.(m); };
 }
-let afuera = false, verServ = ''; const PAG = Date.now(), hola = () => tx({ t: 'hola', v: 1, pg: PAG, k: clave, n: yo.n, c: yo.c, a: yo.a, num: yo.num });
+let afuera = false, verServ = ''; const PAG = Date.now(), hola = () => { mandosDe(); tx({ t: 'hola', v: 1, pg: PAG, k: clave, n: yo.n, c: yo.c, a: yo.a, num: yo.num }); };
 if (!SOLO) setInterval(() => tx({ t: 'reloj', c: performance.now() }), 5000);
 const R = {
   reloj(m) { const n = performance.now(), r = n - m.c; if (r <= mejor) { mejor = r; off = m.s - (m.c + r / 2); } else mejor += .5; },
@@ -120,6 +122,10 @@ const R = {
   sacado(m) { afuera = true; HL = null; if (fase === 'replay') cerrarReplay(); else if (fase !== 'menu') alMenu(); id = 0; $('menu').hidden = true; modal(el('h3', { textContent: 'Te sacaron de la sala' }), el('p', { textContent: `Podés volver a entrar en ${m.min} ${m.min > 1 ? 'minutos' : 'minuto'}.` }), boton('Volver a entrar', () => location.reload(), 'pri')); },
   hora(t) { t0 = t; },
   bienvenida(m) { if (verServ && m.v && m.v !== verServ) { location.reload(); return; } verServ = m.v; id = m.id; if (SOLO) { $('dir').textContent = 'Corrés contra cinco rivales. Tus puntos y récords quedan en este navegador.'; return; } const h = location.hostname, l = /^(localhost|127\.|\[)/.test(h), L = l ? m.ip : [h]; $('dir').replaceChildren('Para sumarse, abrir: ', ...L.slice(0, 2).flatMap((a, i) => [i ? ' o ' : '', el('b', { textContent: l ? `http://${a}:${m.puerto}` : location.origin })])); },
+  mando(m) { // lo que el servidor tiene guardado con mi nombre
+    if (BOT || m.n !== deQuien) return; const suyo = Ma.limpiarTodo(m.d); mandos = Ma.mezclar(mandosTodos[deQuien] || !Object.keys(suyo).length ? mandos : {}, suyo);
+    if (Object.keys(mandos).length) { mandosTodos[deQuien] = mandos; guarda('mandos', mandosTodos); } for (const k in mandos) if (!(suyo[k]?.ts >= mandos[k].ts)) tx({ t: 'mando', k, p: mandos[k] }); if (joy?.ala()) joy.refrescar();
+  },
   sala(m) { S = m; if (fase === 'menu') { previa(); } pintarSala(); },
   largada(m) {
     const ver = m.mira || !(id in m.grilla); if (ver && !m.mira && !(jugador(id)?.esp && (HL || fase === 'menu'))) return; HL = null; if (fase === 'replay') cerrarReplay(); cerrarModal(); A.iniciar(); cargar(m.tramo); modo = 'carrera'; grab = SOLO ? new Grabador(m.tramo) : null; gf = ver ? null : new Grabador(m.tramo); nRace = m.n; choques = m.choques; conReb = m.rebufo !== false; conVen = !!m.ventaja; cierre = 0; sacarOtros(); empezar(m.t0 - off, T.grilla(ver ? 0 : m.grilla[id])); if (ver) { mira = true; fin = { ms: 0, pen: 0, t: 0 }; cierre = m.cierre ? m.cierre - off : 0; document.body.classList.add('mirando'); } setTimeout(() => { if (A.dichas().estado !== 'running') aviso('Tocá una tecla para activar el sonido', 5000); }, 700);
@@ -260,11 +266,22 @@ function garaje(primera) {
   num.onkeydown = n.onkeydown = e => { if (e.key === 'Enter') ok(); }; pinta();
   modal(el('h3', { textContent: primera ? 'Rally Revancha' : 'Garaje' }), el('div', { className: 'dos' }, el('label', {}, 'Piloto', n), el('label', {}, 'Dorsal', num)), el('label', {}, 'Auto (todos corren igual)', mods), el('label', {}, 'Un solo color', lisos), el('label', {}, 'Dos colores', cols), ...(primera ? [teclas()] : []), boton(primera ? 'ENTRAR' : 'LISTO', ok, 'pri abajo')); n.focus();
 }
-const teclas = () => el('div', { className: 'tec' }, ...[['Flechas o WASD', 'manejar'], ['Espacio', 'freno de mano'], ['R', 'volver a la pista (+5 s)'], ['C', 'cámara'], ['X', 'espejo retrovisor'], ...(Mu.estado().hay ? [['M / N', 'música: parar / siguiente']] : []), ['Esc', 'pausa'], ['Joystick', 'gatillos, stick y A']].flatMap(([a, b]) => [el('b', { textContent: a }), el('span', { textContent: b })]));
+const teclas = () => el('div', { className: 'tec' }, ...[['Flechas o WASD', 'manejar'], ['Espacio', 'freno de mano'], ['R', 'volver a la pista (+5 s)'], ['C', 'cámara'], ['X', 'espejo retrovisor'], ...(Mu.estado().hay ? [['M / N', 'música: parar / siguiente']] : []), ['Esc', 'pausa'], ['Joystick', 'gatillos, stick y A; se cambia en Ajustes']].flatMap(([a, b]) => [el('b', { textContent: a }), el('span', { textContent: b })]));
+// ---------- joystick ----------
+// Perfiles por jugador y por modelo de joystick: { nombre: { modelo: perfil } }. Copia acá y en el servidor, porque con cada link nuevo el navegador arranca vacío
+let mandosTodos = lee('mandos', {}), mandos = {}, deQuien = '', joy = null, esperaMando = 0; const porMandar = new Set(); if (!mandosTodos || typeof mandosTodos !== 'object') mandosTodos = {};
+function mandarMandos() { clearTimeout(esperaMando); for (const k of porMandar) tx({ t: 'mando', k, p: mandos[k] }); porMandar.clear(); }
+function mandosDe() { const k = Ma.claveNombre(yo.n); if (BOT || k === deQuien) return; mandarMandos(); deQuien = k; mandos = Ma.limpiarTodo(mandosTodos[k] || mandos); } // nombre nuevo sin nada guardado: sigue con lo que tenía
+function ponerMando(k, q) { mandos[k] = q; mandosTodos[deQuien] = mandos; guarda('mandos', mandosTodos); porMandar.add(k); clearTimeout(esperaMando); esperaMando = setTimeout(mandarMandos, 500); }
+const pestanas = j => el('div', { className: 'fila', role: 'group', ariaLabel: 'Ajustes' }, ...[['General', ajustesUI], ['Joystick', joystickUI]].map(([t, f], i) => { const b = boton(t, f, i === j ? 'on' : ''); b.setAttribute('aria-pressed', i === j); return b; }));
+function joystickUI() {
+  joy = crearMandoUI({ el, boton, datos: () => mandos, poner: ponerMando, abierta: () => !$('modal').hidden, pie: () => SOLO ? 'Se guarda solo, en este navegador.' : `Se guarda solo, en este navegador y en el servidor con el nombre ${yo.n}. Si entrás con otro link, usá el mismo nombre.` });
+  modal(el('h3', { textContent: 'Ajustes' }), pestanas(1), joy.raiz, boton('Listo', cerrarModal, 'pri abajo')); joy.empezar();
+}
 function ajustesUI() {
   const cal = el('div', { className: 'fila' }), voz = el('div', { className: 'fila' }), esp = el('div', { className: 'fila' }), fa = el('div', { className: 'fila' }), v = el('input', { type: 'range', min: 0, max: 1, step: .05, value: aj.vol, oninput() { aj.vol = +v.value; sv(); } }), vm = el('input', { type: 'range', min: 0, max: 1, step: .05, value: aj.mus, oninput() { aj.mus = +vm.value; sv(); Mu.ajustar({ vol: aj.mus }); } }), sv = () => { guarda('aj', aj); A.ajustes(aj); };
   const pinta = () => { cal.replaceChildren(...['Baja', 'Media', 'Alta'].map((t, i) => boton(t, () => { aj.cal = i; sv(); calidad(); if (fase === 'menu') previa(); pinta(); }, aj.cal === i ? 'on' : ''))); voz.replaceChildren(...['Sí', 'No'].map((t, i) => boton(t, () => { aj.voz = !i; sv(); pinta(); }, aj.voz === !i ? 'on' : ''))); fa.replaceChildren(...['Sí', 'No'].map((t, i) => boton(t, () => { aj.fan = !i; sv(); pinta(); if (modo === 'practica' && fase !== 'menu') traerFants(T.st.id); }, aj.fan === !i ? 'on' : ''))); esp.replaceChildren(...['Sí', 'No'].map((t, i) => boton(t, () => { aj.esp = !i; sv(); pinta(); }, aj.esp === !i ? 'on' : ''))); }; pinta();
-  modal(el('h3', { textContent: 'Ajustes' }), el('label', {}, 'Volumen del juego', v), ...(Mu.estado().hay ? [el('label', {}, 'Volumen de la música', vm)] : []), el('label', {}, 'Voz del copiloto', voz), el('label', {}, 'Espejo retrovisor', esp), el('label', {}, 'Fantasmas en la práctica', fa), el('label', {}, 'Gráficos', cal), teclas(), boton("Listo", cerrarModal, "pri abajo"));
+  modal(el('h3', { textContent: 'Ajustes' }), pestanas(0), el('label', {}, 'Volumen del juego', v), ...(Mu.estado().hay ? [el('label', {}, 'Volumen de la música', vm)] : []), el('label', {}, 'Voz del copiloto', voz), el('label', {}, 'Espejo retrovisor', esp), el('label', {}, 'Fantasmas en la práctica', fa), el('label', {}, 'Gráficos', cal), teclas(), boton("Listo", cerrarModal, "pri abajo"));
 }
 function menuPausa() { if (fase === 'menu' || fase === 'replay') return; pausa = true; modal(el('h3', { textContent: modo === 'carrera' && !SOLO ? 'La carrera sigue' : 'Pausa' }), boton(mira ? 'Seguir mirando' : 'Seguir', cerrarModal, 'pri'), boton('Ajustes', ajustesUI), ...(modo === 'carrera' && !SOLO && !mira ? [boton('Dejar de correr y mirar', () => { cerrarModal(); if (fase !== 'fin') tx({ t: 'abandono' }); alMenu(); tx({ t: 'esp', v: true }); tx({ t: 'mirar' }); })] : []), ...(modo === 'practica' ? [boton('Empezar de nuevo', () => { cerrarModal(); practicar(T.st.id); }), ...(fase === 'fin' ? [boton('Ver replay', () => { const r = guardarLocal([{ id, n: yo.n, c: yo.c, a: yo.a, num: yo.num, ms: fin.ms, pen: fin.pen }]) || locales[0]; if (r) { cerrarModal(); alMenu(); abrirReplay(r); } })] : [])] : []), boton(modo === 'carrera' && !mira ? 'Abandonar' : 'Volver a la sala', () => { cerrarModal(); if (modo === 'carrera' && !mira) { sinHL = true; tx({ t: 'abandono' }); sinHL = false; } alMenu(); })); }
 $('bpausa').onclick = menuPausa; $('bpausa').onpointerup = e => { if (!e.isPrimary && !pausa) menuPausa(); }; $('bvolver').onpointerdown = volver; $('bcam').onpointerdown = camara; // con otro dedo en GAS no llega el clic
@@ -285,7 +302,7 @@ function aviso(t, ms = 3500) { $('aviso').textContent = t; clearTimeout(ta); ta 
 const K = {}, MAPA = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'freno', KeyS: 'freno', ArrowLeft: 'izq', KeyA: 'izq', ArrowRight: 'der', KeyD: 'der', Space: 'mano' };
 const escribe = e => /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
 addEventListener('keydown', e => {
-  if (e.code === 'Escape' && !e.repeat) { if (HL) { if (fase === 'replay') finDestacados(); } else if (fase === 'replay') cerrarReplay(); else if (fase !== 'menu') pausa ? cerrarModal() : menuPausa(); else if (yo.n && id) cerrarModal(); return; }
+  if (e.code === 'Escape' && !e.repeat) { if (joy?.ala() && joy.escuchando()) joy.cancelar(); else if (HL) { if (fase === 'replay') finDestacados(); } else if (fase === 'replay') cerrarReplay(); else if (fase !== 'menu') pausa ? cerrarModal() : menuPausa(); else if (yo.n && id) cerrarModal(); return; }
   if (!escribe(e) && !e.repeat && !e.ctrlKey && !e.metaKey) { if (e.code === 'KeyM') Mu.alternar(); if (e.code === 'KeyN') Mu.siguiente(); }
   if (HL) { if (!e.repeat && fase === 'replay' && ['Space', 'Enter'].includes(e.code)) { e.preventDefault(); finDestacados(); } return; }
   if (fase === 'replay') { if (!escribe(e) && !e.ctrlKey && !e.metaKey) teclaReplay(e); return; }
@@ -308,10 +325,8 @@ let padAnt = {};
 function entrada() {
   if (BOT || (Q.has('test') && window.__auto)) { inp = piloto(c, T, .72); return; }
   let s = (K.der ? 1 : 0) - (K.izq ? 1 : 0), g = K.gas ? 1 : 0, b = K.freno ? 1 : 0, h = !!K.mano;
-  let L = []; try { L = navigator.getGamepads?.() || []; } catch {} for (const p of L) if (p && p.connected && p.mapping === 'standard') {
-    const x = p.axes[0] || 0, B = i => p.buttons[i]?.value || 0, pr = i => B(i) > .5; if (Math.abs(x) > .12) s = Math.sign(x) * Math.pow((Math.abs(x) - .12) / .88, 1.4); if (pr(14)) s = -1; if (pr(15)) s = 1; g = Math.max(g, B(7)); b = Math.max(b, B(6)); h ||= pr(0);
-    const a = { r: pr(3), c: pr(2), m: pr(9), e: pr(8) }; if (a.r && !padAnt.r) volver(); if (a.c && !padAnt.c) camara(); if (a.e && !padAnt.e) conEspejo(); if (a.m && !padAnt.m) pausa ? cerrarModal() : menuPausa(); padAnt = a; break;
-  }
+  const a = Ma.leer(Ma.conectados(), mandos), nuevo = k => a[k] && !padAnt[k]; if (a.steer) s = a.steer; g = Math.max(g, a.gas); b = Math.max(b, a.freno); h ||= a.mano;
+  if (!joy?.ala()) { if (!pausa) { if (nuevo('volver')) volver(); if (nuevo('cam')) camara(); if (nuevo('esp')) conEspejo(); } if (nuevo('pausa')) pausa ? cerrarModal() : menuPausa(); } padAnt = a; // mientras se asignan, los botones no hacen nada
   if (pausa) s = g = b = h = 0; inp = { steer: s, gas: g, brake: b, hb: !!h };
 }
 // mientras la compu estuvo trabada no hubo cómo doblar: se mantiene el carril, y se frena si la curva lo pide

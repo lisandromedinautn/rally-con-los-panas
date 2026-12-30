@@ -53,5 +53,11 @@ try {
   fs.writeFileSync(path.join(dir, 'Tema 🎵 ñandú.mp3'), Buffer.alloc(1000, 7)); const mu = 'http://localhost:' + PORT + '/musica/'; const ml = await (await fetch(mu + 'lista.json')).json(); assert.equal(ml.length, 1); assert.equal(ml[0].t, 'Tema ñandú');
   const mr = await fetch(mu + encodeURIComponent(ml[0].f), { headers: { range: 'bytes=100-299' } }); assert.equal(mr.status, 206); assert.equal((await mr.arrayBuffer()).byteLength, 200); assert.equal((await fetch(mu + encodeURIComponent(ml[0].f), { headers: { range: 'bytes=5000-' } })).status, 416);
   for (const u of ['d.json', '..%2fserver.js', '%2e%2e%2f%2e%2e%2fpackage.json']) assert.equal((await fetch(mu + u)).status, 404, u);
+  { // joystick: queda por nombre, gana lo último, y basura no entra
+    const P = { ts: 1000, zm: .2, zp: .05, s: 1.5, b: { gas: { e: 2, r: 1, f: -1 }, malo: { b: 1 }, cam: { b: 999 } } }, d = await con('Dora', 'kj'); await w(60); assert.deepEqual(d.last('mando'), { t: 'mando', n: 'n:dora', d: {} });
+    d.tx({ t: 'mando', k: 'x:046d-c24f', p: P }); d.tx({ t: 'mando', k: 'x:046d-c24f', p: { ...P, ts: 5, zm: .4 } }); d.tx({ t: 'mando', k: '__proto__', p: P }); d.tx({ t: 'mando', k: 'x:roto', p: { ts: 'a' } }); await w(500); d.s.close();
+    const e = await con('DORA', 'otra'); await w(60); assert.deepEqual(e.last('mando').d, { 'x:046d-c24f': { ts: 1000, b: { gas: { e: 2, r: 1, f: -1 } }, zm: .2, zp: .05, s: 1.5 } });
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'd.json'), 'utf8')).mandos['n:dora'], e.last('mando').d); e.tx({ t: 'hola', n: 'Otro', k: 'otra' }); await w(60); assert.deepEqual(e.last('mando'), { t: 'mando', n: 'n:otro', d: {} }); e.s.close(); await w(60);
+  }
   console.log('OK servidor');
 } catch (e) { console.log('MAL', e); process.exitCode = 1; } finally { sp.kill(); await w(200); fs.rmSync(dir, { recursive: true, force: true }); process.exit(); }

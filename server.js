@@ -5,15 +5,16 @@ import { buildTrack } from './public/js/track.js';
 import { Grabador, resumen } from './public/js/replay.js';
 import { puntosDe, penas, MAXF, reglasCopa } from './public/js/reglas.js';
 
+import { claveNombre, claveValida, limpiarPerfil, MAXPERF } from './public/js/mando.js';
 import { crearRocola } from './rocola.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url)), PUB = path.join(DIR, 'public'), LIB = path.join(DIR, 'node_modules', 'three', 'build'), MUS = process.env.MUSICA || path.join(DIR, 'musica');
-const PORT = +(process.env.PORT || 3000), DATA = process.env.DATOS || path.join(DIR, 'datos.json');
+const LATIDO = +(process.env.LATIDO || 8000), PORT = +(process.env.PORT || 3000), DATA = process.env.DATOS || path.join(DIR, 'datos.json');
 const ESPERA = +(process.env.ESPERA || 8000), CIERRE = +(process.env.CIERRE || 90000), MAX = 16;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2' };
 
-let db = { records: {}, camp: {} };
-try { const d = JSON.parse(fs.readFileSync(DATA, 'utf8')); db = { records: d.records || {}, camp: d.camp || {}, copa: d.copa || null, reglas: d.reglas || {} }; }
+let db = { records: {}, camp: {}, mandos: {} };
+try { const d = JSON.parse(fs.readFileSync(DATA, 'utf8')); db = { records: d.records || {}, camp: d.camp || {}, copa: d.copa || null, reglas: d.reglas || {}, mandos: d.mandos || {} }; }
 catch (e) { if (e.code !== 'ENOENT') { try { fs.copyFileSync(DATA, DATA + '.roto'); } catch {} console.log('datos.json no se pudo leer; guardé una copia en datos.json.roto'); } }
 function guardar() { try { fs.writeFileSync(DATA + '.tmp', JSON.stringify(db, null, 1)); fs.renameSync(DATA + '.tmp', DATA); } catch (e) { console.log('No pude guardar datos:', e.message); } }
 
@@ -63,6 +64,14 @@ const rocola = crearRocola({ dir: process.env.ROCOLA || path.join(DIR, 'rocola')
 function enRocola(j, m) {
   if (m.a === 'sug') { const dirige = j.id === host, r = rocola.sugerir(String(m.x ?? '').slice(0, 4000), j.n, j.k, dirige); manda(j, { t: 'rocok', m: r.n ? dirige ? '' : 'Listo, ahora lo tiene que aprobar el que dirige.' : r.m }); if (r.n && !dirige) todos({ t: 'chat', n: '', m: `${j.n} sugirió ${r.n > 1 ? r.n + ' temas' : 'un tema'} para la rocola` }); return; }
   if (j.id !== host) return; if (m.a === 'ok') rocola.aprobar(m.v); else if (m.a === 'no') rocola.sacar(m.v); else if (m.a === 'bajar') rocola.bajar();
+}
+// Botones del joystick de cada jugador, por nombre: el link del túnel cambia y con él se pierde lo que guardó el navegador
+const MAXMANDOS = 300, ultimo = d => Math.max(0, ...Object.values(d).map(q => q.ts)); let porGuardar = 0;
+const verMando = j => manda(j, { t: 'mando', n: claveNombre(j.n), d: db.mandos[claveNombre(j.n)] || {} });
+function guardarMando(j, m) {
+  const q = claveValida(m.k) && limpiarPerfil(m.p); if (!q) return; q.ts = Math.min(q.ts, Date.now() + 60000); const d = db.mandos[claveNombre(j.n)] ||= {}; if (d[m.k]?.ts > q.ts) return; d[m.k] = q;
+  const sobra = (o, n, ts) => { const L = Object.keys(o); if (L.length > n) for (const k of L.sort((a, b) => ts(o[a]) - ts(o[b])).slice(0, L.length - n)) delete o[k]; }; sobra(d, MAXPERF, q => q.ts); sobra(db.mandos, MAXMANDOS, ultimo);
+  porGuardar ||= setTimeout(() => { porGuardar = 0; guardar(); }, 300);
 }
 const cache = new Map(); // archivos ya comprimidos: por túnel pesan mucho menos
 const server = http.createServer((q, r) => {
@@ -162,20 +171,20 @@ function terminar() {
 }
 
 wss.on('connection', ws => {
-  let j = null; ws.vivo = true; ws.on('pong', () => ws.vivo = true); ws.on('error', () => {});
+  let j = null; ws.faltas = 0; ws.on('pong', () => ws.faltas = 0); ws.on('error', () => {});
   ws.on('message', raw => {
     let m; try { m = JSON.parse(raw); } catch { return; } if (!m || typeof m !== 'object') return;
     if (m.t === 'reloj') { ws.send(JSON.stringify({ t: 'reloj', c: m.c, s: Date.now() })); return; }
     if (m.t === 'hola') {
       const datos = { n: limpio(m.n, 14) || 'Piloto', c: Math.abs(m.c | 0) % N_COLORES, a: Math.abs(m.a | 0) % N_AUTOS, num: Math.max(0, Math.min(99, m.num | 0)) };
-      if (j) { Object.assign(j, datos); sala(); return; }
+      if (j) { Object.assign(j, datos); verMando(j); sala(); return; }
       if (sacados.get(limpio(m.k, 40)) > Date.now()) { chau(ws, limpio(m.k, 40)); return; }
       // la misma persona en dos pestañas: queda la que se abrió última (al reiniciar, la vieja se reconecta sola)
       const pg = Number.isFinite(m.pg) ? m.pg : 0, k = limpio(m.k, 40), doble = k && pg ? [...J.values()].find(o => o.k === k && o.pg) : null, otra = w => { w.send(JSON.stringify({ t: 'otra' })); w.close(); setTimeout(() => w.terminate(), 1500); }; if (doble && doble.pg > pg) { otra(ws); return; } if (doble) J.delete(doble.id);
       if (J.size >= MAX) { ws.send(JSON.stringify({ t: 'lleno', max: MAX })); ws.close(); return; }
       j = { id: sig++, ws, k: limpio(m.k, 40) || 'x' + sig + Math.random(), pos: null, prac: null, pg, ...datos };
       J.set(j.id, j); if (doble) { if (host === doble.id) host = j.id; j.esp = doble.esp; otra(doble.ws); } if (!J.has(host)) host = j.id;
-      manda(j, { t: 'bienvenida', id: j.id, v: VER, ip: ips(), puerto: PORT }); manda(j, rocola.ver()); sala(); siListos(); if (!m.v) manda(j, { t: 'chat', n: '', m: 'Hay una versión nueva del juego: apretá F5.' }); return;
+      manda(j, { t: 'bienvenida', id: j.id, v: VER, ip: ips(), puerto: PORT }); manda(j, rocola.ver()); verMando(j); sala(); siListos(); if (!m.v) manda(j, { t: 'chat', n: '', m: 'Hay una versión nueva del juego: apretá F5.' }); return;
     }
     if (!j) return; const p = carrera?.p.get(j.id);
     switch (m.t) {
@@ -208,18 +217,20 @@ wss.on('connection', ws => {
       case 'pp': if (j.prac && Array.isArray(m.d) && m.d.length === 9 && m.d.every(Number.isFinite) && m.d[0] <= Date.now() - j.prac.t0 + 2000) { const [t, x, y, z, yaw, vf, st, prog, fl] = m.d; j.prac.g.muestra(j.id, t, x, y, z, yaw, vf, st, prog, fl & 7); } break;
       case 'pracfin': { if (!j.prac) break; const { tramo, t0, g } = j.prac, real = tiempo(m.ms, t0, tramo), ms = real && real + penas(m.r); j.prac = null; if (!ms) break; const rec = record(tramo, j, ms); if (rec) guardarFant(g, tramo, j, ms, penas(m.r)); if (rec) todos({ t: 'chat', n: '', m: `¡${j.n} hizo récord en ${tramoPorId(tramo).nombre}!` }); manda(j, { t: 'pracok', ms, tramo, rec: rec, top: db.records[claveRec(tramo)].slice(0, 5).map(({ n, ms }) => ({ n, ms })) }); sala(); break; }
       case 'roc': enRocola(j, m); break;
+      case 'mando': guardarMando(j, m); break;
       case 'rep': if (typeof m.id === 'string') marcarRep(j, m.id, m.g !== false); break;
       case 'chat': { const s = limpio(m.m, 120); if (s) todos({ t: 'chat', n: j.n, c: j.c, m: s }); break; }
     }
   });
-  ws.on('close', () => { if (!j) return; J.delete(j.id); const p = carrera?.p.get(j.id); if (p && !p.listo) p.listo = true; if (host === j.id) host = J.keys().next().value || 0; sala(); revisar(); siListos(); });
+  ws.on('close', cod => { if (!j) return; console.log(`salió ${new Date().toLocaleTimeString()} ${j.n}: ${ws.corte || 'código ' + cod}`); J.delete(j.id); const p = carrera?.p.get(j.id); if (p && !p.listo) p.listo = true; if (host === j.id) host = J.keys().next().value || 0; sala(); revisar(); siListos(); });
 });
 setInterval(() => { // posiciones a 20 Hz
   if (!carrera) return; const d = []; for (const [id, p] of carrera.p) if (p.j.pos && J.has(id)) d.push([id, ...p.j.pos, Math.min(5000, Date.now() - p.j.posT)]);
   if (d.length) todos({ t: 'pos', s: Date.now(), n: carrera.n, d }); revisar();
 }, 50);
 setInterval(() => { if (!plazo || Date.now() < plazo) return; plazo = 0; for (const j of corren()) if (!j.listo) aMirar(j, true, 'no marcó LISTO'); sala(); siListos(); }, 500);
-setInterval(() => { for (const w of wss.clients) { if (!w.vivo) { w.terminate(); continue; } w.vivo = false; w.ping(); } }, 8000);
+// Sigue ahí? Un corte corto del túnel no saca a nadie: recién se va el que no contesta por unos 30 segundos. Si el que se trabó fue el servidor, esa ronda no cuenta
+let ronda = Date.now(); setInterval(() => { const ya = Date.now(), tarde = ya - ronda - LATIDO; ronda = ya; if (tarde > 1500) console.log(`servidor trabado ${new Date().toLocaleTimeString()}: ${tarde} ms`); for (const w of wss.clients) { if (tarde > 1500) w.faltas = 0; if (w.faltas >= 4) { w.corte = 'sin respuesta'; w.terminate(); continue; } w.faltas++; w.ping(); } }, LATIDO);
 
 function ips() { const o = []; for (const [n, L] of Object.entries(os.networkInterfaces())) for (const a of L) if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254')) o.push({ a: a.address, v: /virtual|vethernet|vmware|vbox|wsl|docker|tailscale|zerotier|radmin|hamachi/i.test(n) || a.address.startsWith('192.168.56.') }); return o.sort((a, b) => a.v - b.v).map(x => x.a); }
 server.on('error', e => { console.log(e.code === 'EADDRINUSE' ? `\n  El puerto ${PORT} ya está en uso. ¿Ya tenés el servidor abierto en otra ventana?\n  Si no, probá otro puerto:  set PORT=3001 && node server.js\n` : e); process.exit(1); });

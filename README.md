@@ -26,17 +26,35 @@ Es lo que crea el link para tus amigos. No pide cuenta. Si van a jugar todos en 
 winget install --id Cloudflare.cloudflared
 ```
 
-### 3. Bajar el juego
+### 3. Instalar Git (obligatorio)
 
-**Sin Git:** [bajá el ZIP](https://github.com/lisandromedinautn/rally-con-los-panas/archive/refs/heads/main.zip) y descomprimilo entero en una carpeta. No lo abras desde adentro del ZIP.
-
-**Con Git:**
+Con esto se baja el juego y se actualiza solo. En una terminal (PowerShell):
 
 ```
+winget install --id Git.Git -e
+```
+
+Cerrá esa terminal, abrí una nueva y comprobá que quedó:
+
+```
+git --version
+```
+
+**GitHub Desktop no alcanza:** trae un Git propio que ni la terminal ni `RALLY.bat` encuentran, y el juego no se actualiza. Instalá Git igual, aunque ya tengas Desktop.
+
+### 4. Bajar el juego
+
+En una carpeta que no esté en OneDrive, por ejemplo `C:\Juegos`:
+
+```
+mkdir C:\Juegos
+cd C:\Juegos
 git clone https://github.com/lisandromedinautn/rally-con-los-panas.git
 ```
 
-### 4. Abrirlo
+El juego queda en `C:\Juegos\rally-con-los-panas`.
+
+### 5. Abrirlo
 
 Doble clic en **`RALLY.bat`**. La primera vez necesita internet para bajar dos dependencias.
 
@@ -86,8 +104,10 @@ No hace falta cerrar el túnel: con el juego andando, tocá **2** en la ventana 
 
 Para hacerlo a mano:
 
-- **Con Git:** `git pull` en la carpeta del juego.
-- **Con el ZIP:** bajalo de nuevo y copialo encima de la carpeta, reemplazando los archivos.
+```
+cd C:\Juegos\rally-con-los-panas
+git pull
+```
 
 Después abrí `RALLY.bat`: si el juego estaba andando, te ofrece reiniciarlo con lo nuevo.
 
@@ -98,6 +118,9 @@ Los puntos y récords (`datos.json`), las repeticiones (`replays/`), la música 
 | Qué pasa | Qué hacer |
 | --- | --- |
 | "Falta Node.js" | Instalalo (paso 1) y volvé a abrir `RALLY.bat`. Si recién lo instalaste, reiniciá la PC. |
+| "git no se reconoce..." | Falta Git: hacé el paso 3 y abrí una terminal nueva. Con GitHub Desktop solo no alcanza. |
+| `RALLY.bat` no trae lo nuevo | Probá `git --version`: si no anda, hacé el paso 3. Si anda, abrí `APAGAR.bat`, hacé `git pull` en la carpeta del juego y volvé a abrir `RALLY.bat`. |
+| "not a git repository" | Estás en otra carpeta, o esa se bajó como ZIP. Entrá a la que creó `git clone`, o bajá el juego de nuevo con el paso 4. |
 | "Falta cloudflared" | Hacé el paso 2. Sin eso se puede jugar igual en la misma red. |
 | El link no abre | Esperá unos minutos. Si sigue igual, `APAGAR.bat` y `RALLY.bat` de nuevo: te da otro link. |
 | No les abre en la misma red | Tienen que estar en el mismo Wi-Fi, con la red de Windows en "Privada" y Node.js permitido en el Firewall. Algunos Wi-Fi de invitados bloquean la conexión entre PC. |
@@ -111,7 +134,9 @@ Si preferís ver las ventanas en vez de tenerlas escondidas, abrí `JUGAR.bat` y
 
 ## Controles
 
-Flechas o WASD, Espacio (freno de mano), R (volver a la pista), C (cámara), X (espejo retrovisor; también en Ajustes), Esc (pausa), M (parar la música), N (siguiente tema). También joystick.
+Flechas o WASD, Espacio (freno de mano), R (volver a la pista), C (cámara), X (espejo retrovisor; también en Ajustes), Esc (pausa), M (parar la música), N (siguiente tema).
+
+**Joystick o volante:** en Ajustes, pestaña Joystick, cada uno elige sus botones y ejes, la zona muerta y la sensibilidad. Si el navegador no conoce el modelo, hay que asignar los controles una vez. Se guarda en el navegador y en la PC que abrió el juego (`datos.json`), con el nombre del jugador: entrando con el mismo nombre se recupera aunque el link sea otro.
 
 ## Celular
 
