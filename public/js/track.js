@@ -196,6 +196,9 @@ export function buildTrack(st) {
     if (q.i < 0 || l > HW + 3 || q.d > HW + 5) return t.gridH(x, z);
     return l <= HW ? q.y : q.y + (t.gridH(x, z) - q.y) * (l - HW) / 3;
   };
+  // piso mixto: adoquín en los pueblos, tierra en el bosque. agarre: cuánto agarra el camino en cada punto
+  const bonete = T.bajos === 'bonete', enZona = (Z, i) => { const f = v(i) / (L || n); return Z.some(([a, b]) => f >= a && f <= b || f + 1 <= b); };
+  if (st.adoquin) { t.adoquin = i => i >= 0 && enZona(st.adoquin, i); t.agarre = i => t.adoquin(i) ? 1.3 : T.mu; }
   // vegetación
   const bolsa = []; for (const [k2, c] of Object.entries(T.plantas)) for (let i = 0; i < c; i++) bolsa.push(k2);
   t.plantas = []; const hash = new Map();
@@ -206,6 +209,7 @@ export function buildTrack(st) {
       const sn = Math.sin(hd[i]), cs = Math.cos(hd[i]), x = px[i] - cs * lat + sn * off, z = pz[i] + sn * lat + cs * off;
       t.nearest(x, z, q); const minD = kind === 'arbusto' ? HW + 1.8 : kind === 'roca' ? HW + 4 : HW + 2.8; if (muro && q.d < (abre ? t.ancho(q.i, q.lat) : muro) + (st.vereda || 1.6)) continue; if (caida && q.i >= 0 && caida[v(q.i)] * q.lat > 0 && q.d < PISO[1] + 2) continue; // en los de F1, nada plantado antes del guardarraíl
      
+      if (bonete && kind !== 'arbusto' && q.d < HW + 9) continue; // paseo: el que se va al pasto no se encuentra un tronco enseguida
       if (q.d < minD || ((i < start + 14 || i > (L ? start + L : finish) - 10) && Math.abs(lat) < HW + 9)) continue;
       const r = kind === 'arbusto' ? 0 : kind === 'roca' ? .85 * s : .42 * s;
       const p = { x, z, y: t.gridH(x, z) - .12, kind, s, rot, r, i }; t.plantas.push(p);
@@ -227,10 +231,12 @@ export function buildTrack(st) {
     let ult = -99; for (let i = borde; i < V1 + (hierro || !L ? 0 : 1) - borde; i++) if (i - ult > sep && firme(i) && recta(i) && [-1, 1].every(s => t.nearest(...al(i, s * ve), q).d > lib)) { ult = i; t.arcos.push({ i, x: px[i], y: py[i], z: pz[i], rot: hd[i], patas: [-1, 1].map(s => { const [x, z] = al(i, s * pata); return { x, z, r, i, kind: 'arco' }; }) }); }
     for (const a of t.arcos) a.patas.forEach(plantar);
   }
+  // el árbol abuelo: el camino pasa entre las dos raíces, en el punto más recto cerca de su lugar
+  if (bonete) { const c = Math.round(st.zonas.arbol * V1); let m = null; for (let i = c - 26; i <= c + 26; i++) { let k2 = 0; for (let d = -5; d <= 5; d++) k2 = Math.max(k2, Math.abs(k[i + d])); if (!m || k2 < m[0]) m = [k2, i]; } const i = m[1]; t.arcos.push({ i, x: px[i], y: py[i], z: pz[i], rot: hd[i], patas: [-1, 1].map(s => ({ x: px[i] - Math.cos(hd[i]) * s * (HW + 6), z: pz[i] + Math.sin(hd[i]) * s * (HW + 6), r: 3.4, i, kind: 'arco' })) }); t.arcos[0].patas.forEach(plantar); }
   // baches (st.baches, o BACHES si no dice), y charcos (en la nieve, placas de hielo): siempre de un lado, para que quede por dónde esquivar
   { const D = { RIPIO: 5, TIERRA: 7, BARRO: 11, ARENA: 1.5, ASFALTO: 5, SAL: 5, NIEVE: 7 }[T.sup] || 3, km = (L || n) * DS / 1000 * (T.lluvia ? 1.9 : 1), B = rng(sd * 977 + 5), hielo = T.sup === 'NIEVE', Bz = t.baches = [], porI = new Map(), usado = new Uint8Array(n), saltos = notes.filter(q => q.salto), nb = st.baches ?? BACHES;
     const pon = (tipo, i, lat, r, la) => { const a = hd[i], b = { tipo, i, lat, r, la, x: px[i] - Math.cos(a) * lat, z: pz[i] + Math.sin(a) * lat, s: Math.sin(a), c: Math.cos(a), sem: Bz.length }; Bz.push(b); const m = Math.ceil(la / DS) + 1; for (let j = i - m; j <= i + m; j++) { const o = v(j); if (!porI.has(o)) porI.set(o, []); porI.get(o).push(b); usado[Math.max(0, Math.min(n - 1, j))] = 1; } }, libre = (i, m) => { for (let j = i - m; j <= i + m; j++) if (usado[Math.max(0, Math.min(n - 1, j))]) return false; return !saltos.some(q => Math.abs(q.i - i) < 16); };
-    for (const [tipo, dens] of [['charco', D * (T.arido && !hielo && T.sup !== 'SAL' ? .3 : 1)], ['bache', 0]]) for (let q = tipo === 'bache' ? nb : Math.round(km * dens), z = 0; q > 0 && z < 2000; z++) {
+    for (const [tipo, dens] of [['charco', D * (bonete || T.arido && !hielo && T.sup !== 'SAL' ? .3 : 1)], ['bache', 0]]) for (let q = tipo === 'bache' ? nb : Math.round(km * dens), z = 0; q > 0 && z < 2000; z++) {
       const i = start + 22 + (B() * ((L || finish - start) - 40) | 0); if (!libre(i, tipo === 'bache' && nb - q >= BACHES ? 2 : 7) /* los agregados pueden ir más juntos, para que entren todos */ || Math.abs(k[i]) > 1 / 24) continue; const lado = B() < .5 ? -1 : 1; q--;
       if (tipo === 'charco') { const r = 1.3 + B() * .85; pon(hielo ? 'hielo' : 'charco', i, lado * (HW - .5 - r - B() * .7), r, r * (1.15 + B() * .8)); } else { const r = .52 + B() * .42; pon('bache', i, lado * (.7 + B() * 3), r, r * (.9 + B() * .5)); }
     }
@@ -242,10 +248,13 @@ export function buildTrack(st) {
   t.pianos = new Uint8Array(n);
   if (T.sup === 'ASFALTO' || L) for (const a of notes) if (!a.salto && a.sev <= 4) for (const [d, p, q] of [[a.dir, 0, a.n], [-a.dir, a.n * .55 | 0, a.n + 5]]) for (let i = Math.max(0, a.i + p); i < Math.min(n, a.i + q); i++) t.pianos[i] |= d > 0 ? 1 : 2;
   t.enPiano = (i, lat) => { if (i < 0) return false; const l = Math.abs(lat); return l > HW - .7 && l < HW + PIANO + .6 && !!(t.pianos[i] & (lat > 0 ? 1 : 2)); };
+  let D2 = null, HT = null;
   // cosas que se llevan por delante: carteles, mojones, vallas, fardos, gomas y conos. m: medio ancho, f: cuánta velocidad se pierde
   {
     const B = rng(sd * 613 + 7), N = L || n, D = t.tirables = [], H = new Map(), nv = T.sup === 'NIEVE', asf = T.sup === 'ASFALTO', cur = notes.filter(a => !a.salto && a.i < N);
+    D2 = D; HT = H;
     const puerto = T.bajos === 'turbio', pon = (tipo, i, lat, giro = 0, v = 0) => {
+      if (bonete && tipo !== 'mojon') return; // en el bosque, en las curvas hay setas que rebotan
       if (puerto) { if (tipo === 'publi' || tipo === 'valla') return; if (tipo === 'gomas' || tipo === 'cono') tipo = 'barril'; }
       if (muro && Math.abs(lat) > muro - .6 || caida && t.caida(i) * lat > 0 && tipo !== 'mojon') return; const [m, f] = TIRA[tipo]; i = Math.max(0, Math.min(n - 1, i)); const a = hd[i], x = px[i] - Math.cos(a) * lat, z = pz[i] + Math.sin(a) * lat, rot = a + giro; let ok = true;
       for (const u of m > .5 ? [-m, 0, m] : [0]) if (t.nearest(x + Math.cos(rot) * u, z - Math.sin(rot) * u, q).d < HW + 1) ok = false; if (!ok) return; t.solidos(x, z, p => { if (Math.hypot(p.x - x, p.z - z) < p.r + m + .3) ok = false; });
@@ -271,9 +280,16 @@ export function buildTrack(st) {
   // lo que frena de verdad al auto: el guardarraíl en los de F1, y en los otros circuitos las tribunas de la recta (cajas con el frente en x,z)
   t.muro = muro; t.filo = st.mar && caida ? HW + 1.2 : 0; t.gradas = []; t.puente = i => pu[v(i)]; t.nivel = nivel; t.dentro = dentro;
   t.pose = (s, lat) => { const i = Math.max(0, Math.min(n - 1, s)); const j = Math.floor(i), f = i - j, m = Math.min(n - 1, j + 1), a = hd[j]; const x = px[j] + (px[m] - px[j]) * f - Math.cos(a) * lat, z = pz[j] + (pz[m] - pz[j]) * f + Math.sin(a) * lat; return { x, z, y: t.height(x, z), yaw: a }; };
-  if (L && !muro) for (const s of [-1, 1]) for (const d of [-22, -16, -10, 9, 15]) { const p = t.pose(start + d, s * (HW + 11)), p1 = t.pose(start + d, s * (HW + 16)); if (t.nearest(p.x, p.z, {}).d < HW + 9 || t.nearest(p1.x, p1.z, {}).d < HW + 9) continue; t.gradas.push({ x: p.x, z: p.z, y: Math.min(t.gridH(p.x, p.z), t.gridH(p1.x, p1.z)) - .1, rot: Math.atan2(-Math.cos(p.yaw) * s, Math.sin(p.yaw) * s) }); }
+  if (L && !muro && !bonete) for (const s of [-1, 1]) for (const d of [-22, -16, -10, 9, 15]) { const p = t.pose(start + d, s * (HW + 11)), p1 = t.pose(start + d, s * (HW + 16)); if (t.nearest(p.x, p.z, {}).d < HW + 9 || t.nearest(p1.x, p1.z, {}).d < HW + 9) continue; t.gradas.push({ x: p.x, z: p.z, y: Math.min(t.gridH(p.x, p.z), t.gridH(p1.x, p1.z)) - .1, rot: Math.atan2(-Math.cos(p.yaw) * s, Math.sin(p.yaw) * s) }); }
   // edificios: último, con sorteo propio, para no mover nada de lo anterior. Lo plantado que quedaba adentro se saca
   edificar(t, rng(sd * 389 + 23), { HW }); if (t.edificios.length) { const libre = p => p.kind === 'arco' || !t.enEdif(p.x, p.z, p.r + .4); t.plantas = t.plantas.filter(libre); for (const [c, Q] of hash) hash.set(c, Q.filter(libre)); }
+  // setas que rebotan: por fuera de las curvas, a unos pasos del camino. Devuelven el auto a la pista casi sin sacarle velocidad
+  if (bonete) {
+    const H = new Map(), S = t.setas = [], B = rng(sd * 271 + 9); t.botes = [];
+    for (const a of notes) if (!a.salto && a.i < V1) for (let j = -1; j <= a.n + 2; j += 2) { const i = v(a.i + j), l = -a.dir * (HW + 3.1 + B() * .3), x = px[i] - Math.cos(hd[i]) * l, z = pz[i] + Math.sin(hd[i]) * l, r = .9 + B() * .18; if (t.nearest(x, z, q).d < HW + 2.9 || t.enEdif(x, z, r + 1.9) || S.some(o => Math.hypot(o.x - x, o.z - z) < o.r + r + 2.2)) continue; let ok = true; t.solidos(x, z, p => { if (Math.hypot(p.x - x, p.z - z) < p.r + r + 1.9) ok = false; }); if (!ok) continue; const p = { x, z, y: t.height(x, z), r, i, v: B() * 3 | 0, rot: B() * 6.28, k: S.length }; S.push(p); const key = (x >> 3) + ',' + (z >> 3); if (!H.has(key)) H.set(key, []); H.get(key).push(p); }
+    t.setaCerca = (x, z, fn) => { const a = x >> 3, b = z >> 3; for (let j = b - 1; j <= b + 1; j++) for (let i = a - 1; i <= a + 1; i++) { const Q = H.get(i + ',' + j); if (Q) for (const p of Q) fn(p); } };
+    const libre = p => { let ok = true; t.setaCerca(p.x, p.z, o => { if (Math.hypot(o.x - p.x, o.z - p.z) < o.r + .25) ok = false; }); return ok; }; for (const p of D2) if (!libre(p)) p.fuera = true; if (D2.some(p => p.fuera)) { for (const [c, Q] of HT) HT.set(c, Q.filter(p => !p.fuera)); for (let i = D2.length - 1; i >= 0; i--) if (D2[i].fuera) D2.splice(i, 1); }
+  }
   t.grilla = slot => t.pose(start - 3 - Math.floor(slot / 2) * 2.4, slot % 2 ? 2.2 : -2.2);
   return t;
 }

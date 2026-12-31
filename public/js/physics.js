@@ -55,8 +55,21 @@ export const hayRebufo = T => !!T; // en todos los mapas
 export function rebufo(c, L) {
   let q = 0; if (c.vf > 18 && c.suelo && !c.fuera) { const s = Math.sin(c.yaw), k = Math.cos(c.yaw); for (const o of L) { if (o === c || o.vf < 15) continue; const dx = o.x - c.x, dz = o.z - c.z, ad = dx * s + dz * k, la = Math.abs(dx * k - dz * s); if (ad < 3 || ad > 26 || la > 2.2 || Math.cos(o.yaw - c.yaw) < .92) continue; q = Math.max(q, Math.min(1, (26 - ad) / 13) * Math.min(1, (2.2 - la) / .9)); } } return q;
 }
+// seta que rebota: del lado de la pista devuelve el auto hacia el camino, le da un saltito y le endereza la trompa; de atrás, solo lo empuja
+function rebotar(c, p, T) {
+  if (c.y - p.y > 1.7) return; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+  for (const e of [1.15, -1.15]) {
+    let dx = c.x + fx * e - p.x, dz = c.z + fz * e - p.z; const d = Math.hypot(dx, dz), R = .88 + p.r; if (d >= R) continue; if (d < 1e-4) { dx = 1; dz = 0; } else { dx /= d; dz /= d; }
+    c.x += dx * (R - d); c.z += dz * (R - d); const vn = c.vx * dx + c.vz * dz; if (vn >= 0) continue;
+    const V = Math.hypot(c.vx, c.vz), h = T.hd[p.i], q = T.nearest(p.x, p.z, {}).lat, s = Math.sign(q), ax = Math.cos(h) * s, az = -Math.sin(h) * s, adentro = Math.abs(c.near.lat) < Math.abs(q) + .4;
+    if (adentro && V > 5) { const tx = Math.sin(h), tz = Math.cos(h), dir = c.vx * tx + c.vz * tz < 0 ? -1 : 1, va = Math.min(6, 2 + -vn * .35), vt = Math.sqrt(Math.max(0, V * V * .94 - va * va)) * dir; c.vx = tx * vt + ax * va; c.vz = tz * vt + az * va;
+      let g = Math.atan2(c.vx, c.vz) - c.yaw; g = Math.atan2(Math.sin(g), Math.cos(g)); c.w = Math.abs(g) < 1.6 ? cl(g * 2.6, -2.6, 2.6) : c.w * .5; c.vy = Math.max(c.vy, 1.2 + Math.min(1.4, -vn * .12)); c.suelo = false; }
+    else { c.vx -= 1.7 * vn * dx; c.vz -= 1.7 * vn * dz; }
+    c.bote = Math.max(c.bote, -vn); if (T.botes.length < 40) T.botes.push([p, -vn]);
+  }
+}
 export function paso(c, inp, T, dt) {
-  const near = T.nearest(c.x, c.z, c.near), mt = T.T.mu;
+  const near = T.nearest(c.x, c.z, c.near), mt = T.agarre ? T.agarre(near.i) : T.T.mu;
   c.fuera = Math.abs(near.lat) > HW + .6; const hon = near.i >= 0 && T.hondo ? T.hondo(near.i, near.lat) : 0, al = Math.abs(near.lat); c.abajo = hon > 1.5 && (T.filo ? al > T.filo && c.y < near.y + .3 : al > LAB && c.y < near.y - 1.2); // en los muelles, con medio auto afuera ya se cae
   // charco: menos agarre y frena; hielo: casi sin agarre; bache: salto corto, pierde un poco de velocidad y tuerce la trompa
   const pz = c.suelo && near.i >= 0 && T.pisa ? T.pisa(c.x, c.z, c.yaw, near.i) : null, agua = pz && pz.tipo !== 'bache' ? pz.tipo : ''; c.agua = agua ? 1 : 0; c.bache = 0; c.tiro = null;
@@ -90,6 +103,7 @@ export function paso(c, inp, T, dt) {
   c.yaw += c.w * dt; c.x += c.vx * dt; c.z += c.vz * dt;
   c.golpe = 0; c.caida = 0;
   T.solidos(c.x, c.z, p => { const F = choque(c, p.x, p.z, p.r, .25); if (F > c.golpe) c.golpe = F; }); if (c.suelo || c.y - near.y < 3) c.golpe = Math.max(c.golpe, paredes(c, T));
+  c.bote = 0; T.setaCerca?.(c.x, c.z, p => rebotar(c, p, T));
   for (const f of T.edifCerca?.(c.x, c.z) || []) if (c.y < f.e.y + f.e.alto) c.golpe = Math.max(c.golpe, pared(c, (x, z) => hundido(f, x, z, RA))); // por arriba solo se salta lo bajo
   if (c.y - near.y < 1.4 && T.tumbar) { const L = T.tumbar(c.x, c.z, c.yaw, c.vx, c.vz); if (L) for (const p of L) { c.tiro = p; const vv = Math.hypot(c.vx, c.vz); c.vx *= 1 - p.f; c.vz *= 1 - p.f; c.w += (Math.sign((p.x - c.x) * -fz + (p.z - c.z) * fx) || 1) * -p.f * Math.min(1, vv / 25) * 1.3; } }
   const y1 = T.height(c.x, c.z), vh = Math.hypot(c.vx, c.vz), dx = vh > .5 ? c.vx / vh : 0, dz = vh > .5 ? c.vz / vh : 0, tope = c.fuera ? 5 : 16;
