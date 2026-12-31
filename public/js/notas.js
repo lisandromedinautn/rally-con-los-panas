@@ -38,7 +38,7 @@ export function versiones(a) {
   return [[...p, c, ...nc, ...s], [...p, c, ...nc, ...u], [c, ...u], [c], [a.salto ? c : (a.dir > 0 ? 'd' : 'i') + a.sev]];
 }
 export const clavesDe = T => [...new Set(T.notes.flatMap(a => versiones(a).flat()))];
-// todas las que hay que tener grabadas en voz/ (es-AR-TomasNeural de edge-tts, tono +20Hz, ritmo +20%, sin silencios en las puntas)
+// todas las que hay que tener grabadas en voz/ (es-UY-MateoNeural de edge-tts, tono -5Hz, ritmo +20%, sin silencios en las puntas; ffmpeg: highpass=f=110,equalizer=f=1700:t=o:w=1.3:g=6,treble=g=6:f=4000,lowpass=f=6800,volume=-1dB,alimiter=limit=0.8:level=0)
 export function todas() {
   const r = Object.keys(SUELTAS); for (const l of 'di') for (let s = 1; s <= 6; s++) for (const g of ['', '-larga', ...(CORTA[s] ? ['-corta'] : [])]) { const b = l + s + g; r.push(b); if (CERRADA[s]) r.push(l + s + '-cerrada' + g); if (g === '-corta') continue; r.push(b + '-abre'); for (let q = 1; q < s; q++) r.push(b + '-cierra' + q); } return r;
 }
