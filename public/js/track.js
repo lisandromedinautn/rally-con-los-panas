@@ -105,6 +105,8 @@ export function buildTrack(st) {
   const T = temaDe(st), { n, L = 0, px, pz, hd, k, notes, R } = trazado(st), sd = st.seed, amp = T.amp * (L ? .5 : 1), llano = st.fecha === 5, muro = llano ? MURO : st.muro || 0, v = i => L ? (i + 4 * L) % L : i; // v: índice dentro de la vuelta
   const hills = (x, z) => amp * (noise(x / 210, z / 210, sd) * 1.5 + noise(x / 75, z / 75, sd + 1) * .55 + noise(x / 19, z / 19, sd + 2) * .06);
   let py = new Float32Array(n); for (let i = 0; i < n; i++) py[i] = hills(px[i], pz[i]);
+  // perfil: alturas fijas de la vuelta, en [parte de la vuelta, metros]; adentro la ciudad acompaña y afuera cae al mar
+  const pf = L && st.perfil, dentro = pf ? -Math.sign(hd[L] - hd[0]) : 0; if (pf) for (let i = 0; i < n; i++) { const f = v(i) / L; let j = pf.length - 1; while (j > 0 && pf[j][0] > f) j--; const [a, ya] = pf[j], [b, yb] = pf[j + 1] || [1 + pf[0][0], pf[0][1]]; py[i] += ya + (yb - ya) * sstep(a, b, f); }
   for (let p = 0; p < 3; p++) { const q = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0, w = 0; for (let j = -14; j <= 14; j++) { const m = L ? (i + j + n) % n : i + j; if (m >= 0 && m < n) { s += py[m]; w++; } } q[i] = s / w; } py = q; }
   // rasantes con salto, solo en rectas
   if (!L || st.saltos) for (let i = 60; i < (L || n) - 60; i++) {
@@ -148,15 +150,18 @@ export function buildTrack(st) {
   };
   const cell = (x, z) => Math.max(0, Math.min(nz - 1, Math.round((z - z0) / CS))) * nx + Math.max(0, Math.min(nx - 1, Math.round((x - x0) / CS)));
   t.nearest = (x, z, out) => { const i = g.near[cell(x, z)]; if (i < 0) { out.i = -1; out.d = 999; out.lat = 999; out.y = 0; out.f = 0; return out; } return t.refine(x, z, i, 3, out); };
-  const tmp = {};
+  const tmp = {}, plaza = pf ? new Uint8Array(nx * nz) : null;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-    const o = j * nx + i, x = x0 + i * CS, z = z0 + j * CS, hl = hills(x, z);
+    const o = j * nx + i, x = x0 + i * CS, z = z0 + j * CS; let hl = hills(x, z) - (pf ? 16 : 0);
     if (g.near[o] < 0) { g.h[o] = hl; continue; }
     t.refine(x, z, g.near[o], 1, tmp);
     const d = Math.min(tmp.d, Math.abs(tmp.lat) + 1), av = sy[o] / sw[o], base = tmp.y + (av - tmp.y) * sstep(HW + 2, HW + 20, d);
-    g.h[o] = base + (hl - base) * sstep(HW + 3, 58, d) - .45 * (1 - sstep(HW + 1, HW + 7, d)) + (d > HW + 5 ? (noise(x / 9, z / 9, sd + 5) - .4) * 1.1 * (llano || st.vereda ? sstep(16, 30, d) : 1) : 0) - (st.vereda ? .5 * sstep(HW + 5, HW + 9, d) : 0); // los de F1 tienen la escapatoria lisa
+    if (pf && tmp.lat * dentro > 0) plaza[o] = 1, hl = av + (noise(x / 40, z / 40, sd + 8) - .5) * 4;
+    g.h[o] = base + (hl - base) * sstep(pf ? HW + 10 : HW + 3, pf ? 64 : 58, d) - .45 * (1 - sstep(HW + 1, HW + 7, d)) + (d > HW + 5 ? (noise(x / 9, z / 9, sd + 5) - .4) * 1.1 * (llano || st.vereda ? sstep(16, 30, d) : 1) : 0) - (st.vereda ? .5 * sstep(HW + 5, HW + 9, d) : 0); // los de F1 tienen la escapatoria lisa
     const w = nivel === null ? 0 : pu[v(g.near[o])]; if (w > 0) g.h[o] += (Math.min(g.h[o], nivel - 3.5) - g.h[o]) * w * sstep(HW + .5, HW + 4, d) * (1 - sstep(46, 62, d));
   }
+  // el medio de la ciudad, lejos de todo el camino, se rellena con la altura de los vecinos
+  if (pf) for (let otra = true; otra;) { otra = false; const nuevos = []; for (let o = nx; o < nx * (nz - 1); o++) if (g.near[o] < 0 && !plaza[o]) { let h = 0, w = 0; for (const q of [o - 1, o + 1, o - nx, o + nx]) if (plaza[q]) { h += g.h[q]; w++; } if (w) nuevos.push([o, h / w]); } for (const [o, h] of nuevos) { g.h[o] = h; plaza[o] = 1; otra = true; } }
   t.gridH = (x, z) => {
     const u = Math.max(0, Math.min(nx - 1.001, (x - x0) / CS)), v = Math.max(0, Math.min(nz - 1.001, (z - z0) / CS)), i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * nx + i, h = g.h;
     // misma triangulación que la malla visible
