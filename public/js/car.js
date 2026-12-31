@@ -123,15 +123,15 @@ FORMA.push(
   { ...FORMA[6], est: 6, luz: 6, sinToma: true, cromo: true, tag: .8, w: .9, a: 2.15, b: -2.0, rF: .6, pF: 2.2, rR: .3, pR: 4, arco: .04, tapa: [[-2.0, 1.04], [-1.4, 1.0], [-.2, .98], [.9, 1.0], [1.5, 1.05], [1.9, 1.09], [2.15, 1.12]], cab: [[-.95, .62, 1.0], [-.75, .56, 1.5], [.1, .56, 1.52], [.42, .62, 1.0]], pil: [-.3, -.62] },
   { ...FORMA[8], est: 3, luz: 8, sinToma: true, tag: .7, w: .8, a: 2.12, b: -2.1, rF: .8, pF: 2, rR: .75, pR: 2, arco: .15, tx: .84, tapa: [[-2.1, .8], [-1.75, .98], [-1.3, 1.08], [-.7, 1.02], [.3, .9], [.9, .98], [1.3, 1.0], [1.75, .86], [2.12, .7]], cab: [[-1.32, .56, 1.04], [-.85, .4, 1.36], [-.3, .4, 1.38], [.42, .62, .93]], pil: [-.52, -.95], pat: [.45, .62] },
   { ...FORMA[10], tag: .9, w: .94, a: 1.95, b: -1.95, rF: .5, pF: 2.8, rR: .5, pR: 2.8, arco: .1, tapa: [[-1.95, 1.0], [-1.5, 1.08], [-1, 1.1], [.6, 1.12], [1.2, 1.1], [1.6, 1.02], [1.95, .88]], cab: [[-1.72, .8, 1.06], [-1.5, .74, 1.62], [.1, .74, 1.66], [.62, .82, 1.08]], pil: [-.42, -1.1] },
-  { ...FORMA[3], est: 3, luz: 3, sinToma: true, tag: .3, w: .9, arco: .12 },
-  { ...FORMA[31], tag: .4 },
+  { ...FORMA[3], est: 3, luz: 3, sinToma: true, tag: .3, w: .88, tx: .9, a: 2.25, b: -2.0, rF: .42, pF: 3.2, rR: .45, pR: 2.8, arco: .1, tapa: [[-2.0, .92], [-1.6, 1.0], [-.7, 1.06], [.4, 1.08], [1.1, 1.06], [1.7, .97], [2.25, .8]], cab: [[-1.45, .66, 1.12], [-.9, .6, 1.5], [.15, .6, 1.5], [.95, .74, 1.02]], pil: [-.42, -1.1], propia: true },
+  { ...FORMA[31], tag: .4, a: 2.45, b: -2.2, w: .86, rF: .12, pF: 4.4, rR: .3, pR: 3.2, arco: .06, tapa: [[-2.2, .84], [-1.7, .9], [-.9, .98], [0, 1.0], [.85, 1.0], [1.3, .9], [1.75, .8], [2.05, .66], [2.45, .5]], cab: [[-.95, .7, 1.42], [-.35, .6, 1.5], [.25, .58, 1.5], [.85, .7, 1.0]], pil: [-.35, .25], sinFoco: true, sinToma: true, faro: null, cola: [.5, .55, .8, .8, .62, .62], par: [.46, .46, .34], propia: true },
   { ...FORMA[30], tag: 1.75, w: .86, a: 1.86, b: -1.8, rF: .85, pF: 2, rR: .8, pR: 2, arco: .1, tapa: [[-1.8, .86], [-1.45, 1.0], [-1.0, 1.06], [.6, 1.04], [1.1, .99], [1.5, .88], [1.86, .72]], cab: [[-1.34, .7, 1.05], [-1.0, .6, 1.62], [.18, .6, 1.64], [.66, .74, 1.02]], pil: [-.38, -1.0] },
-  { ...FORMA[4], est: 6, luz: 4, sinToma: true, tag: .75, w: .89 },
-  { ...FORMA[10], est: 6, luz: 7, sinToma: true, baja: -.07, tag: .75, w: .9, rF: .15, pF: 4.6, rR: .14, pR: 4.6, arco: .06, propia: true, mate: true }, // Cantero: piedra teñida
-  { ...FORMA[42], est: 3, luz: 5, sinToma: true, tag: .55, faro: [.46, .44, .6, .64, .5, .53], par: [.3, .4, .33], toma: [.5, .32, .27], propia: true, mate: true }, // La Roñosa: el primer color es el pelo y el segundo la piel
+  { ...FORMA[4], est: 6, luz: 4, sinToma: true, tag: .5, propia: true, faro: [.46, .4, .64, .66, .5, .54], cola: [.46, .3, .8, .8, .62, .63], par: [.34, .62, .48], w: .84, a: 2.3, b: -2.0, rF: .34, pF: 2.6, rR: .42, pR: 2.8, arco: .12, tapa: [[-2.0, .84], [-1.5, .96], [-.9, 1.0], [.5, 1.02], [1.2, 1.0], [1.7, .9], [2.3, .7]], cab: [[-1.05, .66, 1.0], [-.7, .6, 1.3], [-.05, .6, 1.36], [.6, .7, 1.0]], pil: [-.3, -1.0] }, // Caballero: trompa de caballo y yelmo bajo
+  { ...FORMA[10], est: 6, luz: 7, sinToma: true, baja: -.07, tag: .75, w: .89, a: 2.08, b: -2.2, rF: .1, pF: 5.5, rR: .1, pR: 5.5, arco: .1, tx: .91, tapa: [[-2.2, 1.1], [-1.9, 1.16], [-1.1, 1.2], [.1, 1.16], [.8, 1.0], [1.4, .84], [2.08, .6]], cab: [[-1.3, .66, 1.1], [-.9, .6, 1.52], [.3, .6, 1.54], [.8, .7, 1.1]], pil: [-.5, -1.1], propia: true, mate: true }, // Cantero: fortaleza de piedra
+  { ...FORMA[42], est: 3, luz: 5, sinToma: true, tag: .55, a: 2.3, b: -2.2, w: .85, tapa: [[-2.2, 1.0], [-1.7, 1.26], [-1.1, 1.38], [-.4, 1.22], [.3, .98], [1.0, .8], [1.6, .7], [2.3, .6]], cab: [[-1.6, .66, 1.28], [-1.15, .6, 1.62], [-.4, .58, 1.6], [.5, .66, .98]], pil: [-.5, -1.2], faro: [.46, .44, .6, .64, .5, .53], par: [.3, .4, .33], toma: [.5, .32, .27], propia: true, mate: true }, // La Roñosa: el primer color es el pelo y el segundo la piel
   // Ciudad Áurea
-  { ...FORMA[41], est: 6, luz: 4, sinToma: true, tag: .75, rF: .5, pF: 2.6, faro: [.52, .06, .8, .8, .64, .64], par: [.36, .56, .42], propia: true },
-  { ...FORMA[9], est: 2, sinToma: true, tag: .3, w: .84, a: 2.5, b: -2.2, rF: .5, pF: 2.3, rR: .6, pR: 2.2, arco: .05, tx: .86, tapa: [[-2.2, .72], [-1.9, .9], [-1.3, 1.0], [.4, 1.02], [1.5, 1.0], [2.1, .96], [2.5, .86]], cab: [[-1.78, .62, .95], [-1.1, .55, 1.37], [-.42, .55, 1.4], [.2, .7, 1.02]], pil: [-.72, -1.3], par: [.34, .84, .5], propia: true },
+  { ...FORMA[41], est: 6, luz: 4, sinToma: true, sinFoco: true, tag: .75, w: .87, a: 2.25, b: -2.2, rF: .75, pF: 2.3, rR: .8, pR: 2.3, arco: .1, tx: .87, par: [.36, .56, .42], propia: true, tapa: [[-2.2, .95], [-1.9, 1.02], [-1.2, 1.04], [.6, 1.0], [1.0, .95], [1.6, .86], [2.25, .7]], cab: [[-2.0, .72, 1.12], [-1.7, .64, 1.5], [.1, .62, 1.54], [.72, .72, 1.12]], pil: [-.55, -1.3], cola: [.5, .3, .9, .9, .7, .72] }, // El Expreso: caldera en bala y coche largo atrás
+  { ...FORMA[9], est: 0, luz: 0, liso: true, sinToma: true, faro: null, par: [.3, .3, .2], sinFoco: true, tag: .4, w: .86, a: 2.6, b: -2.0, rF: .5, pF: 2.6, rR: .3, pR: 3, arco: 0, tx: .86, tapa: [[-2.0, .8], [-1.6, .92], [-1.0, .98], [.2, .98], [1.0, .94], [1.8, .84], [2.6, .7]], cab: [[-1.0, .66, .98], [-.55, .58, 1.36], [0, .58, 1.4], [.45, .7, .98]], pil: [-.55, 0], propia: true }, // Cronómetro: capot larguísimo, cabina chica en gota
   { ...FORMA[3], est: 3, luz: 3, sinToma: true, tag: 1.1, w: .84, a: 2.5, b: -2.35, rF: .95, pF: 1.9, rR: 1.0, pR: 1.8, arco: .06, tx: .85, tapa: [[-2.35, .66], [-1.9, .84], [-1.3, .97], [-.6, 1.0], [.5, .97], [1.4, .95], [2.0, .86], [2.5, .7]], cab: [[-1.62, .5, .92], [-.95, .52, 1.36], [-.3, .54, 1.4], [.22, .7, .98]], pil: [-.62, -1.12], propia: true },
 );
 // Teñido: qué color de los adornos sigue al garage. 'a' y 'b' son el primer y el segundo color, con lo que se aclara (+) u oscurece (-); el tercero, 1 si brilla
@@ -406,23 +406,71 @@ Object.assign(EXTRA, {
     // kimono: solapas cruzadas sobre el capot
     lados(s => { for (const d of [0, .1]) P.push(tubo(Array.from({ length: 7 }, (_, i) => { const t = i / 6, z = .72 + t * (zf - .9); return new V3(s * (.68 - t * .7 - d), cap(z) + .02 + (s > 0 ? .015 : 0), z); }), .062, KI, false, 16, 6)); });
     // cinturón ancho con nudo y puntas
-    P.push(...costado(F, F.a - .5, F.b + .42, .54, .1, CN, .05)); P.push(caja(1.42, .17, .07, 0, .54, zf + .02, CN), caja(1.3, .17, .07, 0, .54, F.b - .02, CN)); bl(.26, .22, .16, (x, y, z) => [x * (1 - .2 * y * y), y * (1 - .2 * x * x), z], CN, M(0, .54, zf + .09)); lados(s => { P.push(caja(.13, .38, .04, s * .15, .36, zf + .11, CN, -.1, 0, s * .42), caja(.132, .05, .044, s * .215, .22, zf + .125, 0xf0b429, -.1, 0, s * .42));
+    P.push(...costado(F, RZ - RA - .06, -RZ + RA + .06, .345, .06, CN, .04)); P.push(caja(1.42, .17, .07, 0, .54, zf + .02, CN), caja(1.3, .17, .07, 0, .54, F.b - .02, CN)); bl(.26, .22, .16, (x, y, z) => [x * (1 - .2 * y * y), y * (1 - .2 * x * x), z], CN, M(0, .54, zf + .09)); lados(s => { P.push(caja(.13, .38, .04, s * .15, .36, zf + .11, CN, -.1, 0, s * .42), caja(.132, .05, .044, s * .215, .22, zf + .125, 0xf0b429, -.1, 0, s * .42));
       // hombros con mangas, brazos en guardia y puños
       P.push(esf(.46, s * .84, .92, RZ - .1, KI, .5, .74, 1.1), esf(.46, s * .84, .88, -RZ, KI, .46, .72, 1.12)); const C = new THREE.CatmullRomCurve3([[s * .95, 1.05, .95], [s * 1.04, 1.14, 1.35], [s * .9, 1.12, 1.78], [s * .66, 1.14, s > 0 ? 2.12 : 1.95]].map(p => new V3(...p))); for (let i = 0; i < 12; i++) { const p = C.getPoint(i / 11); (i < 6 ? P : Q).push(esf(i < 6 ? .19 : .15, p.x, p.y, p.z, i < 6 ? KI : 1)); } const e = C.getPoint(1); P.push(aro(.15, .03, C.getPoint(.52).x, C.getPoint(.52).y, C.getPoint(.52).z, RO)); Q.push(esf(.21, e.x, e.y, e.z + .08, 1, 1, .92, 1)); for (let i = 0; i < 4; i++) Q.push(esf(.066, e.x - .13 + i * .087, e.y + .03, e.z + .25, 1, 1, 1.25, 1)); });
     // tablas partidas atrás
     const yb = alto(F, -1.2) + .02; lados(s => { for (let i = 0; i < 4; i++) P.push({ g: new THREE.BoxGeometry(.52, .045, .44), c: i % 2 ? 0xc89455 : 0xdbab6c, m: M(s * .27, yb + .12 + i * .06, -1.2, 1, 1, 1, 0, 0, s * .3) }); P.push(caja(.16, .14, .5, s * .56, yb + .07, -1.2, 0x8b929a)); });
   },
-  48: ({ F, P, Q, B, ala, cap }) => { // Superhéroe: capa al viento, antifaz, estrella y propulsores
-    const y = alto(F, -.5); Q.push({ g: blanda(1.0, .03, 1.75, (a, b, c) => { const t = (1 - c) / 2; return [a * (.62 + .5 * t), b + t * t * -6 + Math.sin(t * 7 + a * 1.2) * 7 * t + Math.cos(a * 7) * 2.2 * t, c]; }, [22, 1, 20]), c: 2, m: M(0, y + .13, -1.4) }); lados(s => P.push(esf(.055, s * .3, y + .1, -.54, 0xf0c030, 1, .7, 1)));
-    lados(s => { const L = [[.02, .035], [.2, .1], [.52, .13], [.6, .22], [.62, .0], [.44, -.1], [.2, -.09], [.02, -.02]].map(p => [p[0] * s, p[1]]); P.push(lamina(L, .012, 0x111216, M(0, 1.13, .72, 1, 1, 1, -1.02))); B.push(lamina([[.17, .03], [.42, .06], [.36, -.045], [.2, -.035]].map(p => [p[0] * s, p[1]]), .012, 0xeef8ff, M(0, 1.137, .734, 1, 1, 1, -1.02))); });
-    const E = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? .1 : .23, t = i * PI / 5; E.push([Math.sin(t) * r, Math.cos(t) * r]); } const zc = 1.5, inc = -PI / 2 + Math.atan((cap(zc - .2) - cap(zc + .2)) / .4); P.push(cil(.275, .275, .02, 32, 0, cap(zc) - .02, zc, 0x111216, inc + PI / 2)); Q.push(lamina(E, .016, 2, M(0, cap(zc) - .008, zc, 1, 1, 1, inc)));
-    lados(s => { P.push(cil(.085, .1, .4, 18, s * .3, .42, F.b - .02, 0xb9bec4, PI / 2)); B.push({ g: new THREE.ConeGeometry(.075, .42, 14).rotateX(-PI / 2), c: 0x35b4ff, m: M(s * .3, .42, F.b - .42) }, { g: new THREE.ConeGeometry(.045, .28, 12).rotateX(-PI / 2), c: 0xf4fbff, m: M(s * .3, .42, F.b - .36) }); Q.push({ g: perfil([[.3, 0], [-.1, .1], [-.42, .34], [-.3, 0]], .03, .004), c: 2, m: M(s * .76 - .015, .95, -1.65) }); });
+  48: ({ F, P, Q, B, cap }) => { // Superhéroe: vuela boca abajo: cabeza en la trompa, hombros redondos sobre las ruedas, brazos al frente con puños, capa de tela que pasa el techo, estrella y propulsores
+    const NEG48 = 0x111216, zc = 1.6;
+    // hombros redondos sobre las ruedas de adelante y pectoral sobre el capot
+    lados(s => Q.push(esf(.42, s * .82, .98, .9, 1, .62, .62, 1.1)));
+    Q.push(esf(.4, 0, .9, 1.2, 1, 1.5, .5, .8));
+    // brazos: curva con esferas de radio variable, puño del segundo color con borde y nudillos
+    lados(s => {
+      const C = new THREE.CatmullRomCurve3([[s * .82, .98, .98], [s * .94, 1.02, 1.45], [s * .8, 1.0, 1.9], [s * .56, .96, 2.2]].map(p => new V3(...p)));
+      for (let i = 0; i < 14; i++) { const p = C.getPoint(i / 13), r = .17 - .07 * i / 13 + .025 * Math.sin(Math.PI * Math.min(1, i / 4)); Q.push(esf(r, p.x, p.y, p.z, 1)); }
+      Q.push(esf(.15, s * .56, .96, 2.36, 2, 1.05, .95, 1.25)); P.push(aro(.13, .028, s * .56, .96, 2.2, NEG48));
+      for (let i = 0; i < 4; i++) P.push(esf(.045, s * .56 + (i - 1.5) * .07, 1.02, 2.46, NEG48));
+      P.push(esf(.06, s * .72, 1.24, .22, 0xf0c030)); // broche de la capa
+    });
+    // cabeza en la trompa mirando adelante: casco, mentón marcado, antifaz y ojos que brillan
+    Q.push(esf(.27, 0, 1.0, 2.0, 1, .95, .9, 1.15)); Q.push(esf(.14, 0, .8, 2.12, 1, 1, .8, 1)); Q.push(pua(.07, .34, 0, 1.27, 1.9, 2, -.6));
+    P.push(lamina([[-.2, .0], [.2, .0], [.24, .1], [0, .2], [-.24, .1]], .02, NEG48, M(0, .98, 2.25)));
+    lados(s => B.push(lamina([[.03, .03], [.12, .05], [.1, -.04], [.02, -.02]].map(p => [p[0] * s, p[1]]), .012, 0x35b4ff, M(0, 1.0, 2.27))));
+    // estrella original en el pecho
+    const E = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? .1 : .23, t = i * PI / 5; E.push([Math.sin(t) * r, Math.cos(t) * r]); } const inc = -PI / 2 + Math.atan((cap(zc - .2) - cap(zc + .2)) / .4); P.push(cil(.275, .275, .02, 32, 0, cap(zc) - .02, zc, NEG48, inc + PI / 2)); Q.push(lamina(E, .016, 2, M(0, cap(zc) - .008, zc, 1, 1, 1, inc)));
+    // capa de tela fina: nace en los hombros, pasa sobre el techo, cae a los costados y ondea hacia atrás
+    const g = new THREE.PlaneGeometry(1, 1, 12, 36), q = g.attributes.position;
+    for (let i = 0; i < q.count; i++) { const u = q.getX(i) + .5, v = .5 - q.getY(i), a = u * 2 - 1, t = v, edge = Math.abs(a) > .98 ? Math.sin(t * 31) * .05 * t : 0; const X = a * (.72 + .3 * t) + edge, Y = 1.22 + .37 * (1 - a * a) * (1 - .3 * t) - .04 * t + .09 * Math.sin(t * 12 + a * 3) * t * t, Z = .25 - 2.85 * t; q.setXYZ(i, X, Y, Z); }
+    g.computeVertexNormals(); Q.push({ g, c: 2, m: M(0, 0, 0) });
+    // propulsores atrás
+    lados(s => { P.push(cil(.085, .1, .4, 18, s * .3, .42, F.b - .02, 0xb9bec4, PI / 2)); B.push({ g: new THREE.ConeGeometry(.075, .42, 14).rotateX(-PI / 2), c: 0x35b4ff, m: M(s * .3, .42, F.b - .42) }, { g: new THREE.ConeGeometry(.045, .28, 12).rotateX(-PI / 2), c: 0xf4fbff, m: M(s * .3, .42, F.b - .36) }); });
   },
-  49: ({ F, P, Q, B, barra, cap }) => { // Villano: pinchos, ojos que brillan, sonrisa y rayo de la muerte
-    const V = 0x9dff2a, AC = 0x5b6069; lados(s => { for (let i = 0; i < 5; i++) { const { p, n } = enChapa(F, .55 - i * .27, .5, .05)(s); P.push(pua(.04, .16, p.x + n.x * .04, p.y, p.z, AC, 0, -s * PI / 2)); } for (let i = 0; i < 5; i++) { const z = -.1 - i * .2; P.push(pua(.045, .2 + i * .025, s * .5, alto(F, z) + .06, z, AC, -.5, -s * .3)); } Q.push({ g: perfil([[.25, 0], [-.1, .28], [-.5, .62], [-.36, .22], [-.4, 0]], .035, .005), c: 2, m: M(s * .72 - .017, 1.0, -1.72) });
-      const z = 1.72, c = cap(z), i = -PI / 2 + Math.atan((cap(z - .2) - cap(z + .2)) / .4); B.push(lamina([[.12, -.1], [.2, -.13], [.5, .02], [.56, .12]].map(p => [p[0] * s, p[1]]), .02, V, M(0, c - .015, z, 1, 1, 1, i))); });
-    const N = 11; for (let i = 0; i < N; i++) { const x = (i / (N - 1) * 2 - 1) * .6, h = .4 + .1 * x * x / .36, p = sobre(F, uFx(F, x) || .001, h, .025); B.push({ g: new THREE.ConeGeometry(.042, .11, 4), c: V, m: M(p.x, h, p.z, 1, 1, .4, i % 2 ? PI : 0) }); }
-    const y = alto(F, -.75); P.push(cil(.16, .2, .1, 20, 0, y + .05, -.75, AC), cil(.09, .1, .5, 16, 0, y + .24, -.72, 0x23252b, PI / 2 - .12), cil(.035, .06, .4, 14, 0, y + .3, -.3, AC, PI / 2 - .12)); for (let i = 0; i < 3; i++) B.push(aro(.105 - i * .015, .016, 0, y + .25 + i * .025, -.62 + i * .16, V, -.12)); B.push(esf(.055, 0, y + .325, -.08, V)); barra([[.1, y + .2, -.95], [.24, y + .16, -1.05], [.16, y + .05, -.92]], .016, 0x7a2bd0); barra([[-.1, y + .2, -.95], [-.24, y + .16, -1.05], [-.16, y + .05, -.92]], .016, 0x7a2bd0);
+  49: ({ F, P, Q, B, giran, barra, cap }) => { // Villano: mandíbula con colmillos, cejas y ojos rasgados, cúpula de laboratorio, cuello curvo, aletas limpias y rayo montado de costado
+    const V = 0x9dff2a, AC = 0x5b6069, BR = 0xb08040, GL = 0x9fd8ff, zc = -.2, base = alto(F, zc) + .02, zf = F.a;
+    // mandíbula inferior adelantada con volumen propio, y colmillos de los dos lados
+    Q.push({ g: blanda(.84, .16, .7, (x, y, z) => [x * (1 - .1 * (z + 1)), y - .03 * x * x, z], [8, 2, 6]), c: 2, m: M(0, .32, zf - .5, 1, 1, 1, -.1) });
+    for (const x of [-.36, -.14, .14, .36]) { const p = sobre(F, uFx(F, x) || .001, .36, .03); P.push(pua(.045, .22, p.x, p.y, p.z, 0xf4f4f1, PI / 2 - .3, 0, 6)); }
+    for (const x of [-.3, -.12, .12, .3]) { const p = sobre(F, uFx(F, x) || .001, .47, .04); P.push(pua(.04, .18, p.x, p.y, p.z, 0xf4f4f1, -PI / 2 + .35, 0, 6)); }
+    // boca encendida y sonrisa torcida
+    { const p = sobre(F, 0, .47, .03); B.push(lamina([[-.56, .04], [-.25, -.07], [.08, -.11], [.42, -.03], [.6, .1], [.52, .13], [.38, .04], [.05, .0], [-.22, .02], [-.5, .1]], .02, V, M(p.x, p.y, p.z, 1, 1, 1, -.3))); }
+    // cejas en relieve y ojos rasgados metidos en la chapa
+    lados(s => { const y = cap(1.85), o = M(s * .36, y + .04, 1.85, s, 1, 1, -.75, 0, 0), T3 = (L, d, c, dy, dz) => lamina(L, d, c, o.clone().multiply(M(0, dy, dz))); P.push(esf(.2, s * .36, y - .02, 1.78, NEG, 1.25, .55, .8)); B.push(T3([[-.2, -.02], [.02, -.09], [.22, .02], [.2, .11], [-.18, .02]], .03, V, 0, .02)); P.push(T3([[-.02, -.05], [.04, -.05], [.05, .05], [0, .03]], .05, 0x111111, 0, .02)); Q.push(T3([[-.26, 0], [.26, .13], [.25, .22], [-.27, .07]], .1, 3, .02, 0)); });
+    // cúpula de laboratorio: base de bronce, costillas de acero y tubos adentro que brillan
+    P.push(cil(.66, .7, .1, 24, 0, base - .03, zc, BR), esf(.62, 0, base, zc, GL, 1, .62, 1.05));
+    for (let k = 0; k < 6; k++) { const phi = k * PI / 6, pts = []; for (let t = 0; t <= PI / 2 + .01; t += PI / 10) pts.push(new V3(.63 * Math.cos(t) * Math.cos(phi), base + .39 * Math.sin(t), zc + .66 * Math.cos(t) * Math.sin(phi))); P.push(tubo(pts, .013, AC, false, 20, 4)); }
+    P.push(aro(.63, .025, 0, base + .01, zc, BR, PI / 2));
+    P.push(tubo([new V3(0, base, zc), new V3(0, base + .3, zc - .05), new V3(0, base + .34, zc)], .03, 0x7a2bd0, false, 10, 6));
+    B.push(esf(.1, 0, base + .2, zc, V), esf(.06, .24, base + .14, zc + .2, V), esf(.06, -.22, base + .16, zc - .18, V), esf(.05, -.12, base + .05, zc + .3, V));
+    // rayo de la muerte: de costado, con horquilla, antena y bobinas concéntricas que giran
+    const rx = .3, yr = base + .62, zr = zc + .05;
+    P.push(cil(.1, .12, .18, 16, rx, base + .3, zr, AC), tubo([new V3(rx - .14, base + .32, zr - .12), new V3(rx - .1, yr - .02, zr), new V3(rx, yr, zr + .05)], .02, AC, false, 12, 5), tubo([new V3(rx + .14, base + .32, zr - .12), new V3(rx + .1, yr - .02, zr), new V3(rx, yr, zr + .05)], .02, AC, false, 12, 5));
+    P.push(cil(.07, .09, 1.1, 16, rx, yr, zr + .1, AC, PI / 2), cil(.2, .2, .02, 20, rx, yr + .18, zr - .25, 0x9fd8ff, PI / 2));
+    barra([[rx, yr + .1, zr - .2], [rx, yr + .48, zr - .3]], .01, AC);
+    B.push(esf(.09, rx, yr, zr + .7, V));
+    for (let i = 0; i < 4; i++) giran.push({ L: [aro(.12 + .02 * (i % 2), .02, 0, 0, zr - .05 + i * .22, V)], m: M(rx, yr, 0), v: i % 2 ? -2.2 : 2.2 });
+    // cuello curvo que envuelve la cabina por atrás, con forro del segundo color y puntas altas
+    for (const dentro of [0, 1]) { // dos caras: negro por fuera, segundo color por dentro
+      const g = new THREE.PlaneGeometry(1, 1, 28, 6), q = g.attributes.position;
+      for (let i = 0; i < q.count; i++) { const a = q.getX(i) * 2, v = q.getY(i) + .5, al = .2 + .62 * Math.abs(a) ** 3, r = .7 + .24 * v * v - dentro * .012, t = a * 1.95; q.setXYZ(i, Math.sin(t) * r, base - .12 + v * al, zc - Math.cos(t) * r * 1.05); }
+      if (!dentro) { const x = g.index.array; for (let i = 0; i < x.length; i += 3) [x[i], x[i + 1]] = [x[i + 1], x[i]]; } g.computeVertexNormals(); Q.push({ g, c: dentro ? 2 : 3, m: M() });
+    }
+    // aletas traseras grandes y limpias, saliendo de los costados
+    lados(s => Q.push(lamina([[-1.1, .8], [-1.3, 1.22], [-1.55, 1.0], [-1.8, 1.3], [-2.05, 1.0], [-2.3, .9], [-2.2, .72], [-1.1, .72]], .05, 2, M(s * .5 + .025, 0, 0, 1, 1, 1, 0, -PI / 2))));
+    // pinchos sobre los hombros
+    lados(s => { for (let i = 0; i < 3; i++) { const z = -.3 - i * .32; P.push(pua(.055, .3, s * .62, alto(F, z) - .02, z, AC, 0, -s * .5)); } });
   },
   50: ({ F, P, Q, B, barra, cap }) => { // Hechicera: el techo es el sombrero, guardabarros redondos, caldero atrás, escoba y cristales
     const VI = 0x3b1a66, T = 0x4dffe0, y = alto(F, -.4) - .06, z0 = -.4;
@@ -441,74 +489,142 @@ Object.assign(EXTRA, {
     // nariz larga con verruga y ojos rasgados
     const zf = F.a; P.push({ g: new THREE.ConeGeometry(.12, .42, 14).rotateX(PI / 2 + .35), c: VI, m: M(0, .74, zf + .14) }, esf(.035, .06, .78, zf + .12, 0xd9a83a));
   },
-  51: ({ F, P, Q, barra, cap }) => { // Caballero: yelmo con penacho, lanza, escudos, remaches y estandarte
-    const y = alto(F, -.35), AC = 0xb9c0c8, OS = 0x6f7780, ORO = 0xd9a83a; P.push(cil(.24, .26, .24, 24, 0, y + .12, -.35, AC), { g: new THREE.SphereGeometry(.24, 24, 10, 0, PI * 2, 0, PI / 2), c: AC, m: M(0, y + .24, -.35) }, caja(.36, .035, .1, 0, y + .2, -.13, 0x08090a), caja(.03, .26, .03, 0, y + .16, -.09, ORO), aro(.255, .018, 0, y + .02, -.35, ORO, PI / 2)); lados(s => { P.push(cil(.035, .035, .03, 12, s * .245, y + .22, -.3, ORO, 0, PI / 2)); for (let i = 0; i < 3; i++) P.push(caja(.02, .05, .01, s * (.06 + i * .04), y + .1, -.105 - i * .015, 0x08090a)); });
-    for (let i = 0; i < 12; i++) { const t = i / 11; Q.push(esf(.075 + .035 * Math.sin(t * PI), 0, y + .47 + .1 * Math.sin(t * PI) - t * t * .3, -.27 - t * .52, 2, .7, 1.1, 1)); }
-    barra([[.74, 1.16, -1.5], [.74, 1.13, .4], [.74, 1.1, 1.5]], .03, 0xf4f4f1); for (let i = 0; i < 9; i++) P.push(cil(.0335, .0335, .1, 10, .74, 1.155 - i * .005, -1.2 + i * .28, 0xc8281e, PI / 2)); P.push({ g: new THREE.ConeGeometry(.055, .34, 12).rotateX(PI / 2), c: AC, m: M(.74, 1.095, 1.66) }, { g: new THREE.ConeGeometry(.13, .2, 18).rotateX(PI / 2), c: OS, m: M(.74, 1.158, -.95) }, caja(.1, .12, .05, .72, 1.07, -.3, OS), caja(.1, .12, .05, .72, 1.03, .8, OS));
-    const S = (k, c, d, m) => lamina([[-.2, .2], [0, .24], [.2, .2], [.19, -.02], [.1, -.18], [0, -.27], [-.1, -.18], [-.19, -.02]].map(p => [p[0] * k, p[1] * k]), d, c, m); lados(s => { const { p, n } = enChapa(F, -.62, .68, .01)(s), m = M(p.x, p.y, p.z, 1, 1, 1, 0, Math.atan2(n.x, n.z)); P.push(S(1, ORO, .02, m)); Q.push(S(.88, 2, .034, m)); P.push(lamina([[-.02, .17], [.02, .17], [.02, -.2], [-.02, -.2]], .046, 0xf4f4f1, m), lamina([[-.14, .06], [.14, .06], [.14, .02], [-.14, .02]], .046, 0xf4f4f1, m)); for (const z of [.72, .5, .28, -1.0]) for (const v of [.42, .88]) { const q = enChapa(F, z, v, .004)(s).p; P.push(esf(.02, q.x, q.y, q.z, OS)); } });
-    P.push(cil(.014, .014, 1.0, 8, -.6, 1.48, -1.65, ORO), esf(.035, -.6, 2.0, -1.65, ORO)); Q.push({ g: perfil([[0, .22], [-.62, .16], [-.42, .02], [-.62, -.12], [0, -.16]], .012, .003), c: 2, m: M(-.606, 1.74, -1.67) });
-    const zf = F.a + .05; P.push(caja(1.0, .04, .05, 0, .8, zf, OS), caja(1.0, .04, .05, 0, .42, zf, OS)); for (let i = 0; i < 9; i++) { const x = -.44 + i * .11; P.push(cil(.013, .013, .4, 8, x, .61, zf, AC), pua(.024, .08, x, .38, zf, AC, PI)); }
+  51: ({ F, P, Q, barra, cap }) => { // Caballero: caballo de justa hecho auto. Testera de acero y crin en la trompa, gualdrapa de tela con borde ondulado, yelmo con visera y penacho, hombreras, lanza, escudo y estandarte
+    const y = alto(F, -.3), AC = 0xb9c0c8, OS = 0x6f7780, ORO = 0xd9a83a, NG = 0x08090a, hy = z => 1.42 - .41 * (z - 1.5);
+    // cabeza de caballo: cráneo ancho y hocico largo que baja en diagonal
+    const loft = (A, c, L = P) => { const g = new THREE.CylinderGeometry(1, 1, 1, 16, A.length - 1), q = g.attributes.position, n = A.length - 1; for (let i = 0; i < q.count; i++) { const k = Math.round((.5 - q.getY(i)) * n), [y0, z0, w, h] = A[k], [ya, za] = A[Math.max(0, k - 1)], [yb, zb] = A[Math.min(n, k + 1)], l = Math.hypot(yb - ya, zb - za), x = q.getX(i), v = q.getZ(i); q.setXYZ(i, x * w, y0 + v * h * (zb - za) / l, z0 - v * h * (yb - ya) / l); } g.computeVertexNormals(); L.push({ g, c, m: M() }); };
+    loft([[.8, .62, .34, .3], [1.02, .82, .27, .31], [1.26, 1.03, .2, .27], [1.46, 1.22, .15, .2], [1.54, 1.32, .1, .12]], 1, Q); // cuello arqueado
+    loft([[1.6, 1.2, .08, .06], [1.57, 1.28, .15, .15], [1.45, 1.47, .175, .21], [1.31, 1.68, .14, .165], [1.17, 1.89, .11, .125], [1.05, 2.07, .115, .125], [.97, 2.19, .1, .1], [.94, 2.24, .03, .03]], 1, Q);
+    lados(s => { P.push(esf(.028, s * .085, 1.05, 2.17, NG)); }); P.push({ g: new THREE.TorusGeometry(.135, .016, 6, 18), c: ORO, m: M(0, 1.17, 1.89, .95, 1.02, 1, .72) }, { g: new THREE.TorusGeometry(.2, .016, 6, 18), c: ORO, m: M(0, 1.45, 1.47, .93, 1.08, 1, .6) });
+    // testera de acero sobre la frente, con ojos y orejas
+    P.push({ g: perfil([[-.1, .4], [.1, .4], [.12, .1], [.06, -.42], [-.06, -.42], [-.12, .1]], .03, .008).rotateY(-PI / 2), c: AC, m: M(0, 1.5, 1.74, 1, 1, 1, -.98) }); Q.push(pua(.035, .3, 0, 1.72, 1.52, 2, .5, 0, 8)); lados(s => { P.push(esf(.04, s * .15, 1.52, 1.52, NG, .6, 1, 1.2)); Q.push(pua(.05, .2, s * .1, 1.76, 1.24, 1, -.15, -s * .2, 8)); });
+    // crin corrida a lo largo de la testa
+    for (let i = 0; i < 9; i++) { const t = i / 8, z = 1.2 - .62 * t, yc = 1.66 - .62 * t; for (const s of [-1, 0, 1]) Q.push({ g: new THREE.ConeGeometry(.065, .34, 6), c: 2, m: M(s * .05, yc + .06, z - .1, .7, 1, 1, -1.15, 0, -s * .35) }); }
+    // yelmo: visera con rejilla
+    P.push(caja(.42, .05, .05, 0, 1.08, .66, NG)); for (let i = 0; i < 5; i++) P.push(caja(.012, .1, .02, -.16 + i * .08, 1.1, .68, NG));
+    // penacho: plumas en abanico que caen hacia atrás desde la cresta del yelmo
+    for (let i = 0; i < 9; i++) { const k = i - 4, dz = -.42 - Math.abs(k) * .03, a = -1.05; Q.push({ g: new THREE.ConeGeometry(.07, .8, 8), c: i % 2 ? 2 : 1, m: M(k * .04, y + .02 + .2 * Math.cos(a), -.2 + .22 * Math.sin(a) + (dz + .2) * 0, 1, 1, 1, a, 0, -k * .14) }); }
+    // hombreras de placas sobre las ruedas
+    for (const z of [RZ, -RZ]) lados(s => { P.push(esf(.2, s * (F.w + .02), .8, z, AC, .45, .8, 1.1)); P.push(esf(.16, s * (F.w + .05), .84, z, OS, .4, .7, 1)); });
+    // gualdrapa de tela en los flancos, con borde ondulado que deja ver las ruedas
+    const G = []; for (let z = .2; z <= 1.6; z += .07) G.push([z, (Math.abs(z - RZ) < .5 ? .88 : .52) + .05 * Math.abs(Math.sin(z * 26))]);
+    const gp = [[.2, .97], [1.6, .97], ...G.reverse()];
+    lados(s => { Q.push({ g: perfil(gp, .02, .004), c: 2, m: M(s > 0 ? F.w + .03 : -F.w - .05) }); });
+    // lanza a un costado, con pendón de colores del garage
+    Q.push({ ...tubo([[.97, .95, -1.9], [.97, .95, .6], [.97, .95, 2.45]].map(p => new V3(...p)), .028, 2, false, 14, 6), m: M() }); P.push({ g: new THREE.ConeGeometry(.05, .24, 10).rotateX(PI / 2), c: AC, m: M(.97, .95, 2.56) });
+    Q.push({ g: perfil([[-1.95, .95], [-1.25, .94], [-1.6, .72]], .02, .004), c: 1, m: M(.96) });
+    // escudo con banda diagonal, a cada lado
+    const S = (k, c, d, m) => lamina([[-.2, .2], [0, .24], [.2, .2], [.19, -.02], [.1, -.18], [0, -.27], [-.1, -.18], [-.19, -.02]].map(p => [p[0] * k, p[1] * k]), d, c, m);
+    lados(s => { const { p, n } = enChapa(F, -.62, .68, .01)(s), m = M(p.x, p.y, p.z, 1, 1, 1, 0, Math.atan2(n.x, n.z)); P.push(S(1, ORO, .02, m)); Q.push(S(.88, 1, .034, m)); Q.push(lamina([[-.19, .19], [-.1, .23], [.19, -.12], [.1, -.2]], .046, 2, m)); });
+    // estandarte en el baúl: asta de acero y paño de colores
+    P.push(cil(.014, .014, 1.04, 8, 0, 1.5, -1.5, AC)); Q.push({ g: perfil([[-1.5, 1.98], [-.9, 1.84], [-1.5, 1.62]], .02, .004), c: 1, m: M(-.01) });
+    Q.push({ g: perfil([[-1.4, 1.9], [-1.3, 1.9], [-1.3, 1.6], [-1.4, 1.6]], .024, .004), c: 2, m: M(.01) });
   },
-  52: ({ F, P, Q, cap }) => { // Cantero: cóndor tallado a golpes en granito, con sillares, almenas y alas de piedra
+  52: ({ F, P, Q, cap }) => { // Cantero: fortaleza de granito con cabeza de cóndor, torreón con almenas y alas de piedra
     const T = [0xd2cfc6, 0xb9b8b3, 0xc6c2b7, 0xa2a4a5, 0xdedbd2], OS = 0x74787c, ORO = 0xb98f3a; let sm = 77; const az = () => (sm = sm * 16807 % 2147483647) / 2147483647;
-    // sillar: bloque con las puntas corridas y caras planas, como cortado a cincel
+    // sillar: bloque grande con caras planas, como cortado a cincel; t bajo para las piezas finas
     const roca = (w, h, d, m, c = T[az() * 5 | 0], t = .13) => { const e = new THREE.BoxGeometry(w, h, d, 2, 2, 2), p = e.attributes.position, memo = {}; for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)], q = memo[v.map(x => x.toFixed(3) * 1 || 0).join()] ||= [az() - .5, az() - .5, az() - .5], k = (Math.abs(v[0]) > w * .4) + (Math.abs(v[1]) > h * .4) + (Math.abs(v[2]) > d * .4) > 1 ? .9 : 1.03; p.setXYZ(i, v[0] * k + q[0] * w * t, v[1] * k + q[1] * h * t, v[2] * k + q[2] * d * t); } const g = e.toNonIndexed(); g.computeVertexNormals(); P.push({ g, c, m }); };
-    // arcos de dovelas sobre las ruedas y zócalo
-    lados(s => { for (const z of [RZ, -RZ]) for (let i = 0; i < 7; i++) { const a = PI * (.03 + .94 * i / 6), r = RA + .075; roca(.17, .2, .235, M(s * (F.w + .02), RR + Math.sin(a) * r, z + Math.cos(a) * r, 1, 1, 1, PI / 2 - a), i === 3 ? ORO : undefined); } for (let i = 0; i < 4; i++) roca(.16, .15, .34, M(s * (F.w + .01), .27, .5 - i * .335)); });
-    // paragolpes y capot de bloques
-    for (let i = 0; i < 5; i++) { roca(.36, .25, .24, M(-.7 + i * .35, .35, F.a + .04)); roca(.38, .22, .2, M(-.7 + i * .35, .4, F.b - .04)); }
-    for (let f = 0; f < 3; f++) for (let i = 0; i < 4; i++) { const z = 1.0 + f * .3; roca(.39, .09, .28, M(-.6 + i * .4 + (f % 2 ? .05 : -.05), cap(z) + .0, z)); }
-    // techo: losa y almenas
-    const y = alto(F, -.5); for (let i = 0; i < 4; i++) roca(1.16, .1, .4, M(0, y + .035, -.02 - i * .4)); lados(s => { for (let i = 0; i < 5; i++) roca(.17, .2, .19, M(s * .5, y + .16, .02 - i * .32)); });
-    // campana entre dos pilares
-    lados(s => roca(.12, .36, .16, M(s * .2, y + .24, -.75))); roca(.58, .12, .2, M(0, y + .46, -.75)); P.push({ g: new THREE.LatheGeometry([[.02, .2], [.055, .185], [.07, .1], [.09, .03], [.115, 0]].map(p => new THREE.Vector2(...p)), 9), c: ORO, m: M(0, y + .19, -.75) });
-    // cabeza: bloques encimados, pico partido en dos planos
-    const zf = F.a - .1, yf = cap(zf) + .12; roca(.42, .3, .42, M(0, yf, zf - .06), OS, .1); roca(.3, .12, .46, M(0, yf + .18, zf - .12), 0x8b8f92, .12); roca(.25, .2, .28, M(0, yf - .01, zf + .24), ORO, .08); roca(.19, .26, .15, M(0, yf - .12, zf + .4, 1, 1, 1, .25), ORO, .08);
-    lados(s => { roca(.09, .07, .22, M(s * .2, yf + .1, zf + .02, 1, 1, 1, .15), 0x5d6165, .1); Q.push({ g: new THREE.BoxGeometry(.03, .055, .07), c: 4, m: M(s * .212, yf + .025, zf + .04) }); }); for (let i = 0; i < 7; i++) { const t = (i / 6 * 2 - 1); roca(.22, .19, .2, M(t * .56, cap(zf - .42) + .07, zf - .36 - t * t * .16, 1, 1, 1, 0, t * .5), T[i % 2 ? 4 : 0]); }
-    // alas: pocas plumas, gruesas y facetadas
-    const pluma = (s, x, largo, an, ang, c) => { const b = M(s * x, .93, -.52).multiply(new THREE.Matrix4().makeRotationZ(-s * .17)).multiply(new THREE.Matrix4().makeRotationX(ang)); roca(.085, an, largo, b.clone().multiply(M(0, 0, -largo / 2)), c, .09); roca(.1, an * .82, .17, b.clone().multiply(M(0, 0, -largo - .05)), ORO, .16); };
-    lados(s => { for (let i = 0; i < 5; i++) pluma(s, .95, 1.4 - i * .12, .2, .1 + i * .19, T[i % 2 ? 1 : 4]); for (let i = 0; i < 4; i++) pluma(s, 1.02, .78 - i * .07, .18, .17 + i * .21, T[i % 2 ? 2 : 3]); roca(.22, .32, .32, M(s * .98, .95, -.5), T[0], .16); Q.push({ g: new THREE.CylinderGeometry(.075, .085, .05, 6), c: 4, m: M(s * 1.1, .95, -.5, 1, 1, 1, 0, 0, PI / 2) }); });
-    // contrafuertes escalonados atrás
-    lados(s => { for (let i = 0; i < 2; i++) roca(.17, .26, .17, M(s * .4, .6 + i * .22, F.b - .08 + i * .05)); });
+    // pasarruedas: dovelas de arco y zócalo de sillares grandes
+    lados(s => { for (const z of [RZ, -RZ]) for (let i = 0; i < 7; i++) { const a = PI * (.03 + .94 * i / 6), r = RA + .075; roca(.17, .2, .235, M(s * (F.w + .02), RR + Math.sin(a) * r, z + Math.cos(a) * r, 1, 1, 1, PI / 2 - a), i === 3 ? ORO : undefined); } roca(.2, .34, 1.9, M(s * (F.w + .01), .3, -.2), undefined, .05); });
+    // paragolpes macizos, dos hiladas
+    for (let i = 0; i < 3; i++) { roca(.6, .28, .3, M(-.6 + i * .6, .3, F.a + .03)); roca(.56, .2, .28, M(-.6 + i * .6, .5, F.a - .06)); }
+    // capot en tres escalones de bloque, cada uno un poco más alto hacia el torreón
+    for (let i = 0; i < 3; i++) { const z = 1.45 - i * .42, h = .3; roca(1.2, h, .44, M(0, cap(z) + h / 2 - .06, z), undefined, .03); }
+    // cuello de piedra y collar de bloques que unen la cabeza al capot
+    const zf = F.a - .2, yf = cap(zf) + .4; roca(.5, .6, .46, M(0, cap(zf - .3) + .24, zf - .26), undefined, .04); roca(.66, .12, .6, M(0, yf - .26, zf - .06), 0x8b8f92, .04);
+    // torreón: losa maciza que envuelve el techo, con almenas anchas pegadas a sus esquinas
+    const yT = alto(F, -.45); roca(1.3, .34, 1.0, M(0, yT - .05, -.4), undefined, .03); for (const z of [.02, -.82]) lados(s => roca(.34, .3, .36, M(s * .47, yT + .22, z), undefined, .05)); roca(.4, .28, .34, M(0, yT + .2, -.4), T[0], .05);
+    // campana entre dos pilares del torreón
+    lados(s => roca(.14, .34, .18, M(s * .18, yT + .34, -.4))); roca(.56, .12, .24, M(0, yT + .5, -.4)); P.push({ g: new THREE.LatheGeometry([[.02, .2], [.055, .185], [.07, .1], [.09, .03], [.115, 0]].map(p => new THREE.Vector2(...p)), 9), c: ORO, m: M(0, yT + .24, -.4) });
+    // cabeza de cóndor: cráneo macizo, ceja, cresta apoyada en el cráneo y pico ganchudo en tres facetas
+    roca(.6, .5, .56, M(0, yf, zf - .08), OS, .06); roca(.46, .16, .6, M(0, yf + .3, zf - .1), 0x8b8f92, .05); roca(.36, .3, .4, M(0, yf - .04, zf + .34), ORO, .05); roca(.26, .22, .3, M(0, yf - .22, zf + .6, 1, 1, 1, .45), ORO, .05); roca(.18, .18, .2, M(0, yf - .38, zf + .72, 1, 1, 1, .9), ORO, .05);
+    for (let i = 0; i < 4; i++) roca(.14, .28, .2, M(0, yf + .36, zf - .2 - i * .18, 1, 1, 1, -.35), i % 2 ? T[4] : T[0], .05);
+    lados(s => { roca(.1, .08, .24, M(s * .26, yf + .14, zf + .06, 1, 1, 1, .15), 0x5d6165, .05); Q.push({ g: new THREE.BoxGeometry(.03, .06, .07), c: 4, m: M(s * .28, yf + .06, zf + .14) }); });
+    // alas: dos hileras de plumas largas y gruesas por lado, desde el hombro hasta pasar la cola; punta del segundo color
+    const pluma = (s, x, largo, an, ang, c) => { const b = M(s * x, .93, -.52).multiply(new THREE.Matrix4().makeRotationZ(-s * .17)).multiply(new THREE.Matrix4().makeRotationX(ang)); roca(.11, an, largo, b.clone().multiply(M(0, 0, -largo / 2)), c, .05); roca(.13, an * .8, .2, b.clone().multiply(M(0, 0, -largo - .06)), ORO, .08); };
+    lados(s => { for (let i = 0; i < 7; i++) pluma(s, .92, 1.5 - i * .1, .3, .05 + i * .1, T[i % 2 ? 1 : 4]); for (let i = 0; i < 7; i++) pluma(s, .98, 1.3 - i * .1, .26, .14 + i * .1, T[i % 2 ? 2 : 3]); Q.push({ g: new THREE.CylinderGeometry(.075, .085, .05, 6), c: 4, m: M(s * 1.1, .95, -.5, 1, 1, 1, 0, 0, PI / 2) }); });
+    // contrafuertes inclinados atrás
+    lados(s => { for (let i = 0; i < 2; i++) roca(.2, .34 - i * .05, .2, M(s * .44, .58 + i * .26, F.b - .06 + i * .02, 1, 1, 1, -.3 + i * .05), undefined, .05); });
   },
-  53: ({ F, P, Q, B, barra, cap }) => { // La Roñosa: rata de cloaca. Todo torcido y nada igual de los dos lados
-    const PI1 = 0xd79a90, PI2 = 0xb8746e, PE = [0x5a4e44, 0x6f6156, 0x4a4038, 0x7d6e60], DI = 0xd9b23c, BA = 0x9adf2a; let sm = 131; const az = () => (sm = sm * 16807 % 2147483647) / 2147483647, y = alto(F, -.3);
-    // mechones pegoteados en el lomo, con claros
-    for (let i = 0; i < 210; i++) { const z = .1 - az() * 2.0, x = (az() * 2 - 1) * .56; if (Math.sin(x * 7 + 1) * Math.cos(z * 4.3) > .35) continue; const Y = z > -1.75 ? alto(F, z) : cap(z); P.push(pua(.035 + az() * .035, .13 + az() * .17, x, Y + .05, z, PE[az() * 4 | 0], -.9 - az() * .6, (az() - .5) * 1.3, 4)); }
-    for (let i = 0; i < 46; i++) { const s = az() < .5 ? -1 : 1, q = enChapa(F, .7 - az() * 2.3, .84 + az() * .1, .01)(s); P.push(pua(.03, .15, q.p.x, q.p.y, q.p.z, PE[az() * 4 | 0], -1.2, -s * (.5 + az() * .5), 4)); }
-    // hocico largo, chueco, con nariz húmeda y encías
-    const zf = F.a - .1, yh = .73; P.push(esf(.36, .02, yh, zf - .12, PI1, 1.15, .62, 1.1), esf(.24, .05, yh + .01, zf + .24, PI1, 1.05, .72, 1.25), esf(.1, .08, yh + .07, zf + .53, 0x8a3f48, 1.25, .85, .8), esf(.028, .02, yh + .06, zf + .6, 0x2a1014), esf(.028, .14, yh + .06, zf + .6, 0x2a1014), esf(.2, .03, yh - .17, zf + .14, 0x4a1620, 1.05, .45, 1.2), esf(.18, .0, yh - .29, zf + .06, PI2, 1.05, .4, 1.2));
-    const diente = (x, w, h, a, c, z = zf + .4) => P.push(caja(w, h, .045, x, yh - .16 - h / 2 + .03, z, c, -.12, 0, a)); diente(-.01, .085, .27, .12, DI); diente(.1, .075, .19, -.22, 0xb98d2a); diente(-.13, .035, .09, .3, 0x8a6a2a, zf + .33); diente(.21, .03, .1, -.35, DI, zf + .32); P.push(caja(.06, .13, .04, .05, yh - .27, zf + .24, DI, .1, 0, .15)); B.push(caja(.014, .2, .014, .16, yh - .3, zf + .36, BA), esf(.024, .16, yh - .41, zf + .36, BA, 1, 1.4, 1));
-    lados(s => { for (let i = 0; i < 4; i++) { const x = s * .22 + .05, k = az() * .2; barra([[x, yh + .02 - i * .03, zf + .28], [x + s * .28, yh + .1 - i * .07 + k, zf + .24], [x + s * (.42 + k), yh - .02 - i * .09, zf + .1 + k]], .006, 0x1d1a18); } });
+  53: ({ F, P, Q, B, barra, cap }) => { // La Roñosa: rata de cloaca. Lomo jorobado, hocico torcido, ancas desparejas, cola que sale del centro
+    const PI1 = 0xd79a90, PI2 = 0xb8746e, PE = [0x5a4e44, 0x6f6156, 0x4a4038, 0x7d6e60], DI = 0xd9b23c, BA = 0x9adf2a; let sm = 131; const az = () => (sm = sm * 16807 % 2147483647) / 2147483647, y = alto(F, -.3), ye = cap(.95);
+    // manojos de pelo pegoteado: base metida en la chapa, densos en el espinazo y ralos a los lados
+    for (let i = 0; i < 40; i++) { const z = .1 - az() * 2.0, x = (az() * 2 - 1) * .56; if (az() < Math.abs(x) / .56 * .85) continue; const Y = z > -1.75 ? alto(F, z) : cap(z), c = PE[az() * 4 | 0]; for (let k = 0; k < 4; k++) P.push(pua(.035 + az() * .03, .13 + az() * .15, x + (az() - .5) * .05, Y - .02, z + (az() - .5) * .08, c, -.9 - az() * .5, (az() - .5) * 1.2, 4)); }
+    for (let i = 0; i < 26; i++) { const s = az() < .5 ? -1 : 1, q = enChapa(F, .7 - az() * 2.3, .84 + az() * .1, .01)(s); P.push(pua(.03, .15, q.p.x, q.p.y, q.p.z, PE[az() * 4 | 0], -1.2, -s * (.5 + az() * .5), 4)); }
+    // hocico largo, más torcido, con nariz húmeda y encías
+    const zf = F.a - .05, yh = .7; P.push(esf(.34, .02, yh, zf - .14, PI1, 1.15, .62, 1.1), esf(.22, .07, yh + .01, zf + .2, PI1, 1.05, .72, 1.25), esf(.1, .14, yh + .05, zf + .48, 0x8a3f48, 1.25, .85, .8), esf(.026, .1, yh + .05, zf + .54, 0x2a1014), esf(.026, .2, yh + .05, zf + .52, 0x2a1014), esf(.2, .03, yh - .17, zf + .1, 0x4a1620, 1.05, .45, 1.2), esf(.18, .0, yh - .29, zf + .02, PI2, 1.05, .4, 1.2));
+    const diente = (x, w, h, a, c, z = zf + .4) => P.push(caja(w, h, .045, x, yh - .16 - h / 2 + .03, z, c, -.12, 0, a)); diente(.0, .085, .27, .12, DI); diente(.12, .075, .19, -.22, 0xb98d2a); diente(-.12, .035, .09, .3, 0x8a6a2a, zf + .33); diente(.2, .03, .1, -.35, DI, zf + .3); P.push(caja(.06, .13, .04, .05, yh - .27, zf + .22, DI, .1, 0, .15)); B.push(caja(.014, .2, .014, .16, yh - .3, zf + .32, BA), esf(.024, .16, yh - .41, zf + .32, BA, 1, 1.4, 1));
+    lados(s => { for (let i = 0; i < 4; i++) { const x = s * .22 + .05, k = az() * .2; barra([[x, yh + .02 - i * .03, zf + .26], [x + s * .28, yh + .1 - i * .07 + k, zf + .22], [x + s * (.42 + k), yh - .02 - i * .09, zf + .08 + k]], .006, 0x1d1a18); } });
     // ojos: uno saltón e inyectado, el otro chico y nublado
     const zo = 1.5, yo2 = cap(zo); P.push(esf(.21, .36, yo2 + .1, zo, PI2, 1.05, .9, 1), esf(.18, .37, yo2 + .14, zo + .06, 0xe9dfae), esf(.045, .385, yo2 + .17, zo + .235, 0x0b0a08), esf(.13, -.36, yo2 + .03, zo + .04, PI2, 1.1, .8, 1), esf(.09, -.36, yo2 + .06, zo + .1, 0xcfd6c4), esf(.028, -.375, yo2 + .07, zo + .185, 0x4a4a44)); Q.push(esf(.085, .38, yo2 + .165, zo + .172, 4, 1, 1, .6)); for (let i = 0; i < 6; i++) { const a = i * 1.05 + .3; barra([[.37 + Math.cos(a) * .1, yo2 + .14 + Math.sin(a) * .1, zo + .2], [.37 + Math.cos(a + .2) * .165, yo2 + .14 + Math.sin(a + .2) * .165, zo + .125]], .005, 0xb0242a); }
     P.push(caja(.3, .05, .1, .36, yo2 + .31, zo + .02, PE[2], 0, 0, -.25), caja(.24, .05, .1, -.36, yo2 + .14, zo + .06, PE[2], 0, 0, -.35));
-    // orejas: una entera y venosa, la otra mordida
-    P.push(lamina([[0, 0], [-.12, .16], [-.1, .38], [.08, .5], [.28, .44], [.36, .24], [.26, .04]], .03, PI2, M(.42, y - .06, .0, 1, 1, 1, -.15, -.25, -.2)), lamina([[.05, .06], [-.05, .18], [-.03, .35], [.09, .43], [.24, .38], [.29, .22], [.2, .07]], .012, PI1, M(.425, y - .06, .034, 1, 1, 1, -.15, -.25, -.2)), lamina([[0, 0], [.1, .15], [.05, .24], [.13, .27], [.08, .36], [-.03, .3], [-.08, .4], [-.16, .27], [-.24, .3], [-.3, .12], [-.2, .02]], .03, PI2, M(-.44, y - .05, -.02, 1, 1, 1, -.3, .3, .45))); P.push(aro(.05, .01, .74, y + .1, .03, 0x9a8a4a));
-    // cola de lombriz, con anillos, un quiebre y una venda
-    const C = new THREE.CatmullRomCurve3([[0, .7, F.b + .06], [.04, .62, F.b - .2], [-.16, .66, F.b - .42], [-.42, .9, F.b - .46], [-.5, 1.2, F.b - .34], [-.34, 1.42, F.b - .42], [-.12, 1.4, F.b - .56]].map(p => new V3(...p)), false, 'centripetal'); for (let i = 0; i < 46; i++) { const p = C.getPoint(i / 45), venda = i > 25 && i < 31; P.push(esf((venda ? .072 : .085 - i * .0014) * (i % 2 ? 1 : .86), p.x, p.y, p.z, venda ? 0xc9c2a4 : i % 2 ? PI1 : PI2)); }
-    // granos, garras, moscas, parches cosidos y basura en el techo
-    for (let i = 0; i < 22; i++) { const s = i % 2 ? 1 : -1, q = enChapa(F, 1.0 - az() * 2.5, .5 + az() * .36, 0)(s).p, r = .02 + az() * .025; P.push(esf(r * 1.5, q.x, q.y, q.z, PI2, .6, 1, 1)); (i % 3 ? P : B).push(esf(r, q.x + s * r * .7, q.y, q.z, i % 3 ? 0xe6d79a : BA, .8, 1, 1)); }
+    // orejas: una entera y venosa, la otra mordida, sobre la cabeza
+    P.push(lamina([[0, 0], [-.12, .16], [-.1, .38], [.08, .5], [.28, .44], [.36, .24], [.26, .04]], .03, PI2, M(.42, ye - .06, .95, 1, 1, 1, -.15, -.25, -.2)), lamina([[.05, .06], [-.05, .18], [-.03, .35], [.09, .43], [.24, .38], [.29, .22], [.2, .07]], .012, PI1, M(.425, ye - .06, .984, 1, 1, 1, -.15, -.25, -.2)), lamina([[0, 0], [.1, .15], [.05, .24], [.13, .27], [.08, .36], [-.03, .3], [-.08, .4], [-.16, .27], [-.24, .3], [-.3, .12], [-.2, .02]], .03, PI2, M(-.44, ye - .05, .93, 1, 1, 1, -.3, .3, .45))); P.push(aro(.05, .01, .74, ye + .1, .95, 0x9a8a4a));
+    // cola: sale del centro, gruesa en la base metida en el cuerpo y se afina hacia atrás
+    const C = new THREE.CatmullRomCurve3([[0, .66, F.b + .25], [0, .62, F.b - .08], [.02, .6, F.b - .36], [-.12, .78, F.b - .6], [-.3, 1.0, F.b - .66], [-.36, 1.26, F.b - .56], [-.2, 1.42, F.b - .6]].map(p => new V3(...p)), false, 'centripetal'); for (let i = 0; i < 30; i++) { const p = C.getPoint(i / 29), r = .13 - .1 * i / 29, venda = i > 16 && i < 20; P.push(esf(venda ? r * .8 : r * (i % 2 ? 1 : .86), p.x, p.y, p.z, venda ? 0xc9c2a4 : i % 2 ? PI1 : PI2)); }
+    // ancas traseras grandes y desparejas, por fuera sobre las ruedas, con patas y garras; hombros flacos adelante
+    P.push(esf(.25, .74, .8, -1.3, PI1, .8, 1, 1.5), esf(.17, -.66, .76, -1.22, PI2, .8, 1, 1.4));
+    P.push(caja(.13, .5, .13, .72, .5, -1.86, PE[1]), caja(.1, .4, .1, -.66, .42, -1.9, PE[2]));
+    for (const [x, z, n] of [[.72, -1.86, 1], [-.66, -1.9, -1]]) for (let k = -1; k <= 1; k++) P.push(pua(.015, .07, x + k * .04, .24, z + .03, 0xe9dfae, PI, 0, 4));
+    lados(s => { P.push(esf(.09, s * .6, .6, 1.1, PI1, .6, 1.3, 1.6)); P.push(caja(.08, .26, .1, s * .72, .34, 1.12, PE[1])); });
+    // costillas marcadas
+    lados(s => { for (let i = 0; i < 3; i++) P.push(esf(.02, s * .3, .55 - i * .04, .4 - i * .3, PI2, 1, .7, 1)); });
+    // garras delanteras
+    lados(s => { for (let k = -1; k <= 1; k++) P.push(pua(.016, .08, s * .66 + k * .05, .12, 1.62, 0xe9dfae, PI / 2, 0, 4)); });
+    // granos, moscas, parches cosidos y basura en el techo
+    for (let i = 0; i < 16; i++) { const s = i % 2 ? 1 : -1, q = enChapa(F, 1.0 - az() * 2.5, .5 + az() * .36, 0)(s).p, r = .02 + az() * .025; P.push(esf(r * 1.5, q.x, q.y, q.z, PI2, .6, 1, 1)); (i % 3 ? P : B).push(esf(r, q.x + s * r * .7, q.y, q.z, i % 3 ? 0xe6d79a : BA, .8, 1, 1)); }
     lados(s => { P.push(esf(.13, s * .74, .34, F.a - .3, PI1, 1, .7, 1.1)); for (let i = 0; i < 4; i++) P.push(pua(.024, .15 + az() * .07, s * (.64 + i * .065), .32, F.a - .14 - i * .03, 0x3a2f28, PI / 2 + .35, (az() - .5) * .5, 5)); });
     for (const [s, z, v] of [[1, -.62, .56], [-1, .5, .6], [-1, -.72, .7]]) { const { p, n } = enChapa(F, z, v, .008)(s), m = M(p.x, p.y, p.z, 1, 1, 1, 0, Math.atan2(n.x, n.z)).multiply(new THREE.Matrix4().makeRotationZ(.25 * s)); Q.push({ g: new THREE.BoxGeometry(.26, .2, .012), c: 4, m }); for (let i = 0; i < 5; i++) for (const e of [-1, 1]) P.push({ g: new THREE.BoxGeometry(.01, .05, .016), c: 0x17140f, m: m.clone().multiply(M(-.1 + i * .05, e * .1, .003)) }); }
     const yb = alto(F, -.8); P.push(cil(.3, .32, .05, 18, .05, yb + .06, -.8, 0x7d827c, .12), cil(.05, .05, .06, 8, .05, yb + .11, -.8, 0x4a4d48), cil(.07, .07, .19, 12, -.3, yb + .1, -.5, 0x9aa09a, .3, 1.2), cil(.072, .072, .1, 12, -.3, yb + .1, -.5, 0xa8322a, .3, 1.2)); barra([[-.1, yb + .15, -1.0], [.1, yb + .19, -.92], [.34, yb + .17, -.8]], .01, 0xe9e2c8); for (let i = 0; i < 4; i++) barra([[0 + i * .08, yb + .1, -1.02 + i * .05], [-.02 + i * .08, yb + .25, -.9 + i * .05]], .007, 0xe9e2c8); P.push(esf(.05, .38, yb + .17, -.78, 0xe9e2c8, 1.2, .9, .5));
     for (let i = 0; i < 9; i++) P.push(esf(.018, (az() - .5) * 1.1, yb + .34 + az() * .3, -.2 - az() * 1.4, 0x0d0d0c, 1, .8, 1.5)); B.push(esf(.045, -.46, .27, F.b - .1, BA, 1, .6, 1.6), caja(.022, .14, .022, -.46, .19, F.b - .13, BA));
   },
-  54: ({ F, P, Q, B, barra, cap }) => { // El Expreso: coche de subte con trompa en cascada, faro central y cortinas
-    const OR = 0xc08e36, y = 1.86, zf = F.a; for (let i = -4; i <= 4; i++) { const h = .62 - Math.abs(i) * .1, x = i * .085, z = sobre(F, uFx(F, x) || .001, .75, 0).z; P.push(caja(.04, h, .07, x, .66 + h / 2, z + .0, i % 2 ? CRO : OR)); barra([[x, .64 + h, z + .02], [x, 1.08 + h * .1, z - .16], [x, 1.1, 1.36]], .014, i % 2 ? CRO : OR); }
-    P.push({ g: new THREE.CylinderGeometry(.19, .15, .2, 24).rotateX(PI / 2), c: OR, m: M(0, y - .0, 1.04) }, aro(.18, .022, 0, y, 1.14, CRO)); B.push(cil(.155, .155, .02, 24, 0, y, 1.145, 0xfff0c0, PI / 2)); for (let i = 0; i < 9; i++) { const a = PI * (i + .5) / 9; P.push({ g: new THREE.BoxGeometry(.03, .16, .03), c: i % 2 ? OR : CRO, m: M(Math.cos(a) * .28, y + Math.sin(a) * .28, 1.03, 1, 1, 1, 0, 0, a - PI / 2) }); }
-    Q.push({ g: blanda(.86, .2, 2.7, (a, b, c) => [a * (1 - .12 * (b + 1)), b, c * (1 - .04 * (b + 1))], [4, 2, 6]), c: 2, m: M(0, y + .1, -.7) }); lados(s => { for (let i = 0; i < 7; i++) B.push(caja(.012, .085, .25, s * .425, y + .1, .32 - i * .35, 0xffd98a)); P.push(...[-2.05, -1.35, -.6, .1].map(z => caja(.03, .5, .035, s * .775, 1.42, z, OR))); for (let i = 0; i < 6; i++) { const z = -1.9 + i * .42; P.push(caja(.02, .36, .1, s * .69, 1.5, z, 0x7a1a2c), caja(.02, .36, .06, s * .69, 1.5, z + .2, 0x8f2436)); } for (const v of [.98, .52]) { for (let i = 0; i < 26; i++) { const z = 1.6 - i * .145; if (v < .7 && (Math.abs(z - RZ) < .52 || Math.abs(z + RZ) < .52)) continue; const q = enChapa(F, z, v, .004)(s).p; P.push(esf(.014, q.x, q.y, q.z, OR)); } } });
-    P.push(...costado(F, F.a - .42, F.b + .28, 1.0, .02, OR, .02)); Q.push(...costado(F, RZ - RA - .05, -RZ + RA + .05, .345, .03, 4, .025)); barra([[-.24, y + .2, -1.15], [0, y + .5, -.8], [.24, y + .2, -1.15]], .014, 0x23302f); barra([[-.36, y + .52, -.8], [.36, y + .52, -.8]], .022, OR); P.push(caja(.62, .1, .05, 0, .33, zf + .05, 0x23302f)); lados(s => { P.push(cil(.075, .075, .1, 14, s * .24, .33, zf + .1, OR, PI / 2), cil(.03, .03, .1, 8, s * .24, .33, zf + .03, CRO, PI / 2)); Q.push(esf(.05, s * .5, y + .02, .98, 4)); });
+  54: ({ F, P, Q, B, barra }) => { // El Expreso: locomotora de los treinta: caldera en bala con nervios de cromo, faro en la punta, miriñaque, claraboya, pantógrafo y balcón trasero
+    const at = (u, y, o = 0) => { const q = sobre(F, u, y, o); return [q.x, q.y, q.z]; }, xs = z => .765 + (lineal(F.cab, z, 1) - .765) * .4, rf = alto(F, -.7), yc = .9, OR = 0xc08e36, AF = 1.2, AL = 1.12;
+    // caldera: perfil [radio, z] torneado alrededor de su eje
+    const PC = [[.48, .45], [.48, 1.5], [.47, 1.8], [.43, 2.1], [.35, 2.35], [.25, 2.52], [.14, 2.62], [.001, 2.64]];
+    const giro = (d, n, a = 0, l = PI * 2) => new THREE.LatheGeometry(PC.map(([r, z]) => new THREE.Vector2(r + d, z)), n, a, l).rotateX(PI / 2), mc = M(0, yc, 0, AF, AL, 1);
+    Q.push({ g: giro(0, 32), c: 1, m: mc }); for (const s of [0, PI]) Q.push({ g: giro(.006, 8, s + PI / 2 - .3, .5), c: 2, m: mc });
+    for (let k = -3; k <= 3; k++) { const t = k * .27; P.push(tubo(PC.slice(0, 7).map(([r, z]) => new V3(Math.sin(t) * (r + .008) * AF, yc + Math.cos(t) * (r + .008) * AL, z)), .015, CRO, false, 24, 6)); }
+    for (const z of [.95, 1.5]) P.push({ g: new THREE.TorusGeometry(.485, .018, 6, 32), c: OR, m: M(0, yc, z, AF, AL, 1) });
+    P.push(aro(.18, .03, 0, yc, 2.62, CRO), cil(.18, .2, .1, 24, 0, yc, 2.58, CRO, PI / 2)); B.push(cil(.155, .155, .03, 24, 0, yc, 2.63, 0xfff0c0, PI / 2));
+    // chimenea baja y domo
+    P.push(cil(.13, .09, .2, 18, 0, 1.5, 1.72, OR), aro(.13, .02, 0, 1.6, 1.72, CRO, PI / 2)); Q.push(esf(.15, 0, 1.42, 1.22, 2, 1, .8, 1));
+    // miriñaque: barrotes en cuña
+    for (let i = -5; i <= 5; i++) { const x = i * .12, z = sobre(F, uFx(F, x) || .001, .44, .02).z; barra([[x, .46, z], [x * 1.1, .15, z + .34 - Math.abs(x) * .3]], .02, i % 2 ? CRO : OR); } barra([-.66, -.33, 0, .33, .66].map(x => [x, .15, sobre(F, uFx(F, x / 1.1) || .001, .44, .02).z + .34 - Math.abs(x) * .27]), .026, CRO);
+    // faldones: se cortan en cada rueda
+    Q.push(...costado(F, RZ - RA - .06, -RZ + RA + .06, .34, .05, 2, .03)); P.push(...costado(F, F.a - .5, F.b + .3, .98, .018, CRO, .022));
+    // claraboya a lo largo del techo, con ventanitas, y pantógrafo en rombo
+    Q.push({ g: blanda(.78, .2, 1.75, (a, b, c) => [a * (1 - .12 * (b + 1)), b, c * (1 - .05 * (b + 1))], [4, 2, 6]), c: 2, m: M(0, rf + .08, -.8) }); lados(s => { for (let i = 0; i < 6; i++) B.push(caja(.012, .07, .19, s * .378, rf + .09, -.12 - i * .27, 0xffd98a)); });
+    lados(s => { barra([[s * .2, rf + .18, -1.1], [s * .2, rf + .38, -.72], [s * .2, rf + .6, -1.1]], .016, CRO); }); barra([[-.42, rf + .6, -1.1], [.42, rf + .6, -1.1]], .024, OR); barra([[-.2, rf + .38, -.72], [.2, rf + .38, -.72]], .012, CRO);
+    // balcón trasero con barandilla
+    const xr = [-.4, -.2, 0, .2, .4]; barra(xr.map(x => at(uRx(F, x), 1.02, .1)), .02, CRO); for (const x of xr) barra([at(uRx(F, x), .7, .03), at(uRx(F, x), 1.02, .1)], .012, CRO);
+    // ventanillas encendidas con cortina
+    lados(s => { for (let i = 0; i < 6; i++) { const z = -1.6 + i * .3; B.push(caja(.02, .17, .2, s * (xs(z) + .01), 1.2, z, 0xffd98a)); Q.push(caja(.026, .06, .22, s * (xs(z) + .012), 1.29, z, 2)); } });
   },
-  55: ({ F, P, Q, B, giran, barra, cap }) => { // Cronómetro: cupé larga de los treinta, con la máquina del reloj a la vista
-    const OR = 0xc08e36, zf = F.a, yc = cap(1.35); lados(s => { for (const z of [RZ, -RZ]) Q.push(esf(.5, s * .86, .8, z - .04, 2, .4, .46, 1.32)); Q.push({ g: blanda(.24, .05, 1.7, (a, b, c) => [a, b + c * c * 2.5, c], [2, 1, 10]), c: 2, m: M(s * .94, .27, 0) }); for (let i = 0; i < 5; i++) P.push(caja(.2, .012, .03, s * .95, .305, .4 - i * .2, CRO)); P.push(esf(.17, s * .5, .86, zf - .2, OR, 1, 1, 1.3), aro(.14, .02, s * .5, .86, zf - .02, CRO)); B.push(cil(.13, .13, .02, 20, s * .5, .86, zf - .015, 0xfff0c8, PI / 2));
-      for (let i = 0; i < 3; i++) barra([[s * .72, .82, 1.02 - i * .2], [s * .88, .74, .96 - i * .2], [s * .9, .5, .8 - i * .2], [s * .84, .3, .5 - i * .2]], .036, CRO); P.push(...[0, 1, 2, 3, 4, 5].map(i => caja(.012, .16, .05, s * (F.w + .002), .88, .98 - i * .1, OR))); });
-    for (let i = -3; i <= 3; i++) P.push(caja(.035, .5 - Math.abs(i) * .06, .05, i * .075, .72, sobre(F, uFx(F, i * .075) || .001, .7, .03).z, i % 2 ? OR : CRO)); for (let i = 0; i < 7; i++) { const a = PI * (i + .5) / 7; P.push({ g: new THREE.BoxGeometry(.022, .2, .022), c: i % 2 ? CRO : OR, m: M(Math.cos(a) * .12, cap(2.3) + .04 + Math.sin(a) * .12, 2.34, 1, 1, 1, -.2, 0, a - PI / 2) }); } barra([[-.72, .36, zf + .1], [0, .34, zf + .16], [.72, .36, zf + .1]], .034, CRO);
-    // esfera sobre el capot y engranajes: se mueven en crearAuto
-    const inc = -PI / 2 + .5, lugar = (x, y, z, a = inc) => M(x, y, z, 1, 1, 1, a); P.push({ g: new THREE.CylinderGeometry(.33, .37, .16, 32), c: OR, m: M(0, yc + .1, 1.35, 1, 1, 1, .5) }); const cara = lugar(0, yc + .185, 1.392); B.push({ g: new THREE.CircleGeometry(.29, 28), c: 0xfff0cc, m: cara }); P.push({ g: new THREE.TorusGeometry(.3, .028, 8, 32), c: OR, m: cara }); for (let i = 0; i < 12; i++) { const a = i * PI / 6; P.push({ g: new THREE.BoxGeometry(.016, i % 3 ? .04 : .075, .008), c: 0x1a1512, m: cara.clone().multiply(M(Math.sin(a) * .235, Math.cos(a) * .235, .004, 1, 1, 1, 0, 0, -a)) }); }
+  55: ({ F, P, Q, B, giran, barra, cap }) => { // Cronómetro: capot larguísimo con máquina de engranajes, esfera en la proa, guardabarros por rueda, cabina en gota y espinazo
+    const OR = 0xc08e36, zn = F.a + .05, cy = .82, cara = M(0, cy, zn + .105), lugar = (x, y, z, a) => M(x, y, z, 1, 1, 1, a);
+    // guardabarros: un volumen por rueda, arco de radio .5 sobre el eje y estribo a y .30 entre ruedas
+    const perfilY = (z, zc) => { const d = Math.abs(z - zc); return d <= .5 ? .345 + Math.sqrt(.25 - d * d) : .3 + .045 * Math.max(0, 1 - (d - .5) / .4); };
+    const sec = [[-.05, -.05], [.2, -.06], [.24, 0], [.16, .08], [-.05, .09]];
+    const volumen = (s, zc) => { const zs = rango(zc > 0 ? 2.23 : .02, zc > 0 ? -.02 : -2.23, 36), A = (s > 0 ? zs : zs.reverse()).map(z => { const y = perfilY(z, zc), p = pt(F, s * uZ(F, z), y), n = nrm(F, s * uZ(F, z), y), h = Math.hypot(n.x, n.z); return sec.map(([o, v]) => [p[0] + n.x / h * o, p[1] + v, p[2] + n.z / h * o]); }), pos = [], q = (a, b, d) => pos.push(...a, ...b, ...d), m = sec.length; for (let i = 0; i < A.length - 1; i++) for (let j = 0; j < m; j++) { const k = (j + 1) % m; q(A[i][j], A[i + 1][j], A[i][k]); q(A[i][k], A[i + 1][j], A[i + 1][k]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; };
+    for (const zc of [1.28, -1.28]) Q.push({ g: volumen(1, zc), c: 2, m: M() }, { g: volumen(-1, zc), c: 2, m: M() });
+    // faros propios sobre los guardabarros delanteros
+    for (const s of [-1, 1]) { B.push({ g: new THREE.SphereGeometry(.1, 14, 10), c: 0xfff0cc, m: M(s * .72, .5, 2.28, 1, .8, 1) }); P.push({ g: new THREE.TorusGeometry(.1, .025, 8, 20), c: CRO, m: M(s * .72, .5, 2.3) }); }
+    // esfera de la proa: caja de bronce, aro, doce marcas, agujas que giran
+    P.push({ g: new THREE.CylinderGeometry(.46, .5, .18, 36), c: OR, m: M(0, cy, zn, 1, 1, 1, PI / 2) }, esf(.05, 0, cy + .56, zn, OR), cil(.05, .05, .1, 14, 0, cy + .5, zn, CRO, PI / 2), { g: new THREE.TorusGeometry(.44, .03, 8, 40), c: OR, m: M(0, cy, zn + .095) });
+    B.push({ g: new THREE.CircleGeometry(.42, 36), c: 0xfff0cc, m: M(0, cy, zn + .095) });
+    for (let i = 0; i < 12; i++) { const a = i * PI / 6; P.push({ g: new THREE.BoxGeometry(.018, i % 3 ? .04 : .075, .008), c: 0x1a1512, m: M(Math.sin(a) * .34, cy + Math.cos(a) * .34, zn + .1, 1, 1, 1, 0, 0, -a) }); }
     for (const [l, w, v] of [[.15, .028, -.35], [.22, .017, -4.2]]) giran.push({ L: [caja(w, l, .008, 0, l / 2 - .02, .012, 0x1a1512)], m: cara, v }); giran.push({ L: [{ g: dentada(.085, .012, 10), c: 0x8a6124 }], m: cara.clone().multiply(M(0, -.13, .008)), v: 1.6 });
-    for (const [x, z, r, n, v] of [[.0, .72, .2, 16, 1.2], [.27, .84, .13, 10, -1.92], [-.28, .82, .15, 12, -1.6]]) giran.push({ L: [{ g: dentada(r, .035, n), c: n === 10 ? 0x1d7a72 : OR }, cil(r * .2, r * .2, .06, 10, 0, 0, 0, CRO, PI / 2)], m: lugar(x, cap(z) + .03, z, -PI / 2 + .03), v });
-    lados(s => { const { p, n } = enChapa(F, -.68, .64, .05)(s), m = M(p.x, p.y, p.z, 1, 1, 1, 0, Math.atan2(n.x, n.z)); giran.push({ L: [{ g: dentada(.15, .03, 14), c: OR }], m, v: s * 1.4 }); Q.push({ g: new THREE.SphereGeometry(.045, 12, 8), c: 4, m }); }); giran.push({ L: [{ g: dentada(.27, .05, 18), c: OR }], m: M(0, .86, F.b - .06, 1, 1, 1, .15), v: .9 }); Q.push(esf(.07, 0, .86, F.b - .1, 4, 1, 1, .6), ...costado(F, F.a - .6, F.b + .5, .93, .014, 2, .016));
+    // capot: hueco oscuro con borde de bronce y siete engranajes encajados y giran en sentidos contrarios
+    for (let z = .45; z <= 2.3; z += .4) { P.push(caja(.62, .02, .42, 0, cap(z) + .006, z, 0x0c0d10)); for (const s of [-1, 1]) P.push(caja(.03, .03, .42, s * .33, cap(z) + .02, z, OR)); }
+    const G = [[-.08, .8, .21], [.19, 1.1, .17], [-.07, 1.36, .19], [.17, 1.63, .15], [-.08, 1.88, .18], [.16, 2.1, .13], [-.12, 2.24, .13]];
+    G.forEach(([x, z, r], i) => { const sg = i % 2 ? -1 : 1, v = sg * 1.2 * (.2 / r); giran.push({ L: [{ g: dentada(r, .03, Math.round(r * 70)), c: i % 2 ? OR : 0x8a6124 }, cil(r * .22, r * .22, .05, 12, 0, 0, 0, CRO, PI / 2)], m: lugar(x, cap(z) + .04, z, -PI / 2 + .02), v }); });
+    // espinazo dorsal del techo a la cola
+    Q.push({ ...tubo([new V3(0, 1.43, 0), new V3(0, 1.3, -.55), new V3(0, 1.04, -1.2), new V3(0, .9, -1.7), new V3(0, .76, -2.02)], .028, 1, false, 40, 5), c: 1 });
+    // corona de cuerda grande en la cola
+    P.push(cil(.1, .1, .08, 18, 0, .78, -2.08, CRO, PI / 2), { g: new THREE.TorusGeometry(.1, .025, 8, 20), c: OR, m: M(0, .78, -2.12) }, cil(.03, .03, .14, 10, 0, .78, -2.18, CRO, PI / 2));
+    // engranaje del costado
+    lados(s => { const { p, n } = enChapa(F, -.6, .6, .05)(s), m = M(p.x, p.y, p.z, 1, 1, 1, 0, Math.atan2(n.x, n.z)); giran.push({ L: [{ g: dentada(.15, .03, 14), c: OR }], m, v: s * 1.4 }); Q.push({ g: new THREE.SphereGeometry(.045, 12, 8), c: 4, m }); });
   },
   56: ({ F, P, Q, B, barra, cap }) => { // Pavo Real: cola de bote, cuello en la proa, alas de plumas en los flancos y abanico de vitrales
     const OR = 0xc08e36, TE = 0x35c4b0, AM = 0xffc24a, V = 0x2f8f6a, z0 = F.b + .62, y0 = cap(F.b + .62) + .0; P.push({ g: new THREE.CylinderGeometry(.26, .36, .16, 24), c: OR, m: M(0, y0 + .02, z0) });
@@ -833,7 +949,7 @@ function librea(id, ci, S, num) {
   g.globalCompositeOperation = 'destination-out'; for (const p of vs) g.fill(p); g.globalCompositeOperation = 'source-over'; g.fillStyle = c2; g.beginPath(); const fj = F.faja || .145; g.moveTo(X(c2b[0] + .09), W(-.5)); g.lineTo(X(c2b[0] + .09 + fj), W(-.53)); g.lineTo(X(c2b[0] + .09 + fj), W(.53)); g.lineTo(X(c2b[0] + .09), W(.5)); g.fill(); g.save(); g.translate(X(c2b[0] + .0925 + fj / 2), W(0)); g.rotate(PI / 2); g.scale(1, -1); const lum = new THREE.Color(n2); letra('REVANCHA', 0, 2, 27 * fj / .145, lum.r + lum.g + lum.b > 1.1 ? '#121317' : '#fff', 190); g.restore();
   // número en el techo (se lee desde atrás) y marca en el capot
   { const z = (F.cab[1][0] + F.cab[2][0]) / 2 - (mod === 3 || mod === 7 ? .02 : mod === 8 ? -.02 : .2), R = mod === 7 || mod === 3 || mod === 8 ? 36 : 44; g.save(); g.translate(X(z), W(0)); g.rotate(-PI / 2); g.scale(1, -1); g.fillStyle = '#fff'; g.strokeStyle = '#15161a'; g.lineWidth = 4; g.beginPath(); g.roundRect(-R * 1.15, -R, R * 2.3, R * 2, 12); g.fill(); g.stroke(); letra(String(num), 0, 4, R * 1.75, '#15161a', R * 2.1); g.restore(); }
-  if (!liso) { const z = mod === 2 ? 1.0 : mod === 0 || mod === 1 ? F.a - .36 : F.a - .3, oscuro = mod === 2; g.save(); g.translate(X(z), W(0)); g.rotate(PI / 2); g.scale(1, -1); const l1 = new THREE.Color(n1); letra(MARCAS[(ci * 3 + mod) % MARCAS.length], 0, 0, mod === 2 ? 44 : mod > 2 && mod !== 7 ? 24 : 27, '#fff', mod > 2 && mod !== 7 ? 112 : 180, oscuro ? null : '#121317'); g.restore(); }
+  if (!liso && !F.propia) { const z = mod === 2 ? 1.0 : mod === 0 || mod === 1 ? F.a - .36 : F.a - .3, oscuro = mod === 2; g.save(); g.translate(X(z), W(0)); g.rotate(PI / 2); g.scale(1, -1); const l1 = new THREE.Color(n1); letra(MARCAS[(ci * 3 + mod) % MARCAS.length], 0, 0, mod === 2 ? 44 : mod > 2 && mod !== 7 ? 24 : 27, '#fff', mod > 2 && mod !== 7 ? 112 : 180, oscuro ? null : '#121317'); g.restore(); }
   g.restore();
   // ---- trompa y cola
   for (const at of [0, 1]) { g.save(); g.beginPath(); g.rect(at ? 460 : 0, 777, 444, 247); g.clip(); const cx = at ? 460 + K : K, f = s => p => [cx + s * p[0] * K, 777 + (1.11 - p[1]) * K]; g.fillStyle = c2;
