@@ -54,3 +54,4 @@ Ejemplos para copiar el nivel: Dragón, Vapor, Oso Karateca, Hechicera y Pavo Re
 - Si `w + arco` pasa de `tx + .13`, la chapa tapa las ruedas.
 - `sobre(F, u, y)` con `y` más alto que la trompa deja la pieza flotando: sobre el capot, usar `cap(z)`.
 - `propia: true` saca todas las publicidades (costados, cola y capot).
+- Alternar dos colores (`Q` 1 y 3) en placas vecinas no se nota en negro, pero con otro color queda una bandera a cuadros.
