@@ -30,7 +30,7 @@ export function edificar(t, R, { HW }) {
   const varios = (tipo, n, a, b, s, baja, rot = mira, min = 29, veces = 6) => { for (let k = 0, c = 0; k < n && c < n * veces; c++) { const i = 10 + (R() * (N - 20) | 0), p = punto(i, lado() * (a + R() * (b - a))); if (t.nearest(p.x, p.z, q).d >= min && pon(tipo, i, p, rot(i, p), s(), baja)) k++; } }, azar = (a, b) => () => a + R() * b, vuelta = () => R() * 6.28, casi = (i, p) => mira(i, p) + (R() - .5) * .6;
   if (T.bajos === 'hierro') {
     for (const [tipo, m, n, a, b] of [['cuartel', 3, 58, 33, 62], ['guerra', 5, 46, 32, 70]]) for (let k = 0, c = 0; k < n && c < n * 12; c++) {
-      const i = R() * L | 0, s = lado(), p = punto(i, s * (Math.max(a, t.caida(i) === s ? 45 : 0) + R() * (b - a) * .7)); t.nearest(p.x, p.z, q); if (q.i < 0 || q.d > 70 || q.d < (t.caida(q.i) === Math.sign(q.lat) ? 43 : 31)) continue;
+      const i = R() * N | 0, s = lado(), p = punto(i, s * (Math.max(a, t.caida(i) === s ? 45 : 0) + R() * (b - a) * .7)); t.nearest(p.x, p.z, q); if (q.i < 0 || q.d > 70 || q.d < (t.caida(q.i) === Math.sign(q.lat) ? 43 : 31)) continue;
       if (pon(tipo + (R() * m | 0), i, p, mira(q.i, p), .9 + R() * .35, .4)) k++;
     }
     return;

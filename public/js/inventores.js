@@ -5,7 +5,7 @@ import { dentada } from './aurea.js';
 const PI = Math.PI, MA = 0xf1ead8, MA2 = 0xdcd2ba, BR = 0xc2923c, BR2 = 0x8f682a, AC = 0x34474f, TE = 0x1f6f7c, TE2 = 0x2f97a0, EN = 0x7fe9ff, EN2 = 0xd8fbff, AM = 0xffd487;
 const rot = (L, f) => L.map(p => ({ ...p, m: f.clone().multiply(p.m || new THREE.Matrix4()) }));
 export function prepararAlta({ T, g, add, tirar, mat, R0, LZ, lado, libre, hacia, van, inst, mueve, en }) {
-  const mu = T.muro, L0 = T.L, u = (L, j = .02) => { const o = unir(L, j, R0, .1); tirar.push(o); return o; }, par = (P, B) => [P.length ? u(P) : null, B.length ? u(B, .01) : null];
+  const mu = T.muro, L0 = T.L || T.n - 1, u = (L, j = .02) => { const o = unir(L, j, R0, .1); tirar.push(o); return o; }, par = (P, B) => [P.length ? u(P) : null, B.length ? u(B, .01) : null];
   const toro = (r, t, c, m = new THREE.Matrix4(), a = 6, b = 36) => ({ g: new THREE.TorusGeometry(r, t, a, b), c, m });
   // torre: nervaduras de bronce, ventanal redondo con engranaje, tubos de energía y remate
   const casa = (v, h) => { const P = [caja(9.7, h + 18, 6, 0, h / 2 - 9, -3, v % 2 ? MA2 : MA), caja(9.9, .5, .5, 0, 4.3, .1, BR), caja(9.9, .9, .3, 0, .4, .12, AC)], B = [];
@@ -24,7 +24,7 @@ export function prepararAlta({ T, g, add, tirar, mat, R0, LZ, lado, libre, hacia
   // máquina de vereda: bobina con vidrio y manómetros
   const maquina = par([caja(1.7, 1, 1.3, 0, .5, 0, AC), caja(1.8, .14, 1.4, 0, 1.05, 0, BR), cil(.62, .62, .2, 12, 0, 1.25, 0, BR2), cil(.62, .62, .2, 12, 0, 3, 0, BR2), ...[0, 1, 2, 3].map(i => cil(.05, .05, 1.8, 5, Math.sin(i * PI / 2 + .8) * .56, 2.1, Math.cos(i * PI / 2 + .8) * .56, BR)), cono(.4, .8, 8, 0, 3.5, 0, BR), { g: dentada(.42, .1, 10), c: BR, m: M(-.4, .55, .7) }], [cil(.36, .36, 1.6, 10, 0, 2.1, 0, EN), { g: new THREE.CircleGeometry(.24, 12), c: AM, m: M(.45, .6, .67) }]);
   // lugares grandes: adentro del circuito, donde más espacio hay
-  const adentro = -Math.sign(T.hd[L0] - T.hd[0]), hitos = [], cand = []; for (let i = 0; i < L0; i += 3) for (let l = 24; l < 72; l += 4) { const p = lado(i, adentro * l), q = T.nearest(p.x, p.z, {}); if (q.d > l - 3 && q.d < 72) cand.push({ x: p.x, z: p.z, d: q.d }); }
+  const adentro = T.dentro, hitos = [], cand = []; for (let i = 0; i < L0; i += 3) for (let l = 24; l < 72; l += 4) { const p = lado(i, adentro * l), q = T.nearest(p.x, p.z, {}); if (q.d > l - 3 && q.d < 72) cand.push({ x: p.x, z: p.z, d: q.d }); }
   cand.sort((a, b) => b.d - a.d); for (const c of cand) if (hitos.length < 5 && hitos.every(h => Math.hypot(h.x - c.x, h.z - c.z) > 62)) hitos.push(c);
   const reserva = hitos.map(h => ({ ...h, r: 15 }));
   // ascensores y grúas: del lado de afuera, contra el vacío

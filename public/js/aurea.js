@@ -36,7 +36,7 @@ const piezas = R0 => {
 };
 const aro = (r, t, y, z) => ({ g: new THREE.TorusGeometry(r, t, 7, 30), c: BR, m: M(0, y, z) });
 export function ciudadAurea({ T, g, G, inst, add, trozos, tirar, mat, mat2, R, R0, paseo }) {
-  const q = piezas(R0), mu = T.muro, L0 = T.L, Z = T.st.zonas, LZ = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), vidrio = new THREE.MeshBasicMaterial({ color: 0xd9f2e6, transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false }), grupos = new Map(), mueve = []; tirar.push(LZ, vidrio);
+  const q = piezas(R0), mu = T.muro, L0 = T.L || T.n - 1, Z = T.st.zonas, LZ = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), vidrio = new THREE.MeshBasicMaterial({ color: 0xd9f2e6, transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false }), grupos = new Map(), mueve = []; tirar.push(LZ, vidrio);
   const en = (z, i, m = 0) => { if (!Z[z]) return false; const f = i % L0; return f >= Z[z][0] * L0 - m && f <= Z[z][1] * L0 + m; }, techo = (i, m) => en('galeria', i, m) || en('tunel', i, m), libre = (x, z, r) => T.nearest(x, z, {}).d > r;
   const van = (pz, i, p) => { const k = i / 40 | 0; if (!grupos.has(pz)) grupos.set(pz, new Map()); const m = grupos.get(pz); if (!m.has(k)) m.set(k, []); m.get(k).push({ s: 1, tinte: 0, ...p }); };
   const lado = (i, l) => { const a = Math.max(0, Math.min(T.n - 1, Math.floor(i))), b = Math.min(T.n - 1, a + 1), f = i - a, h = T.hd[a], w = T.hd[b] - h, hf = h + Math.atan2(Math.sin(w), Math.cos(w)) * f; return { x: T.px[a] + (T.px[b] - T.px[a]) * f - Math.cos(hf) * l, z: T.pz[a] + (T.pz[b] - T.pz[a]) * f + Math.sin(hf) * l, y: T.py[a] + (T.py[b] - T.py[a]) * f, h: hf }; };

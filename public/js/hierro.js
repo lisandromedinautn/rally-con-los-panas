@@ -1,12 +1,12 @@
 // Marcha de Hierro: fortaleza negra en terrazas, estandartes rojos, humo y una ciudadela de torres gemelas al fondo
 import * as THREE from '../lib/three.module.js';
 import { unir, M, caja, cil, cono } from './geo.js';
-import { HW, CS, LAB, PISO } from './track.js';
+import { HW, CS, LAB, PISO , hueco } from './track.js';
 const PI = Math.PI, NE = 0x2b272a, NE2 = 0x37312f, PI2 = 0x4a403d, HI = 0x1a181b, RO = 0xa8141c, RO2 = 0x6d0d14, BR = 0x8c5f2c, FU = 0xff8a2a, FU2 = 0xffd27a;
 export function marchaDeHierro({ T, g, G, inst, add, trozos, tirar, mat, R, R0, paseo }) {
-  const L0 = T.L, mueve = [], LZ = new THREE.MeshBasicMaterial({ vertexColors: true }); tirar.push(LZ);
+  const L0 = T.L || T.n - 1, mueve = [], LZ = new THREE.MeshBasicMaterial({ vertexColors: true }); tirar.push(LZ);
   const u = (L, j = .06, l = .18) => { const o = unir(L, j, R0, l); tirar.push(o); return o; }, par = (P, B) => [u(P), B.length ? u(B, .02, 0) : null];
-  const lado = (i, l) => { i = (i % L0 + L0) % L0; const a = Math.floor(i), b = a + 1, f = i - a, h = T.hd[a] + (T.hd[b] - T.hd[a]) * f; return { x: T.px[a] + (T.px[b] - T.px[a]) * f - Math.cos(h) * l, z: T.pz[a] + (T.pz[b] - T.pz[a]) * f + Math.sin(h) * l, y: T.py[a] + (T.py[b] - T.py[a]) * f, h }; };
+  const lado = (i, l) => { i = T.L ? (i % L0 + L0) % L0 : Math.max(0, Math.min(L0 - 1e-3, i)); const a = Math.floor(i), b = a + 1, f = i - a, h = T.hd[a] + (T.hd[b] - T.hd[a]) * f; return { x: T.px[a] + (T.px[b] - T.px[a]) * f - Math.cos(h) * l, z: T.pz[a] + (T.pz[b] - T.pz[a]) * f + Math.sin(h) * l, y: T.py[a] + (T.py[b] - T.py[a]) * f, h }; };
   const hacia = (p, s) => Math.atan2(Math.cos(p.h) * s, -Math.sin(p.h) * s), lejos = (x, z) => T.nearest(x, z, {}).d, cae = (i, s) => T.caida((i | 0) % L0) === s;
   const grupos = new Map(), van = (pz, i, p) => { const k = i / 50 | 0; if (!grupos.has(pz)) grupos.set(pz, new Map()); const m = grupos.get(pz); if (!m.has(k)) m.set(k, []); m.get(k).push({ s: 1, tinte: 0, ...p }); };
   const almenas = (w, d, y, z0 = 0) => { const L = []; for (let x = -w / 2 + .5; x <= w / 2 - .4; x += 1.7) for (const s of d ? [-1, 1] : [0]) L.push(caja(.9, 1.1, .7, x, y + .5, z0 + s * d / 2, NE2)); return L; }, pua = (r, h, x, y, z, c = HI) => ({ g: new THREE.ConeGeometry(r, h, 4), c, m: M(x, y + h / 2, z, 1, 1, 1, 0, PI / 4) });
@@ -42,7 +42,7 @@ export function marchaDeHierro({ T, g, G, inst, add, trozos, tirar, mat, R, R0, 
   for (const { i } of T.arcos) { const p = lado(i, 0); van(puerta, i, { ...p, rot: p.h }); for (const l of [-4.4, 4.4]) for (const d of [-1, 1]) { const x = p.x - Math.cos(p.h) * l + Math.sin(p.h) * d * 1.3, z = p.z + Math.sin(p.h) * l + Math.cos(p.h) * d * 1.3; van([chico, mt], i, { x, y: p.y + 11.6, z, rot: p.h + (d < 0 ? PI : 0), s: .75 }); } }
   for (const [pz, m] of grupos) for (const [k, L] of m) { if (Array.isArray(pz)) { const tela1 = pz[1] === mt; inst(pz[0], L, true, tela1 ? mt : mat); if (!tela1 && pz[1]) inst(pz[1], L, false, LZ); } else inst(pz, L, pz === poste); }
   // ciudadela: dos torres gemelas unidas por puentes, siempre a la vista entre la bruma
-  { const poly = (x, z) => { let c = false; for (let i = 0, j = L0 - 1; i < L0; j = i++) if ((T.pz[i] > z) !== (T.pz[j] > z) && x < (T.px[j] - T.px[i]) * (z - T.pz[i]) / (T.pz[j] - T.pz[i]) + T.px[i]) c = !c; return c; }; let mejor = { d: 0 }; for (let j = 0; j < G.nz; j += 4) for (let i = 0; i < G.nx; i += 4) { const x = G.x0 + i * CS, z = G.z0 + j * CS; if (!poly(x, z)) continue; let d = 1e9; for (let k = 0; k < L0; k += 5) d = Math.min(d, Math.hypot(T.px[k] - x, T.pz[k] - z)); if (d > mejor.d) mejor = { d, x, z }; }
+  { const mejor = hueco(T, G, L0, 5);
     const P = [], B = [], C = 0x3b3631, C2 = 0x47413a, e = Math.min(1, (mejor.d - 34) / 34); T.ciudadela = mejor;
     for (const s of [-1, 1]) { for (const [w, y0, h, c] of [[21, -20, 46, C], [17, 26, 40, C2], [14, 66, 38, C], [11, 104, 22, C2]]) { P.push(caja(w, h, w, s * 21, y0 + h / 2, 0, c), caja(w + 2, 1.8, w + 2, s * 21, y0 + h, 0, C2)); for (const x of [-1, 1]) for (const z of [-1, 1]) P.push(caja(2, h + 3, 2, s * 21 + x * w * .48, y0 + h / 2, z * w * .48, C)); for (let y = Math.max(8, y0 + 5); y < y0 + h - 3; y += 7) for (const z of [-1, 1]) for (const x of [-3.4, 0, 3.4]) if (R0() < .6) B.push(caja(.9, 3, .3, s * 21 + x, y, z * (w / 2 + .15), R0() < .7 ? 0xd97a2c : 0xf0b060)); } for (const x of [-1, 1]) for (const z of [-1, 1]) P.push(pua(2, 18, s * 21 + x * 5, 125, z * 5, C)); P.push(caja(4, 26, 8, s * 21 - s * 1, 138, 0, C)); }
     for (const [y, h] of [[36, 5], [72, 6], [112, 8]]) { P.push(caja(30, h, 8, 0, y, 0, C2), caja(30, 1, 10, 0, y + h / 2, 0, C)); for (const s of [-1, 1]) P.push({ g: new THREE.BoxGeometry(3, 15, 6), c: C, m: M(s * 9, y - h, 0, 1, 1, 1, 0, 0, s * .8) }); }
@@ -51,6 +51,6 @@ export function marchaDeHierro({ T, g, G, inst, add, trozos, tirar, mat, R, R0, 
   // columnas de humo con su incendio
   { const k = document.createElement('canvas'); k.width = k.height = 64; const x = k.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, '#ffffffcc'); gr.addColorStop(.6, '#ffffff55'); gr.addColorStop(1, '#ffffff00'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); const t2 = new THREE.CanvasTexture(k), ms = [0, 1, 2, 3, 4, 5].map(q => new THREE.SpriteMaterial({ map: t2, color: q ? new THREE.Color(0x2a2421).lerp(new THREE.Color(0x6b6248), q / 6) : 0xff7a2a, transparent: true, depthWrite: false, opacity: q ? .5 - q * .065 : .55 })); tirar.push(t2, ...ms);
     for (let c = 0, n = 0; c < 200 && n < 9; c++) { const i = R() * L0 | 0, s = R() < .5 ? -1 : 1, p = lado(i, s * (50 + R() * 18)), q = T.nearest(p.x, p.z, {}); if (q.i < 0 || q.d < 48) continue; n++; const y = T.gridH(p.x, p.z), L = ms.map((m, j) => { const e = new THREE.Sprite(m); e.scale.setScalar(9 + j * 6); g.add(e); return e; }), f = R() * 6; let t = f; mueve.push(dt => { t += dt; L.forEach((e, j) => { const h = j ? ((j + t * .22) % 5) + .6 : 0; e.position.set(p.x + h * h * 1.3, y + 3 + h * 10, p.z + Math.sin(t * .4 + j) * 1.5); if (j) e.scale.setScalar(9 + h * 7); }); }); mueve.at(-1)(0); } }
-  for (let k = 0; k < 60; k++) paseo.push([T.start - 6 + (R() * 24 | 0), (R() < .5 ? -1 : 1) * (HW + 3.8 + R() * 3)]);
+  for (let k = 0; k < 60; k++) paseo.push([T.start - 6 + (R() * 24 | 0), (R() < .5 ? -1 : 1) * (HW + 3.8 + R() * 3)]); if (!T.L) for (let k = 0; k < 50; k++) paseo.push([T.finish - 8 + (R() * 24 | 0), (R() < .5 ? -1 : 1) * (HW + 3.8 + R() * 3)]);
   return dt => { viento.value += dt; for (const f of mueve) f(dt); };
 }

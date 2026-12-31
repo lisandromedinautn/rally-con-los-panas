@@ -2,7 +2,7 @@
 
 Rally 3D para jugar con amigos desde el navegador, hasta 16 jugadores. Una sola PC instala el juego; los demás entran con un link, desde la compu o el celular.
 
-Tiene 135 mapas (68 tramos de rally, 35 circuitos, 25 de Fórmula 1 con el trazado real y 7 especiales), 59 autos, lluvia, noche, campeonatos, repeticiones y copiloto con voz.
+Tiene 141 mapas (68 tramos de rally, 35 circuitos, 25 de Fórmula 1 con el trazado real y 13 especiales: 7 circuitos y un tramo de rally por cada una de las 6 regiones), 59 autos, lluvia, noche, campeonatos, repeticiones y copiloto con voz.
 
 ## Instalación en Windows
 
