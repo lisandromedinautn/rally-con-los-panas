@@ -43,6 +43,13 @@ for (const st of TRAMOS.filter(t => t.vueltas)) {
   const T = buildTrack(st), L = T.L, h = Math.hypot(T.px[L - 1] - T.px[L], T.pz[L - 1] - T.pz[L]), igual = [T.px, T.pz, T.py, T.k].every(a => { for (let i = 0; i < 3 * L; i++) if (Math.abs(a[i] - a[i + L]) > 1e-3) return false; return true; }), notas = T.notes.filter(n => n.i < L).length * 4 === T.notes.length, largada = T.primero(T.nearest(T.grilla(0).x, T.grilla(0).z, {}).i) < T.start, pend = Math.max(...Array.from({ length: L }, (_, i) => Math.abs(T.py[i + 1] - T.py[i]) / 3));
   const ok = L && T.finish === T.start + 3 * L && Math.abs(h - 3) < .3 && igual && notas && largada && T.vuelta(T.start) === 1 && T.vuelta(T.start + L) === 2 && T.vuelta(T.finish + 5) === 3 && pend < .3 && T.baches.every(b => b.i < T.start + L && (b.tipo === 'bache' || T.pisa(b.x, b.z, T.hd[b.i], b.i + L) === b)); if (!ok) mal++; console.log(ok ? 'OK ' : 'MAL', st.nombre, 'cierra', h.toFixed(2), 'pendiente', pend.toFixed(2));
 }
+// arcos: las patas se chocan de los dos lados, por el hueco se pasa sin tocar nada y son iguales en todas las PC
+for (const id of ['c-altacumbre', 'c-hierro']) {
+  const T = buildTrack(tramoPorId(id)), U = buildTrack(tramoPorId(id)), igual = JSON.stringify(T.arcos) === JSON.stringify(U.arcos); let pega = 0, pasa = 0, patas = 0;
+  const tira = (a, lat) => { const c = nuevoAuto(T.pose(a.i - 5, lat)); c.idx = c.prog = a.i - 5; c.yaw = a.rot; c.x = a.x - Math.cos(a.rot) * lat - Math.sin(a.rot) * 14; c.z = a.z + Math.sin(a.rot) * lat - Math.cos(a.rot) * 14; c.vx = Math.sin(a.rot) * 25; c.vz = Math.cos(a.rot) * 25; let g = 0; const S = T.solidos; T.solidos = (x, z, fn) => S(x, z, p => p.kind === 'arco' && fn(p)); for (let q = 0; q < 150; q++) { paso(c, { steer: 0, gas: 0, brake: 0 }, T, PASO); g = Math.max(g, c.golpe); } T.solidos = S; return g; };
+  for (const a of T.arcos) { for (const p of a.patas) { patas++; const lat = -(p.x - a.x) * Math.cos(a.rot) + (p.z - a.z) * Math.sin(a.rot); if (tira(a, lat) > 5) pega++; } if ([-HW + 1, 0, HW - 1].every(l => tira(a, l) < 1)) pasa++; }
+  const ok = igual && T.arcos.length && pega === patas && pasa === T.arcos.length; if (!ok) mal++; console.log(ok ? 'OK ' : 'MAL', id, 'arcos', T.arcos.length, 'patas que chocan', pega + '/' + patas, 'huecos libres', pasa);
+}
 // caídas: al que empujan baja, no puede trepar, sigue por el camino de abajo sin que lo repongan y vuelve a la pista perdiendo unos segundos
 for (const st of TRAMOS.filter(t => t.caidas)) {
   const T = buildTrack(st), L = T.L, sale = (i0, s, v) => { const c = nuevoAuto(T.pose(i0, s * 4)); c.idx = c.prog = i0; c.vx = Math.sin(c.yaw) * v; c.vz = Math.cos(c.yaw) * v; return c; };

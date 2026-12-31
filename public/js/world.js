@@ -240,7 +240,7 @@ export function crearMundo(T, calidad) {
   }
   if (th.cantera) { const q = cantera(), poner = (geo, n, a, b, hunde) => { tirar.push(geo); for (let c = 0, k = 0; k < n && c < n * 8; c++) { const i = Math.min(T.n - 6, 6 + ((k + R()) / n * (T.n - 12) | 0)), p = lejos(i, (R() < .5 ? -1 : 1) * (a + R() * (b - a))); if (!p) continue; k++; p.y -= hunde; p.rot = Math.atan2(T.px[i] - p.x, T.pz[i] - p.z); p.s = .92 + R() * .25; p.tinte = 0; inst(geo, [p], true); } };
     poner(q.casas[0], 34, 29, 42, .2); poner(q.casas[1], 28, 29, 46, .2); poner(q.torre, 16, 30, 46, .5); poner(q.penon, 11, 44, 60, 2); poner(q.terraza, 24, 30, 40, .4); poner(q.bloque, 40, 29, 34, .1);
-    tirar.push(q.arcada); let ult = -99; for (let i = 45; i < T.n - 45; i++) if (i - ult > 75 && [-2, 0, 2].every(d => Math.abs(T.k[i + d]) < .012) && [-1, 1].every(s => { const p = T.pose(i, s * (HW + 3)); return T.nearest(p.x, p.z, {}).d > HW + 2; })) { ult = i; inst(q.arcada, [{ x: T.px[i], y: T.py[i], z: T.pz[i], rot: T.hd[i], s: 1, tinte: 0 }], true); } }
+    tirar.push(q.arcada); for (const { x, y, z, rot } of T.arcos) inst(q.arcada, [{ x, y, z, rot, s: 1, tinte: 0 }], true); }
   // decorado cerca del camino: lo chico al lado, lo grande más afuera. Cambia según el ambiente
   if (calidad > 0 && !th.bajos) {
     const nv = th.sup === 'NIEVE' || luzR(C[0]) > .85 && th.sup !== 'SAL', ar = !nv && th.arido, u = (L, j = .08) => { const g = unir(L, j, R0, .2); tirar.push(g); return g; }, blanco2 = 0xf4f9ff, tierra = '#' + CRo[1].getHexString(), roca = nv ? 0x8794a2 : ar ? CRo[0].clone().lerp(new THREE.Color(0x8a7466), .5).getHex() : 0x7d7f78;
