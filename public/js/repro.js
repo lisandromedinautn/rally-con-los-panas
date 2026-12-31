@@ -16,7 +16,7 @@ export function crearRepro({ esc, cam, pista, apoyar, echar, mojar }) {
   const api = {
     get r() { return R; },
     abrir(dat) {
-      api.cerrar(); const autos = dat.autos.map((a, i) => { const s = decodificar(a.d), g = crearAuto(a.a, a.c, a.n, a.num || i + 1, dat.autos.length < 5); g.rotation.order = 'YXZ'; if (g.userData.tag) g.userData.tag.visible = false; esc.add(g); return { n: a.n, c: a.c, ms: a.ms, pen: a.pen || 0, s, g, o: { k: 0 } }; }), fin = Math.max(...autos.map(a => Math.min(a.s.t[a.s.n - 1], a.ms ? a.ms - a.pen + 3500 : 1e12)));
+      api.cerrar(); const autos = dat.autos.map((a, i) => { const s = decodificar(a.d), g = crearAuto(a.a, a.c, a.n, a.num || i + 1, dat.autos.length < 5, a.l); g.rotation.order = 'YXZ'; if (g.userData.tag) g.userData.tag.visible = false; esc.add(g); return { n: a.n, c: a.c, ms: a.ms, pen: a.pen || 0, s, g, o: { k: 0 } }; }), fin = Math.max(...autos.map(a => Math.min(a.s.t[a.s.n - 1], a.ms ? a.ms - a.pen + 3500 : 1e12)));
       R = { dat, autos, t: -1200, dur: fin, vel: 1, pausa: false, foco: 0, cam: 0, tv: new Map(), corte: -1, giro: 0, cy: 0, listo: false }; return R;
     },
     cerrar() { if (!R) return; for (const a of R.autos) { esc.remove(a.g); a.g.liberar(); } R = null; },

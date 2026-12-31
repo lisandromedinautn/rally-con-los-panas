@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>Rally Revancha</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0c1c22">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Rally">
 <link rel="icon" href="icono.svg"><link rel="stylesheet" href="style.css"></head><body>
 <canvas id="cv"></canvas>
 <div id="hud" hidden>
@@ -8,12 +9,12 @@
   <ol id="puestos"></ol><canvas id="mapa" width="360" height="360"></canvas>
   <div id="marco"></div><div id="reb">REBUFO</div><div id="vel"><b>0</b><span>km/h</span><i id="marcha">1</i><div id="rpm"><u></u></div><div id="vuelta"></div></div>
   <div id="avance"><i></i></div><div id="grande"></div><div id="aviso"></div><div id="viendoa"></div>
-  <button id="bpausa" aria-label="Pausa">II</button><button id="bcam" aria-label="Cambiar cámara">CÁM</button><button id="bvolver" aria-label="Volver a la pista">↺ Pista +5s</button>
+  <button id="bpch" class="bpc" aria-label="Pantalla completa" title="Pantalla completa (F)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="bpausa" aria-label="Pausa">II</button><button id="bcam" aria-label="Cambiar cámara">CÁM</button><button id="bvolver" aria-label="Volver a la pista">↺ Pista +5s</button>
   <div id="tactil" hidden><button data-k="izq">◀</button><button data-k="der">▶</button><button data-k="mano">MANO</button><button data-k="freno">FRENO</button><button data-k="gas">GAS</button></div>
 </div>
 <main id="menu" hidden>
   <section id="izq">
-    <h1><span>RALLY</span>REVANCHA</h1>
+    <h1><span>RALLY</span>REVANCHA</h1><button id="bpcm" class="bpc" aria-label="Pantalla completa" title="Pantalla completa (F)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     <div id="tramo"></div>
     <div id="fechas" class="fila" role="group" aria-label="Fechas"></div>
     <div id="cards"></div>

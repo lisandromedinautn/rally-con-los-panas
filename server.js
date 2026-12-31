@@ -1,6 +1,6 @@
 import http from 'node:http'; import zlib from 'node:zlib'; import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { TRAMOS, tramoPorId, claveRec, conVueltas, MAXV, N_AUTOS, N_COLORES, TRAZADO } from './public/js/stages.js';
+import { TRAMOS, tramoPorId, claveRec, conVueltas, MAXV, N_AUTOS, N_COLORES, N_LLANTAS, TRAZADO } from './public/js/stages.js';
 import { buildTrack } from './public/js/track.js';
 import { Grabador, resumen } from './public/js/replay.js';
 import { puntosDe, penas, MAXF, reglasCopa } from './public/js/reglas.js';
@@ -47,7 +47,7 @@ async function marcarRep(j, id, g) {
 }
 // Fantasma del récord de cada tramo: queda en replays/fantasmas. Si el récord es de antes de que existieran, sirve la mejor carrera grabada
 const FANT = path.join(REPS, 'fantasmas'), fantF = tr => path.join(FANT, claveRec(tr).replace(/[^\w@-]/g, '_') + '.rep');
-function guardarFant(g, tr, j, ms, pen) { const r = g.cerrar([{ id: j.id, n: j.n, c: j.c, a: j.a, num: j.num, ms, pen }]); if (r) try { fs.mkdirSync(FANT, { recursive: true }); fs.writeFileSync(fantF(tr), zlib.gzipSync(JSON.stringify(r))); } catch (e) { console.log('No pude guardar el fantasma:', e.message); } }
+function guardarFant(g, tr, j, ms, pen) { const r = g.cerrar([{ id: j.id, n: j.n, c: j.c, a: j.a, l: j.l, num: j.num, ms, pen }]); if (r) try { fs.mkdirSync(FANT, { recursive: true }); fs.writeFileSync(fantF(tr), zlib.gzipSync(JSON.stringify(r))); } catch (e) { console.log('No pude guardar el fantasma:', e.message); } }
 function fantasma(tr, r, h) {
   if (!tramoPorId(tr)) { r.writeHead(404).end('No existe'); return; } let gz = null, ms = 1e12; try { gz = fs.readFileSync(fantF(tr)); ms = JSON.parse(zlib.gunzipSync(gz)).autos[0].ms; } catch { gz = null; }
   let x = null; for (const q of reps) if (q.res.tramo === tr && q.res.v === TRAZADO) for (const a of q.res.autos) if (a.ms && a.ms < ms) { ms = a.ms; x = q; }
@@ -132,7 +132,7 @@ const datosCarrera = () => ({ t: 'largada', n: carrera.n, tramo: carrera.tramo, 
 const mostrar = j => { manda(j, { ...datosCarrera(), mira: true, llegaron: Object.fromEntries([...carrera.p].filter(([, p]) => p.ms).map(([id, p]) => [id, p.ms])), cierre: carrera.cierre }); manda(j, marcas()); };
 function sala() {
   todos({ t: 'sala', host, cfg, corriendo: !!carrera, plazo, copa: verCopa(), camp: campeonato(), rec: (db.records[claveRec(cfg.tramo)] || []).slice(0, 10).map(({ n, ms }) => ({ n, ms })),
-    j: [...J.values()].map(j => ({ id: j.id, n: j.n, c: j.c, a: j.a, num: j.num, en: !!(carrera && carrera.p.has(j.id) && !carrera.p.get(j.id).listo), pr: !!j.prac, li: !!j.listo, esp: !!j.esp })) });
+    j: [...J.values()].map(j => ({ id: j.id, n: j.n, c: j.c, a: j.a, l: j.l, num: j.num, en: !!(carrera && carrera.p.has(j.id) && !carrera.p.get(j.id).listo), pr: !!j.prac, li: !!j.listo, esp: !!j.esp })) });
 }
 function record(tr, j, ms) {
   const L = db.records[claveRec(tr)] ||= [], prev = L.find(r => r.k === j.k); if (prev && prev.ms <= ms) return false;
@@ -160,7 +160,7 @@ function terminar() {
     if (p.ms) { const k = db.camp[p.j.k] ||= { n: p.j.n, pts: 0, v: 0 }; k.n = p.j.n; k.pts += puntosDe(i); if (i === 0 && ps.length > 1) k.v++; }
     return { id: p.j.id, n: p.j.n, c: p.j.c, ms: p.ms, pen: p.pen || p.r * 5000 || 0, vr: p.vr || 0, pts, rec: !!p.rec };
   });
-  const rep = guardarRep(c.g.cerrar(ps.map(p => ({ id: p.j.id, n: p.j.n, c: p.j.c, a: p.j.a, num: p.j.num || p.j.id % 99 || 1, ms: p.ms, pen: p.pen }))));
+  const rep = guardarRep(c.g.cerrar(ps.map(p => ({ id: p.j.id, n: p.j.n, c: p.j.c, a: p.j.a, l: p.j.l, num: p.j.num || p.j.id % 99 || 1, ms: p.ms, pen: p.pen }))));
   let final = null; desmarcar();
   if (copa && c.copa === copa) {
     ps.forEach((p, i) => { const k = copa.tabla[p.j.k] ||= { n: p.j.n, pts: 0, v: 0 }; k.n = p.j.n; k.pts += filas[i].pts; if (p.ms && i === 0) k.v++; });
@@ -176,7 +176,7 @@ wss.on('connection', ws => {
     let m; try { m = JSON.parse(raw); } catch { return; } if (!m || typeof m !== 'object') return;
     if (m.t === 'reloj') { ws.send(JSON.stringify({ t: 'reloj', c: m.c, s: Date.now() })); return; }
     if (m.t === 'hola') {
-      const datos = { n: limpio(m.n, 14) || 'Piloto', c: Math.abs(m.c | 0) % N_COLORES, a: Math.abs(m.a | 0) % N_AUTOS, num: Math.max(0, Math.min(99, m.num | 0)) };
+      const datos = { n: limpio(m.n, 14) || 'Piloto', c: Math.abs(m.c | 0) % N_COLORES, a: Math.abs(m.a | 0) % N_AUTOS, l: Math.abs(m.l | 0) % N_LLANTAS, num: Math.max(0, Math.min(99, m.num | 0)) };
       if (j) { Object.assign(j, datos); verMando(j); sala(); return; }
       if (sacados.get(limpio(m.k, 40)) > Date.now()) { chau(ws, limpio(m.k, 40)); return; }
       // la misma persona en dos pestañas: queda la que se abrió última (al reiniciar, la vieja se reconecta sola)

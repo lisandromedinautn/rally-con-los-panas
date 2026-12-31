@@ -8,13 +8,13 @@ export class Grabador {
     let a = this.m.get(id); if (!a) this.m.set(id, a = { d: [], u: new Array(N).fill(0), n: 0 }); t = Math.round(t); if (!(t >= 0) || (a.n && t - a.u[0] < 90) || a.n >= MAX) return;
     const v = [t, x, y, z, yaw, vf, steer, prog, fl]; for (let i = 0; i < N; i++) { const q = Math.round(v[i] * ESC[i]); if (!Number.isFinite(q) || Math.abs(q) > 1e9) return; v[i] = q; } for (let i = 0; i < N; i++) { a.d.push(v[i] - a.u[i]); a.u[i] = v[i]; } a.n++;
   }
-  // autos: [{ id, n, c, a, ms, pen }] (ms ya incluye la penalización); devuelve null si no hay nada que valga la pena ver
-  cerrar(autos) { const L = autos.map(({ id, n, c, a, num, ms, pen }) => ({ n, c, a, num: num || 0, ms: ms || 0, pen: pen || 0, d: this.m.get(id)?.d || [] })).filter(x => x.d.length >= 20 * N).sort((p, q) => (p.ms || 1e12) - (q.ms || 1e12)); return L.length ? { v: TRAZADO, tramo: this.tramo, ts: Date.now(), autos: L } : null; }
+  // autos: [{ id, n, c, a, l, ms, pen }] (ms ya incluye la penalización); devuelve null si no hay nada que valga la pena ver
+  cerrar(autos) { const L = autos.map(({ id, n, c, a, l, num, ms, pen }) => ({ n, c, a, l: l || 0, num: num || 0, ms: ms || 0, pen: pen || 0, d: this.m.get(id)?.d || [] })).filter(x => x.d.length >= 20 * N).sort((p, q) => (p.ms || 1e12) - (q.ms || 1e12)); return L.length ? { v: TRAZADO, tramo: this.tramo, ts: Date.now(), autos: L } : null; }
 }
 // un archivo que trae un jugador puede venir roto o de otra versión: devuelve el replay limpio, o null
 export function validar(r) {
   if (!r || r.v !== TRAZADO || typeof r.tramo !== 'string' || !Array.isArray(r.autos) || !r.autos.length || r.autos.length > 16) return null; const ent = (x, m) => Math.max(0, Math.min(m, x | 0)), autos = [];
-  for (const a of r.autos) { if (!a || !Array.isArray(a.d) || a.d.length < 20 * N || a.d.length % N || a.d.length > MAX * N || !a.d.every(x => Number.isInteger(x) && Math.abs(x) < 1e9)) return null; for (let i = N; i < a.d.length; i += N) if (a.d[i] <= 0) return null; autos.push({ n: String(a.n ?? '').slice(0, 14) || 'Piloto', c: ent(a.c, 99), a: ent(a.a, 99), num: ent(a.num, 99), ms: ent(a.ms, 36e5), pen: ent(a.pen, 36e5), d: a.d }); }
+  for (const a of r.autos) { if (!a || !Array.isArray(a.d) || a.d.length < 20 * N || a.d.length % N || a.d.length > MAX * N || !a.d.every(x => Number.isInteger(x) && Math.abs(x) < 1e9)) return null; for (let i = N; i < a.d.length; i += N) if (a.d[i] <= 0) return null; autos.push({ n: String(a.n ?? '').slice(0, 14) || 'Piloto', c: ent(a.c, 99), a: ent(a.a, 99), l: ent(a.l, 99), num: ent(a.num, 99), ms: ent(a.ms, 36e5), pen: ent(a.pen, 36e5), d: a.d }); }
   return { v: TRAZADO, tramo: r.tramo, ts: Number.isFinite(r.ts) ? r.ts : Date.now(), autos };
 }
 export const resumen = (r, id) => ({ id, v: r.v, tramo: r.tramo, ts: r.ts, autos: r.autos.map(({ n, ms }) => ({ n, ms })) });

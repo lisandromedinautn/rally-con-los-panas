@@ -50,6 +50,18 @@ export function leer(P, D) {
   } return r;
 }
 
+// En los menús. Los reconocidos usan siempre cruceta o stick, A y B. Los demás, lo que tengan asignado: doblar, acelerar (sube), frenar (baja), freno de mano (elige) y pausa (vuelve)
+// probando: en la pestaña Joystick se mueve todo para ver si quedó bien, así que ahí no cuentan sticks, volantes ni pedales
+export function leerMenu(P, D, probando) {
+  const r = { x: 0, y: 0, ok: false, atras: false, pausa: false };
+  for (const p of P) {
+    let x = 0, y = 0; const q = perfil(p, D), si = a => valor(p, q.b[a]) > .6;
+    if (estandar(p)) { const B = i => p.buttons[i]?.value > .5; x = B(15) - B(14); y = B(13) - B(12); if (!x && !y && !probando) { const [h = 0, v = 0] = p.axes; if (Math.max(Math.abs(h), Math.abs(v)) > .55) Math.abs(h) > Math.abs(v) ? x = Math.sign(h) : y = Math.sign(v); } r.ok ||= B(0); r.atras ||= B(1); }
+    else { if (!probando) { const g = giro(valor(p, q.b.doblar), q.zm, 1); x = si('der') || g > .4 ? 1 : si('izq') || g < -.4 ? -1 : 0; y = si('freno') - si('gas'); r.ok ||= si('mano'); } r.pausa ||= si('pausa'); }
+    if (x) y = 0; if (!r.x && !r.y) { r.x = x; r.y = y; }
+  } return r;
+}
+
 // ---------- asignar ----------
 // Espera a que se use un control. Un eje se da por bueno recién al soltarlo: ahí se sabe dónde descansa y hasta dónde llega
 export function crearCaptura(accion) {

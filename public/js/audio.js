@@ -41,6 +41,14 @@ const SON = [
   mot(SA, TR, SQ, [31, 118], [1.5, .5], [.48, .45, .3], [260, 980], [.5, .32], 0, .45, 1.02), // Jeep
   mot(SQ, TR, SI, [36, 138], [2, 3], [.35, .5, .35], [300, 1150], [.5, .25], .1, .4, .95), // Heladero
   mot(SQ, SA, TR, [26, 92], [1.5, .5], [.36, .35, .6], [250, 860], [1, .65], .2, .85, 1.02), // Fletero: gasolero cargado
+  mot(SA, TR, SQ, [40, 166], [1.5, .5], [.46, .45, .2], [330, 1250], [.5, .16], 0, .12, 1), // Peugeot 504
+  mot(SQ, TR, SA, [50, 192], [.5, 1.5], [.3, .5, .2], [380, 1350], [.5, .34], 0, .32, .9), // Renoleta
+  mot(SA, SQ, TR, [34, 132], [2, .5], [.42, .2, .55], [280, 1000], [1, .4], .05, .6, .98), // Tachero: gasolero
+  mot(SA, SQ, TR, [40, 184], [1.5, .5], [.5, .3, .5], [340, 1650], [.25, .28], .45, 0, 1.06), // Patrullero
+  mot(SA, SQ, TR, [25, 100], [1.5, .5], [.48, .3, .75], [240, 960], [.5, .4], .6, .55, 1.1), // Bombero
+  mot(SA, SQ, TR, [22, 80], [2, .5], [.42, .28, .75], [230, 820], [1, .5], .5, .9, 1.1), // Colectivo: 1114
+  mot(SA, SA, SI, [36, 190], [1.01, .5], [.42, .38, .9], [300, 1500], [.5, .2], .5, 0, 1.05), // Tiburón
+  mot(SA, SA, SI, [70, 300], [1.007, .5], [.34, .34, .6], [700, 3800], [.25, .05], 1, 0, 1), // Cohete: turbina
 ];
 function crearVoz(sal) {
   const o = [0, 1, 2].map(() => { const o = ac.createOscillator(), g = ac.createGain(); o.connect(g); o.start(); return [o, g]; }), lp = ac.createBiquadFilter(), amg = ac.createGain(), am = ac.createOscillator(), amk = ac.createGain(), out = ac.createGain(), pan = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(), tu = ac.createOscillator(), tg = ac.createGain(), nz = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();

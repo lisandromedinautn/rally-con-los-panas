@@ -2,7 +2,7 @@
 
 Rally 3D para jugar con amigos desde el navegador, hasta 16 jugadores. Una sola PC instala el juego; los demás entran con un link, desde la compu o el celular.
 
-Tiene 103 mapas (48 tramos de rally, 30 circuitos y 25 de Fórmula 1 con el trazado real), 36 autos, lluvia, noche, campeonatos, repeticiones y copiloto con voz.
+Tiene 128 mapas (68 tramos de rally, 35 circuitos y 25 de Fórmula 1 con el trazado real), 44 autos, lluvia, noche, campeonatos, repeticiones y copiloto con voz.
 
 ## Instalación en Windows
 
@@ -134,13 +134,17 @@ Si preferís ver las ventanas en vez de tenerlas escondidas, abrí `JUGAR.bat` y
 
 ## Controles
 
-Flechas o WASD, Espacio (freno de mano), R (volver a la pista), C (cámara), X (espejo retrovisor; también en Ajustes), Esc (pausa), M (parar la música), N (siguiente tema).
+Flechas o WASD, Espacio (freno de mano), R (volver a la pista), C (cámara), X (espejo retrovisor; también en Ajustes), Esc (pausa), F (pantalla completa; ahí el primer Esc sale y el segundo pausa), M (parar la música), N (siguiente tema).
+
+Los menús también se manejan con joystick: cruceta o stick para moverse, A elige y B vuelve. Con un volante que el navegador no conoce, una vez asignado: doblar, acelerar (sube), frenar (baja), freno de mano (elige) y pausa (vuelve).
 
 **Joystick o volante:** en Ajustes, pestaña Joystick, cada uno elige sus botones y ejes, la zona muerta y la sensibilidad. Si el navegador no conoce el modelo, hay que asignar los controles una vez. Se guarda en el navegador y en la PC que abrió el juego (`datos.json`), con el nombre del jugador: entrando con el mismo nombre se recupera aunque el link sea otro.
 
 ## Celular
 
-Se juega en horizontal, con botones en pantalla; CÁM cambia la cámara; el espejo se pone en Ajustes, también desde la pausa. En Android se pone solo en pantalla completa; en iPhone hay que girarlo.
+Se juega en horizontal, con botones en pantalla; CÁM cambia la cámara; el espejo se pone en Ajustes, también desde la pausa. En Android se pone solo en pantalla completa al largar. El iPhone no deja que una página lo haga: hay que girarlo y, para sacar las barras, usar Compartir, "Agregar a inicio" y abrirlo desde ese ícono (si cambia el link, hay que agregarlo de nuevo).
+
+Los pedales aparecen al tocar la pantalla. Si no están, en Ajustes poné "Botones y pedales en pantalla" en Sí. Mirando una carrera sin correr no se muestran.
 
 ## Campeonato
 
@@ -172,7 +176,7 @@ Si alguien se va sin avisar, pasa a mirar solo: a los 45 segundos sin moverse en
 
 ## Garaje
 
-Nombre, dorsal del 1 al 99 (vacío: lo pone el juego), uno de 36 modelos (clásicos argentinos, un TC 2000, un Fórmula, un monster truck, dos tuneados planchados al piso, tres corredores con historia, un jeep con parrilla, un heladero y un flete), cada uno con su sonido, y 66 pinturas: 18 de un solo color y 48 combinaciones de colores.
+Nombre, dorsal del 1 al 99 (vacío: lo pone el juego), uno de 44 modelos (clásicos argentinos, un TC 2000, un Fórmula, un monster truck, dos tuneados planchados al piso, tres corredores con historia, un jeep con parrilla, un heladero, un flete, un taxi, un patrullero, un camión de bomberos, un colectivo, un tiburón y un auto cohete), cada uno con su sonido, y 66 pinturas: 18 de un solo color y 48 combinaciones de colores. Las llantas se eligen aparte: 17 colores o las de fábrica.
 
 ## Fantasmas
 

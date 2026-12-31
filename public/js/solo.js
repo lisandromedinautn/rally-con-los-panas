@@ -6,10 +6,10 @@ import { TRAMOS, tramoPorId, claveRec, conVueltas, N_AUTOS, N_COLORES } from './
 const NOM = ['Tano', 'Colo', 'Vasco', 'Rusa', 'Pampa'], HAB = [[.3, .36, .42, .48, .54], [.46, .53, .6, .67, .74], [.8, .9, 1, 1.1, 1.2]], DIF = ['fácil', 'normal', 'difícil'];
 export function crearSolo({ R, yo, lee, guarda, pista }) {
   const cfg = { tramo: TRAMOS[0].id, choques: true, dif: lee('dif', 1), rebufo: true, ventaja: false, vueltas: 3, ...lee('reglas', {}) }, elegir = id => { cfg.tramo = conVueltas(id, cfg.vueltas); }; let C = null, copa = null, li = false, camp = lee('scamp', {}), timers = [];
-  const bots = () => NOM.map((n, i) => ({ id: i + 2, n, c: (yo.c + 1 + i * 2) % N_COLORES, a: (yo.a + 1 + i) % N_AUTOS }));
+  const bots = () => NOM.map((n, i) => ({ id: i + 2, n, c: (yo.c + 1 + i * 2) % N_COLORES, a: (yo.a + 1 + i) % N_AUTOS, l: [0, 5, 0, 1, 8][i] }));
   const orden = () => Object.values(camp).sort((a, b) => b.pts - a.pts), recs = t => lee('srec.' + claveRec(t), []);
   const tablaCopa = () => Object.entries(copa.tabla).map(([id, x]) => ({ id: +id, ...x })).sort((a, b) => b.pts - a.pts || b.v - a.v);
-  const sala = () => R.sala({ host: 1, cfg: { ...cfg }, dif: DIF[cfg.dif], corriendo: !!C, copa: copa && { ...copa, tabla: tablaCopa() }, camp: orden(), rec: recs(cfg.tramo), j: [{ id: 1, n: yo.n, c: yo.c, a: yo.a }, ...bots()].map(j => ({ ...j, en: !!C && !C.ms[j.id], li: j.id > 1 || li })) });
+  const sala = () => R.sala({ host: 1, cfg: { ...cfg }, dif: DIF[cfg.dif], corriendo: !!C, copa: copa && { ...copa, tabla: tablaCopa() }, camp: orden(), rec: recs(cfg.tramo), j: [{ id: 1, n: yo.n, c: yo.c, a: yo.a, l: yo.l }, ...bots()].map(j => ({ ...j, en: !!C && !C.ms[j.id], li: j.id > 1 || li })) });
   const record = (t, ms) => { const L = recs(t), ok = !L.length || ms < L[0].ms; L.push({ n: yo.n, ms }); L.sort((a, b) => a.ms - b.ms); guarda('srec.' + claveRec(t), L.slice(0, 10)); return ok; };
   const cancelar = () => { timers.forEach(clearTimeout); timers = []; C = null; };
   function avanzar(b, hasta) { // simula un rival hasta ese instante de carrera

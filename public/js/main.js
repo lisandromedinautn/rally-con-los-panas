@@ -1,11 +1,11 @@
 import * as THREE from '../lib/three.module.js';
 import { PENA, PUNTOS, POWER, MAXF, listaPuntos } from './reglas.js';
-import { temaDe, FECHAS, TRAMOS, tramoPorId, claveRec, baseDe, MAXV, N_AUTOS, N_COLORES } from './stages.js';
+import { temaDe, FECHAS, TRAMOS, tramoPorId, claveRec, baseDe, MAXV, N_AUTOS, N_COLORES, N_LLANTAS } from './stages.js';
 import { buildTrack, trazado, DS, HW } from './track.js';
 import { nuevoAuto, paso, piloto, reubicar, choque, rebufo, ventaja, PASO } from './physics.js';
 import { crearMundo, dirDe } from './world.js';
 import { crearSol, calidadSombras, moverSol } from './luces.js';
-import { crearAuto, animarAuto, fantasma, mFan, mOro, ponerEntorno, COLORES, LISOS, MODELOS, hexa } from './car.js';
+import { crearAuto, animarAuto, fantasma, mFan, mOro, ponerEntorno, COLORES, LISOS, LLANTAS, MODELOS, hexa } from './car.js';
 import * as A from './audio.js';
 import * as Mu from './musica.js';
 import { Grabador, resumen, validar, decodificar, leer } from './replay.js';
@@ -14,14 +14,15 @@ import { crearSolo } from './solo.js';
 import { momentos, TOMA } from './momentos.js';
 import * as Ma from './mando.js';
 import { crearMandoUI } from './mandoui.js';
+import { crearNav } from './navpad.js';
 
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), BOT = Q.has('bot'), SOLO = Q.has('solo') || 'solo' in document.documentElement.dataset; let solo = null;
 const lee = (k, d) => { try { const v = localStorage.getItem('rr.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, guarda = (k, v) => { try { localStorage.setItem('rr.' + k, JSON.stringify(v)); } catch {} };
 const el = (t, p = {}, ...h) => { const e = Object.assign(document.createElement(t), p); e.append(...h); return e; };
 const fmt = ms => { ms = Math.max(0, Math.round(ms)); return `${ms / 60000 | 0}:${String((ms / 1000 | 0) % 60).padStart(2, '0')}.${String(ms % 1000).padStart(3, '0')}`; };
-const uno = lee('yo', null), yo = { n: '', c: Math.random() * N_COLORES | 0, a: 0, num: 0, ...(uno || {}) }; let clave = lee('clave', null); if (!clave) { clave = Math.random().toString(36).slice(2) + Date.now().toString(36); guarda('clave', clave); }
+const uno = lee('yo', null), yo = { n: '', c: Math.random() * N_COLORES | 0, a: 0, l: 0, num: 0, ...(uno || {}) }; let clave = lee('clave', null); if (!clave) { clave = Math.random().toString(36).slice(2) + Date.now().toString(36); guarda('clave', clave); }
 if (BOT) { yo.n = 'Bot ' + (Q.get('bot') || ''); yo.c = (+Q.get('bot') || 0) % 10; yo.a = (+Q.get('bot') || 0) % N_AUTOS; clave = 'bot' + Q.get('bot') + Math.random(); }
-const aj = { cal: 2, vol: .8, mus: .5, voz: true, cam: 0, esp: false, fan: true, ...lee('aj', {}) }; if (aj.cam > 2) { aj.cam = aj.cam === 3 ? 0 : 2; aj.esp = true; } // antes el espejo era parte de la cámara
+const aj = { cal: 2, vol: .8, mus: .5, voz: true, cam: 0, esp: false, fan: true, tac: 0, ...lee('aj', {}) }; if (aj.cam > 2) { aj.cam = aj.cam === 3 ? 0 : 2; aj.esp = true; } // antes el espejo era parte de la cámara
  A.ajustes(aj); Mu.ajustar({ vol: aj.mus });
 
 // ---------- escena ----------
@@ -52,7 +53,7 @@ let grab = null; const locales = []; // repeticiones de esta sesión (prácticas
 // Fantasmas de la práctica: tu mejor pasada (queda en este navegador) y la mejor del tramo (la guarda el servidor)
 let gf = null, fants = [], nFan = 0; const FANMAX = 40;
 function guardarFan(tramo, ms, pen) {
-  const r = gf?.cerrar([{ id, n: yo.n, c: yo.c, a: yo.a, num: yo.num, ms, pen }]); gf = null; if (!r) return; const k = 'fan.' + claveRec(tramo), a = lee(k, null); if (a && a.autos[0].ms <= ms) return;
+  const r = gf?.cerrar([{ id, n: yo.n, c: yo.c, a: yo.a, l: yo.l, num: yo.num, ms, pen }]); gf = null; if (!r) return; const k = 'fan.' + claveRec(tramo), a = lee(k, null); if (a && a.autos[0].ms <= ms) return;
   let L = []; try { L = Object.keys(localStorage).filter(q => q.startsWith('rr.fan.') && q !== 'rr.' + k).map(q => [lee(q.slice(3), {}).ts || 0, q]).sort((p, q) => p[0] - q[0]).map(q => q[1]); } catch { return; } while (L.length >= FANMAX) localStorage.removeItem(L.shift());
   for (;;) { guarda(k, r); if (lee(k, null)?.ts === r.ts || !L.length) return; localStorage.removeItem(L.shift()); } // sin lugar: se va el más viejo
 }
@@ -100,7 +101,7 @@ function animarClima(dt, t) { if (!nieve.visible) return; const p = cam.position
 const NH = 700, hp = new Float32Array(NH * 18), hg = new THREE.BufferGeometry(), hm = new THREE.MeshBasicMaterial({ color: 0x1a120c, transparent: true, opacity: .34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }), huellas = new THREE.Mesh(hg, hm); hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); huellas.frustumCulled = false; esc.add(huellas); let ih = 0; const hu = [null, null];
 function borrarHuellas() { hp.fill(0); hg.attributes.position.needsUpdate = true; hu[0] = hu[1] = null; }
 function marcar() { const s = Math.sin(c.yaw), k = Math.cos(c.yaw), on = c.suelo && !c.fuera && fase === 'corre' && Math.hypot(c.vf, c.vl) > 5 && (Math.abs(c.vl) > 2.4 || inp.hb || (inp.brake && c.vf > 9)); [.76, -.76].forEach((l, i) => { if (!on) { hu[i] = null; return; } const x = c.x - s * 1.28 + k * l, z = c.z - k * 1.28 - s * l, a = hu[i]; if (a && Math.hypot(a.x - x, a.z - z) < .35) return; const v = Math.atan2(c.vx, c.vz), px = Math.cos(v) * .11, pz = -Math.sin(v) * .11, y = T.height(x, z) + .07, b = { x, z, A: [x + px, y, z + pz], B: [x - px, y, z - pz] }; if (a && Math.hypot(a.x - x, a.z - z) < 3) { hp.set([...a.A, ...b.A, ...a.B, ...a.B, ...b.A, ...b.B], ih * 18); ih = (ih + 1) % NH; hg.attributes.position.needsUpdate = true; } hu[i] = b; }); }
-function ponerMio(p) { if (mio) { esc.remove(mio); mio.liberar(); } mio = crearAuto(yo.a, yo.c, yo.n || 'RALLY', yo.num || (id % 99) || 1, true); mio.rotation.order = 'YXZ'; esc.add(mio); c = nuevoAuto(p); c.idx = c.prog = T.primero(T.nearest(c.x, c.z, {}).i); }
+function ponerMio(p) { if (mio) { esc.remove(mio); mio.liberar(); } mio = crearAuto(yo.a, yo.c, yo.n || 'RALLY', yo.num || (id % 99) || 1, true, yo.l); mio.rotation.order = 'YXZ'; esc.add(mio); c = nuevoAuto(p); c.idx = c.prog = T.primero(T.nearest(c.x, c.z, {}).i); }
 function sacarOtros() { sacarFants(); for (const o of otros.values()) { esc.remove(o.g); o.g.liberar(); } otros.clear(); }
 
 // ---------- red ----------
@@ -113,7 +114,7 @@ function conectar() {
   ws.onclose = () => { if (afuera) return; if (HL) { HL = null; if (fase === 'replay') cerrarReplay(); else alMenu(); } $('red').hidden = false; id = 0; if (fase !== 'menu' && modo === 'carrera') { alMenu(); msj('', 'Se cortó la conexión y quedaste fuera de la carrera.'); } setTimeout(conectar, 1500); };
   ws.onmessage = e => { const m = JSON.parse(e.data); R[m.t]?.(m); };
 }
-let afuera = false, verServ = ''; const PAG = Date.now(), hola = () => { mandosDe(); tx({ t: 'hola', v: 1, pg: PAG, k: clave, n: yo.n, c: yo.c, a: yo.a, num: yo.num }); };
+let afuera = false, verServ = ''; const PAG = Date.now(), hola = () => { mandosDe(); tx({ t: 'hola', v: 1, pg: PAG, k: clave, n: yo.n, c: yo.c, a: yo.a, l: yo.l, num: yo.num }); };
 if (!SOLO) setInterval(() => tx({ t: 'reloj', c: performance.now() }), 5000);
 const R = {
   reloj(m) { const n = performance.now(), r = n - m.c; if (r <= mejor) { mejor = r; off = m.s - (m.c + r / 2); } else mejor += .5; },
@@ -129,7 +130,7 @@ const R = {
   sala(m) { S = m; if (fase === 'menu') { previa(); } pintarSala(); },
   largada(m) {
     const ver = m.mira || !(id in m.grilla); if (ver && !m.mira && !(jugador(id)?.esp && (HL || fase === 'menu'))) return; HL = null; if (fase === 'replay') cerrarReplay(); cerrarModal(); A.iniciar(); cargar(m.tramo); modo = 'carrera'; grab = SOLO ? new Grabador(m.tramo) : null; gf = ver ? null : new Grabador(m.tramo); nRace = m.n; choques = m.choques; conReb = m.rebufo !== false; conVen = !!m.ventaja; cierre = 0; sacarOtros(); empezar(m.t0 - off, T.grilla(ver ? 0 : m.grilla[id])); if (ver) { mira = true; fin = { ms: 0, pen: 0, t: 0 }; cierre = m.cierre ? m.cierre - off : 0; document.body.classList.add('mirando'); } setTimeout(() => { if (A.dichas().estado !== 'running') aviso('Tocá una tecla para activar el sonido', 5000); }, 700);
-    for (const [i, s] of Object.entries(m.grilla)) if (+i !== id) { const j = jugador(+i); if (!j) continue; const g = crearAuto(j.a, j.c, j.n, j.num || j.id % 99 || 1); g.rotation.order = 'YXZ'; esc.add(g); const p = T.grilla(s); otros.set(+i, { id: +i, g, n: j.n, col: j.c, x: p.x, y: p.y, z: p.z, yaw: p.yaw, vf: 0, steer: 0, w: 0, prog: T.start, ms: m.llegaron?.[i] || 0, fl: 0, ts: 0 }); }
+    for (const [i, s] of Object.entries(m.grilla)) if (+i !== id) { const j = jugador(+i); if (!j) continue; const g = crearAuto(j.a, j.c, j.n, j.num || j.id % 99 || 1, false, j.l); g.rotation.order = 'YXZ'; esc.add(g); const p = T.grilla(s); otros.set(+i, { id: +i, g, n: j.n, col: j.c, x: p.x, y: p.y, z: p.z, yaw: p.yaw, vf: 0, steer: 0, w: 0, prog: T.start, ms: m.llegaron?.[i] || 0, fl: 0, ts: 0 }); }
   },
   pos(m) { if (fase === 'menu' || modo !== 'carrera' || m.n !== nRace) return; for (const [i, x, y, z, yaw, vf, steer, w, prog, fl, edad = 0] of m.d) { const o = otros.get(i); if (o) { o.p = { x, y, z, yaw, vf, steer, w, prog, fl, ts: m.s - edad }; if (Math.abs(vf) > 1 && !(fl & 2)) barrer(o, x, z, yaw, vf); else o.bx = o.bz = undefined; } } },
   rocola(m) { RO = m; textoRocola(); vivo?.(); }, musica() { if (!BOT) Mu.recargar(); }, rocok(m) { avisoRo = m.m; vivo?.(); },
@@ -154,7 +155,7 @@ let clavePrevia = ''; const cartas = [];
 const pest = []; let fechaV = 0, tramoVisto = '';
 function verFecha(f) { fechaV = f; pest.forEach((b, i) => { b.className = i === f ? 'on' : ''; b.setAttribute('aria-pressed', i === f); }); cartas.forEach((b, i) => b.hidden = TRAMOS[i].fecha !== f); $('cards').scrollTop = 0; }
 function mapita(cv, t) { const t2 = trazado(t), { px, pz } = t2, n = t2.L ? t2.L + 51 : t2.n, g = cv.getContext('2d'); let a = 1e9, b = -1e9, e = 1e9, f = -1e9; for (let i = 24; i < n - 26; i++) { a = Math.min(a, -px[i]); b = Math.max(b, -px[i]); e = Math.min(e, -pz[i]); f = Math.max(f, -pz[i]); } const k = Math.min(136 / (b - a), 88 / (f - e)), P = i => [80 + (-px[i] - (a + b) / 2) * k, 56 + (-pz[i] - (e + f) / 2) * k]; g.lineJoin = g.lineCap = 'round'; for (const [w, s] of [[11, '#0c1c22cc'], [5, '#fff']]) { g.lineWidth = w; g.strokeStyle = s; g.beginPath(); for (let i = 24; i < n - 26; i += 4) g.lineTo(...P(i)); g.stroke(); } const [x, y] = P(24), [u, v] = P(n - 27); g.lineWidth = 2; g.strokeStyle = '#fff'; g.fillStyle = '#17a04d'; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillRect(u - 8, v - 8, 16, 16); g.fillStyle = '#15161a'; g.fillRect(u - 8, v - 8, 8, 8); g.fillRect(u, v, 8, 8); g.strokeStyle = '#15161a'; g.strokeRect(u - 8, v - 8, 16, 16); }
-function previa() { const tr = S?.cfg.tramo || T?.st.id; if (!tr || fase !== 'menu') return; const k = [tr, yo.a, yo.c, yo.n, yo.num, aj.cal, id].join(); if (k === clavePrevia && T?.st.id === tr) return; clavePrevia = k; cargar(tr); ponerMio(T.pose(T.start - 4, 0)); $('carga').hidden = true; }
+function previa() { const tr = S?.cfg.tramo || T?.st.id; if (!tr || fase !== 'menu') return; const k = [tr, yo.a, yo.c, yo.l, yo.n, yo.num, aj.cal, id].join(); if (k === clavePrevia && T?.st.id === tr) return; clavePrevia = k; cargar(tr); ponerMio(T.pose(T.start - 4, 0)); $('carga').hidden = true; }
 const punto = i => { const e = el('i', { className: 'pt' }); e.style.background = hexa(COLORES[i][0]); e.style.setProperty('--s', hexa(COLORES[i][1])); return e; };
 const lista = (id, L, vac) => $(id).replaceChildren(...(L.length ? L : [el('li', { className: 'vac', textContent: vac })]));
 // ---------- campeonato ----------
@@ -260,13 +261,13 @@ $('blargar').onclick = () => tx({ t: S.corriendo ? 'cortar' : 'largar' }); $('bp
 $('bcopa').onclick = armarCopa; $('breset').onclick = () => modal(el('h3', { textContent: '¿Reiniciar los puntos?' }), el('p', { textContent: 'Se borran los puntos acumulados de todos. Los récords quedan.' }), el('div', { className: 'fila' }, boton('Reiniciar', () => { tx({ t: 'reset' }); cerrarModal(); }), boton('Cancelar', cerrarModal)));
 $('fchat').onsubmit = e => { e.preventDefault(); const v = $('ichat').value.trim(); if (v) tx({ t: 'chat', m: v }); $('ichat').value = ''; };
 function garaje(primera) {
-  const n = el('input', { value: yo.n, maxLength: 14, placeholder: 'Tu nombre', autocomplete: 'off' }), num = el('input', { value: yo.num || '', maxLength: 2, inputMode: 'numeric', placeholder: 'Del 1 al 99; vacío, al azar', autocomplete: 'off', oninput() { num.value = num.value.replace(/\D/g, ''); yo.num = +num.value; clearTimeout(num.t); num.t = setTimeout(previa, 250); } }), cols = el('div', { className: 'cols' }), lisos = el('div', { className: 'cols' }), mods = el('div', { className: 'fila mods' });
-  const pinta = () => { const bs = COLORES.map(([a, b], i) => { const x = boton('', () => { yo.c = i; pinta(); previa(); }, yo.c === i ? 'on' : ''); x.style.background = `linear-gradient(115deg,${hexa(a)} 62%,${hexa(b)} 62%)`; x.setAttribute('aria-label', (a === b ? 'Liso ' : 'Color ') + (i + 1)); return x; }); lisos.replaceChildren(...bs.slice(LISOS)); cols.replaceChildren(...bs.slice(0, LISOS)); mods.replaceChildren(...MODELOS.map((m, i) => boton(m, () => { yo.a = i; pinta(); previa(); A.rugido(i); }, yo.a === i ? 'on' : ''))); };
+  const n = el('input', { value: yo.n, maxLength: 14, placeholder: 'Tu nombre', autocomplete: 'off' }), num = el('input', { value: yo.num || '', maxLength: 2, inputMode: 'numeric', placeholder: 'Del 1 al 99; vacío, al azar', autocomplete: 'off', oninput() { num.value = num.value.replace(/\D/g, ''); yo.num = +num.value; clearTimeout(num.t); num.t = setTimeout(previa, 250); } }), cols = el('div', { className: 'cols' }), lisos = el('div', { className: 'cols' }), llan = el('div', { className: 'cols' }), mods = el('div', { className: 'fila mods' });
+  const pinta = () => { const bs = COLORES.map(([a, b], i) => { const x = boton('', () => { yo.c = i; pinta(); previa(); }, yo.c === i ? 'on' : ''); x.style.background = `linear-gradient(115deg,${hexa(a)} 62%,${hexa(b)} 62%)`; x.setAttribute('aria-label', (a === b ? 'Liso ' : 'Color ') + (i + 1)); return x; }); lisos.replaceChildren(...bs.slice(LISOS)); cols.replaceChildren(...bs.slice(0, LISOS)); llan.replaceChildren(...LLANTAS.map((c, i) => { const x = boton('', () => { yo.l = i; pinta(); previa(); }, (yo.l === i ? 'on ' : '') + 'llanta'); x.style.setProperty('--ll', c === null ? 'conic-gradient(#d9a01f 25%,#b9c0c8 0 50%,#26282e 0 75%,#e9e9e4 0)' : hexa(c)); x.title = i ? 'Llantas ' + i : 'Llantas de fábrica'; x.setAttribute('aria-label', x.title); return x; })); mods.replaceChildren(...MODELOS.map((m, i) => boton(m, () => { yo.a = i; pinta(); previa(); A.rugido(i); }, yo.a === i ? 'on' : ''))); };
   const ok = () => { yo.n = n.value.trim(); if (!yo.n) { n.focus(); return; } guarda('yo', yo); A.iniciar(); hola(); cerrarModal(); $('menu').hidden = false; };
   num.onkeydown = n.onkeydown = e => { if (e.key === 'Enter') ok(); }; pinta();
-  modal(el('h3', { textContent: primera ? 'Rally Revancha' : 'Garaje' }), el('div', { className: 'dos' }, el('label', {}, 'Piloto', n), el('label', {}, 'Dorsal', num)), el('label', {}, 'Auto (todos corren igual)', mods), el('label', {}, 'Un solo color', lisos), el('label', {}, 'Dos colores', cols), ...(primera ? [teclas()] : []), boton(primera ? 'ENTRAR' : 'LISTO', ok, 'pri abajo')); n.focus();
+  modal(el('h3', { textContent: primera ? 'Rally Revancha' : 'Garaje' }), el('div', { className: 'dos' }, el('label', {}, 'Piloto', n), el('label', {}, 'Dorsal', num)), el('label', {}, 'Auto (todos corren igual)', mods), el('label', {}, 'Llantas (la primera, de fábrica)', llan), el('label', {}, 'Un solo color', lisos), el('label', {}, 'Dos colores', cols), ...(primera ? [teclas()] : []), boton(primera ? 'ENTRAR' : 'LISTO', ok, 'pri abajo')); n.focus();
 }
-const teclas = () => el('div', { className: 'tec' }, ...[['Flechas o WASD', 'manejar'], ['Espacio', 'freno de mano'], ['R', 'volver a la pista (+5 s)'], ['C', 'cámara'], ['X', 'espejo retrovisor'], ...(Mu.estado().hay ? [['M / N', 'música: parar / siguiente']] : []), ['Esc', 'pausa'], ['Joystick', 'gatillos, stick y A; se cambia en Ajustes']].flatMap(([a, b]) => [el('b', { textContent: a }), el('span', { textContent: b })]));
+const teclas = () => el('div', { className: 'tec' }, ...[['Flechas o WASD', 'manejar'], ['Espacio', 'freno de mano'], ['R', 'volver a la pista (+5 s)'], ['C', 'cámara'], ['X', 'espejo retrovisor'], ...(Mu.estado().hay ? [['M / N', 'música: parar / siguiente']] : []), ...(hayPC ? [['F', 'pantalla completa']] : []), ['Esc', 'pausa'], ['Joystick', 'gatillos, stick y A; se cambia en Ajustes'], ['En los menús', 'cruceta o stick, A elige, B vuelve']].flatMap(([a, b]) => [el('b', { textContent: a }), el('span', { textContent: b })]));
 // ---------- joystick ----------
 // Perfiles por jugador y por modelo de joystick: { nombre: { modelo: perfil } }. Copia acá y en el servidor, porque con cada link nuevo el navegador arranca vacío
 let mandosTodos = lee('mandos', {}), mandos = {}, deQuien = '', joy = null, esperaMando = 0; const porMandar = new Set(); if (!mandosTodos || typeof mandosTodos !== 'object') mandosTodos = {};
@@ -279,11 +280,11 @@ function joystickUI() {
   modal(el('h3', { textContent: 'Ajustes' }), pestanas(1), joy.raiz, boton('Listo', cerrarModal, 'pri abajo')); joy.empezar();
 }
 function ajustesUI() {
-  const cal = el('div', { className: 'fila' }), voz = el('div', { className: 'fila' }), esp = el('div', { className: 'fila' }), fa = el('div', { className: 'fila' }), v = el('input', { type: 'range', min: 0, max: 1, step: .05, value: aj.vol, oninput() { aj.vol = +v.value; sv(); } }), vm = el('input', { type: 'range', min: 0, max: 1, step: .05, value: aj.mus, oninput() { aj.mus = +vm.value; sv(); Mu.ajustar({ vol: aj.mus }); } }), sv = () => { guarda('aj', aj); A.ajustes(aj); };
-  const pinta = () => { cal.replaceChildren(...['Baja', 'Media', 'Alta'].map((t, i) => boton(t, () => { aj.cal = i; sv(); calidad(); if (fase === 'menu') previa(); pinta(); }, aj.cal === i ? 'on' : ''))); voz.replaceChildren(...['Sí', 'No'].map((t, i) => boton(t, () => { aj.voz = !i; sv(); pinta(); }, aj.voz === !i ? 'on' : ''))); fa.replaceChildren(...['Sí', 'No'].map((t, i) => boton(t, () => { aj.fan = !i; sv(); pinta(); if (modo === 'practica' && fase !== 'menu') traerFants(T.st.id); }, aj.fan === !i ? 'on' : ''))); esp.replaceChildren(...['Sí', 'No'].map((t, i) => boton(t, () => { aj.esp = !i; sv(); pinta(); }, aj.esp === !i ? 'on' : ''))); }; pinta();
-  modal(el('h3', { textContent: 'Ajustes' }), pestanas(0), el('label', {}, 'Volumen del juego', v), ...(Mu.estado().hay ? [el('label', {}, 'Volumen de la música', vm)] : []), el('label', {}, 'Voz del copiloto', voz), el('label', {}, 'Espejo retrovisor', esp), el('label', {}, 'Fantasmas en la práctica', fa), el('label', {}, 'Gráficos', cal), teclas(), boton("Listo", cerrarModal, "pri abajo"));
+  const cal = el('div', { className: 'fila' }), voz = el('div', { className: 'fila' }), esp = el('div', { className: 'fila' }), pc = el('div', { className: 'fila' }), tac = el('div', { className: 'fila' }), fa = el('div', { className: 'fila' }), v = el('input', { type: 'range', min: 0, max: 1, step: .05, value: aj.vol, oninput() { aj.vol = +v.value; sv(); } }), vm = el('input', { type: 'range', min: 0, max: 1, step: .05, value: aj.mus, oninput() { aj.mus = +vm.value; sv(); Mu.ajustar({ vol: aj.mus }); } }), sv = () => { guarda('aj', aj); A.ajustes(aj); };
+  const pinta = () => { cal.replaceChildren(...['Baja', 'Media', 'Alta'].map((t, i) => boton(t, () => { aj.cal = i; sv(); calidad(); if (fase === 'menu') previa(); pinta(); }, aj.cal === i ? 'on' : ''))); voz.replaceChildren(...['Sí', 'No'].map((t, i) => boton(t, () => { aj.voz = !i; sv(); pinta(); }, aj.voz === !i ? 'on' : ''))); fa.replaceChildren(...['Sí', 'No'].map((t, i) => boton(t, () => { aj.fan = !i; sv(); pinta(); if (modo === 'practica' && fase !== 'menu') traerFants(T.st.id); }, aj.fan === !i ? 'on' : ''))); esp.replaceChildren(...['Sí', 'No'].map((t, i) => boton(t, () => { aj.esp = !i; sv(); pinta(); }, aj.esp === !i ? 'on' : ''))); pc.replaceChildren(...['Sí', 'No'].map((t, i) => boton(t, () => { if (enPC() !== !i) alternarPC(); }, enPC() === !i ? 'on' : ''))); tac.replaceChildren(...['Automático', 'Sí', 'No'].map((t, i) => boton(t, () => { aj.tac = i; sv(); tactil(); pinta(); }, aj.tac === i ? 'on' : ''))); }; pinta(); pintaAj = pinta;
+  modal(el('h3', { textContent: 'Ajustes' }), pestanas(0), el('label', {}, 'Volumen del juego', v), ...(Mu.estado().hay ? [el('label', {}, 'Volumen de la música', vm)] : []), el('label', {}, 'Voz del copiloto', voz), el('label', {}, 'Espejo retrovisor', esp), el('label', {}, 'Fantasmas en la práctica', fa), el('label', {}, 'Gráficos', cal), ...(hayPC ? [el('label', {}, 'Pantalla completa', pc)] : /iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone ? [el('small', { textContent: 'En iPhone, para jugar sin las barras: Compartir, Agregar a inicio, y abrilo desde ese ícono.' })] : []), el('label', {}, 'Botones y pedales en pantalla', tac), teclas(), boton("Listo", cerrarModal, "pri abajo"));
 }
-function menuPausa() { if (fase === 'menu' || fase === 'replay') return; pausa = true; modal(el('h3', { textContent: modo === 'carrera' && !SOLO ? 'La carrera sigue' : 'Pausa' }), boton(mira ? 'Seguir mirando' : 'Seguir', cerrarModal, 'pri'), boton('Ajustes', ajustesUI), ...(modo === 'carrera' && !SOLO && !mira ? [boton('Dejar de correr y mirar', () => { cerrarModal(); if (fase !== 'fin') tx({ t: 'abandono' }); alMenu(); tx({ t: 'esp', v: true }); tx({ t: 'mirar' }); })] : []), ...(modo === 'practica' ? [boton('Empezar de nuevo', () => { cerrarModal(); practicar(T.st.id); }), ...(fase === 'fin' ? [boton('Ver replay', () => { const r = guardarLocal([{ id, n: yo.n, c: yo.c, a: yo.a, num: yo.num, ms: fin.ms, pen: fin.pen }]) || locales[0]; if (r) { cerrarModal(); alMenu(); abrirReplay(r); } })] : [])] : []), boton(modo === 'carrera' && !mira ? 'Abandonar' : 'Volver a la sala', () => { cerrarModal(); if (modo === 'carrera' && !mira) { sinHL = true; tx({ t: 'abandono' }); sinHL = false; } alMenu(); })); }
+function menuPausa() { if (fase === 'menu' || fase === 'replay') return; pausa = true; modal(el('h3', { textContent: modo === 'carrera' && !SOLO ? 'La carrera sigue' : 'Pausa' }), boton(mira ? 'Seguir mirando' : 'Seguir', cerrarModal, 'pri'), boton('Ajustes', ajustesUI), ...(hayPC ? [boton(enPC() ? 'Salir de pantalla completa' : 'Pantalla completa', () => { cerrarModal(); alternarPC(); })] : []), ...(modo === 'carrera' && !SOLO && !mira ? [boton('Dejar de correr y mirar', () => { cerrarModal(); if (fase !== 'fin') tx({ t: 'abandono' }); alMenu(); tx({ t: 'esp', v: true }); tx({ t: 'mirar' }); })] : []), ...(modo === 'practica' ? [boton('Empezar de nuevo', () => { cerrarModal(); practicar(T.st.id); }), ...(fase === 'fin' ? [boton('Ver replay', () => { const r = guardarLocal([{ id, n: yo.n, c: yo.c, a: yo.a, l: yo.l, num: yo.num, ms: fin.ms, pen: fin.pen }]) || locales[0]; if (r) { cerrarModal(); alMenu(); abrirReplay(r); } })] : [])] : []), boton(modo === 'carrera' && !mira ? 'Abandonar' : 'Volver a la sala', () => { cerrarModal(); if (modo === 'carrera' && !mira) { sinHL = true; tx({ t: 'abandono' }); sinHL = false; } alMenu(); })); }
 $('bpausa').onclick = menuPausa; $('bpausa').onpointerup = e => { if (!e.isPrimary && !pausa) menuPausa(); }; $('bvolver').onpointerdown = volver; $('bcam').onpointerdown = camara; // con otro dedo en GAS no llega el clic
 
 // ---------- carrera ----------
@@ -293,8 +294,8 @@ const rapida = v => { let q = null; for (const i in v) if (v[i] && (q === null |
 const signos = (rap, r) => [...(rap ? [el('i', { className: 'signo', title: 'Vuelta más rápida: ' + fmt(rap), innerHTML: RELOJ })] : []), ...(r ? [el('i', { className: 'signo', title: `Penalización: +${r * PENA / 1000} s`, innerHTML: PELI + (r > 1 ? r : '') })] : [])];
 const signosDe = (f, L) => { const q = rapida(Object.fromEntries(L.map(x => [x.id, x.vr]))); return signos(+q === f.id && q !== null ? f.vr : 0, Math.round((f.pen || 0) / PENA)); };
 function empezar(cuando, p) { marca = { v: {}, r: {} }; frio = true; fase = 'cuenta'; Mu.ajustar({ carrera: true }); t0 = cuando; simT = 0; mira = false; document.body.classList.remove('mirando'); T.reponer(); fin = null; vueltas = 0; vta = 1; tVta = 0; ultV = -1e9; fan = false; lejos = 0; notaI = 0; cb = -1; verA = 0; ultGolpe = 0; ponerMio(p); clavePrevia = ''; $('menu').hidden = true; $('hud').hidden = false; $('carga').hidden = true; $('aviso').textContent = ''; $('grande').replaceChildren(); document.activeElement?.blur(); camOk = false; }
-function practicar(tid = S?.cfg.tramo) { if (!tid) return; if (modo === 'practica' && fin) guardarLocal([{ id, n: yo.n, c: yo.c, a: yo.a, num: yo.num, ms: fin.ms, pen: fin.pen }]); A.iniciar(); cargar(tid); modo = 'practica'; grab = new Grabador(tid); gf = new Grabador(tid); sacarOtros(); tx({ t: 'prac', tramo: tid, en: 3000 }); empezar(performance.now() + 3000, T.pose(T.start - 3, 0)); traerFants(tid); }
-function alMenu() { if (modo === 'practica') { tx({ t: 'prac' }); if (fin) guardarLocal([{ id, n: yo.n, c: yo.c, a: yo.a, num: yo.num, ms: fin.ms, pen: fin.pen }]); } grab = gf = null; mira = false; document.body.classList.remove('mirando'); fase = 'menu'; modo = ''; Mu.ajustar({ carrera: false }); sacarOtros(); $('hud').hidden = true; $('menu').hidden = !yo.n; clavePrevia = ''; A.motor(0, 0, 0, 1, 0, false); previa(); pintarSala(); camOk = false; }
+function practicar(tid = S?.cfg.tramo) { if (!tid) return; if (modo === 'practica' && fin) guardarLocal([{ id, n: yo.n, c: yo.c, a: yo.a, l: yo.l, num: yo.num, ms: fin.ms, pen: fin.pen }]); A.iniciar(); cargar(tid); modo = 'practica'; grab = new Grabador(tid); gf = new Grabador(tid); sacarOtros(); tx({ t: 'prac', tramo: tid, en: 3000 }); empezar(performance.now() + 3000, T.pose(T.start - 3, 0)); traerFants(tid); }
+function alMenu() { if (modo === 'practica') { tx({ t: 'prac' }); if (fin) guardarLocal([{ id, n: yo.n, c: yo.c, a: yo.a, l: yo.l, num: yo.num, ms: fin.ms, pen: fin.pen }]); } grab = gf = null; mira = false; document.body.classList.remove('mirando'); fase = 'menu'; modo = ''; Mu.ajustar({ carrera: false }); sacarOtros(); $('hud').hidden = true; $('menu').hidden = !yo.n; clavePrevia = ''; A.motor(0, 0, 0, 1, 0, false); previa(); pintarSala(); camOk = false; }
 let dPiano = 0, vta = 1, tVta = 0; // vuelta del circuito y cuándo empezó
 let tg = 0, ta = 0; function grande(t, s = '', ms = 1200) { $('grande').replaceChildren(t, ...(s ? [el('small', { textContent: s })] : [])); clearTimeout(tg); tg = setTimeout(() => $('grande').replaceChildren(), ms); }
 function aviso(t, ms = 3500) { $('aviso').textContent = t; clearTimeout(ta); ta = setTimeout(() => $('aviso').textContent = '', ms); }
@@ -303,19 +304,31 @@ const K = {}, MAPA = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'freno', KeyS: 'f
 const escribe = e => /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && !e.repeat) { if (joy?.ala() && joy.escuchando()) joy.cancelar(); else if (HL) { if (fase === 'replay') finDestacados(); } else if (fase === 'replay') cerrarReplay(); else if (fase !== 'menu') pausa ? cerrarModal() : menuPausa(); else if (yo.n && id) cerrarModal(); return; }
-  if (!escribe(e) && !e.repeat && !e.ctrlKey && !e.metaKey) { if (e.code === 'KeyM') Mu.alternar(); if (e.code === 'KeyN') Mu.siguiente(); }
+  if (!escribe(e) && !e.repeat && !e.ctrlKey && !e.metaKey) { if (e.code === 'KeyM') Mu.alternar(); if (e.code === 'KeyN') Mu.siguiente(); if (e.code === 'KeyF' && !e.altKey) alternarPC(); }
   if (HL) { if (!e.repeat && fase === 'replay' && ['Space', 'Enter'].includes(e.code)) { e.preventDefault(); finDestacados(); } return; }
   if (fase === 'replay') { if (!escribe(e) && !e.ctrlKey && !e.metaKey) teclaReplay(e); return; }
-  if (escribe(e) || fase === 'menu' || pausa) return; const k = MAPA[e.code]; if (k) { K[k] = 1; e.preventDefault(); }
+  if (escribe(e) || fase === 'menu' || pausa) return; const k = MAPA[e.code]; if (k) { if (toca) tactil(false); K[k] = 1; e.preventDefault(); }
   if (e.repeat) return; if (e.code === 'KeyR') volver(); if (e.code === 'KeyC') camara(); if (e.code === 'KeyX') conEspejo(); if (fase === 'fin' && (k === 'izq' || k === 'der')) verA += k === 'der' ? 1 : -1;
 });
 addEventListener('keyup', e => { const k = MAPA[e.code]; if (k) K[k] = 0; }); addEventListener('blur', () => { for (const k in K) K[k] = 0; });
 const conPena = p => p ? ` (+${p / 1000} s)` : '';
 function volver() { if (fase !== 'corre' || simT - ultV < 1500) return; ultV = simT; lejos = 0; vueltas++; if (modo === 'carrera') tx({ t: 'marca', n: nRace, v: 0, r: vueltas }); fan = modo === 'carrera'; reubicar(c, T, Math.min(c.prog, T.finish - 2)); camOk = false; aviso(`De vuelta a la pista: +${PENA / 1000} s`); } function camara() { aj.cam = (aj.cam + 1) % 3; aviso(['De atrás', 'De cerca', 'A bordo'][aj.cam], 900); guarda('aj', aj); } function conEspejo() { aj.esp = !aj.esp; aviso(aj.esp ? 'Espejo puesto' : 'Sin espejo', 900); guarda('aj', aj); }
-if (matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches) { document.body.classList.add('tactil'); $('tactil').hidden = false; for (const b of $('tactil').children) { b.onpointerdown = e => { b.setPointerCapture(e.pointerId); if (fase === 'fin' && /izq|der/.test(b.dataset.k)) verA += b.dataset.k === 'der' ? 1 : -1; K[b.dataset.k] = 1; }; b.onpointerup = b.onpointercancel = () => K[b.dataset.k] = 0; b.oncontextmenu = e => e.preventDefault(); } }
-// en el teléfono se juega acostado: pantalla completa y horizontal donde el navegador deja (Android); si no, un cartel pide girarlo
-function acostar() { if (!document.body.classList.contains('tactil')) return; const r = document.documentElement, lk = () => { try { screen.orientation?.lock?.('landscape')?.catch(() => {}); } catch {} }; if (document.fullscreenElement) lk(); else if (r.requestFullscreen) r.requestFullscreen({ navigationUI: 'hide' }).then(lk, () => {}); }
-addEventListener('click', e => { if (e.target.closest?.('.pri,#bprac,#bgirar')) acostar(); }, true); $('bigual').onclick = () => document.body.classList.add('parado');
+// botones en pantalla: no alcanza con preguntar qué punteros hay, porque un celular con lápiz (o con un mouse por Bluetooth) dice tener uno fino. Se prenden al tocar la pantalla y se apagan al manejar con teclado
+const MOVIL = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod/.test(navigator.userAgent); let toca = MOVIL && !BOT;
+function tactil(v = toca) { toca = v; const on = aj.tac ? aj.tac === 1 : toca; if ($('tactil').hidden !== on) return; document.body.classList.toggle('tactil', on); $('tactil').hidden = !on; for (const b of $('tactil').children) K[b.dataset.k] = 0; }
+for (const b of $('tactil').children) { b.onpointerdown = e => { b.setPointerCapture(e.pointerId); if (fase === 'fin' && /izq|der/.test(b.dataset.k)) verA += b.dataset.k === 'der' ? 1 : -1; K[b.dataset.k] = 1; }; b.onpointerup = b.onpointercancel = () => K[b.dataset.k] = 0; b.oncontextmenu = e => e.preventDefault(); }
+addEventListener('pointerdown', e => { if (!toca && (e.pointerType === 'touch' || MOVIL && e.pointerType === 'pen')) tactil(true); }, true); tactil();
+// pantalla completa: botón, tecla F, Ajustes y pausa. El iPhone no la ofrece a las páginas: ahí no aparecen los botones
+const raiz = document.documentElement, enPC = () => !!(document.fullscreenElement || document.webkitFullscreenElement), hayPC = !BOT && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); let salioPC = false, pintaAj = null;
+async function entrarPC() {
+  if (!hayPC) return; try { if (!enPC()) await (raiz.requestFullscreen ? raiz.requestFullscreen({ navigationUI: 'hide' }) : raiz.webkitRequestFullscreen()); } catch { return; }
+  if (MOVIL) try { await screen.orientation?.lock?.('landscape'); } catch {} // en el teléfono se juega acostado
+}
+function alternarPC() { if (enPC()) { salioPC = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => {}); } else { salioPC = false; entrarPC(); } }
+function pintarPC() { const t = enPC() ? 'Salir de pantalla completa' : 'Pantalla completa'; for (const i of ['bpch', 'bpcm']) { $(i).hidden = !hayPC; $(i).title = t + ' (F)'; $(i).setAttribute('aria-label', t); } $('bgirar').hidden = !hayPC; pintaAj?.(); }
+for (const i of ['bpch', 'bpcm']) $(i).onclick = () => { $(i).blur(); alternarPC(); }; for (const t of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(t, pintarPC); pintarPC();
+// en el teléfono entra sola al largar, salvo que el jugador haya salido a propósito
+addEventListener('click', e => { const b = MOVIL && e.target.closest?.('.pri,#bprac,#bgirar'); if (b && (b.id === 'bgirar' || !salioPC)) entrarPC(); }, true); $('bigual').onclick = () => document.body.classList.add('parado');
 // el navegador bloquea el audio hasta que haya un clic o una tecla: el que solo espera la largada lo activa al manejar
 for (const t of ['pointerup', 'keydown']) addEventListener(t, () => A.iniciar());
 // música: arranca con el primer clic o tecla (los navegadores no dejan antes)
@@ -325,10 +338,19 @@ let padAnt = {};
 function entrada() {
   if (BOT || (Q.has('test') && window.__auto)) { inp = piloto(c, T, .72); return; }
   let s = (K.der ? 1 : 0) - (K.izq ? 1 : 0), g = K.gas ? 1 : 0, b = K.freno ? 1 : 0, h = !!K.mano;
-  const a = Ma.leer(Ma.conectados(), mandos), nuevo = k => a[k] && !padAnt[k]; if (a.steer) s = a.steer; g = Math.max(g, a.gas); b = Math.max(b, a.freno); h ||= a.mano;
+  const a = Ma.leer(Ma.conectados(), mandos), nuevo = k => a[k] && !padAnt[k]; if (a.steer) s = a.steer; g = Math.max(g, a.gas); b = Math.max(b, a.freno); h ||= a.mano; if (toca && !MOVIL && (a.gas || a.freno)) tactil(false);
   if (!joy?.ala()) { if (!pausa) { if (nuevo('volver')) volver(); if (nuevo('cam')) camara(); if (nuevo('esp')) conEspejo(); } if (nuevo('pausa')) pausa ? cerrarModal() : menuPausa(); } padAnt = a; // mientras se asignan, los botones no hacen nada
   if (pausa) s = g = b = h = 0; inp = { steer: s, gas: g, brake: b, hb: !!h };
 }
+// menús con joystick. En carrera, el botón de pausa lo atiende entrada(); en los no reconocidos es también el de volver
+const navegar = crearNav({
+  donde: () => BOT ? null : !$('modal').hidden ? $('mc') : HL ? $('hl') : fase === 'replay' ? $('rbar') : fase === 'menu' && !$('menu').hidden ? $('menu') : null,
+  leer: () => { const m = Ma.leerMenu(Ma.conectados(), mandos, !!joy?.ala()); m.atras ||= m.pausa && (fase === 'menu' || fase === 'replay' || mira || !!joy?.ala()); return m; },
+  frenado: () => !!joy?.ala() && joy.escuchando(),
+  atras: () => { if (!$('modal').hidden) { if (fase !== 'menu' || yo.n && id) cerrarModal(); } else if (HL) finDestacados(); else if (fase === 'replay') cerrarReplay(); },
+  uso: () => { padAnt = Ma.leer(Ma.conectados(), mandos); }, // lo que se apretó en el menú no cuenta como orden en la pista
+});
+let pausaMira = false; function pausaMirando() { const p = mira && Ma.leer(Ma.conectados(), mandos).pausa; if (p && !pausaMira && $('modal').hidden) menuPausa(); pausaMira = p; } // mirando no corre entrada()
 // mientras la compu estuvo trabada no hubo cómo doblar: se mantiene el carril, y se frena si la curva lo pide
 function enTiron() { const i = Math.max(0, Math.min(T.n - 1, c.idx)), lat = (T.px[i] - c.x) * Math.cos(T.hd[i]) - (T.pz[i] - c.z) * Math.sin(T.hd[i]), p = piloto(c, T, .8, Math.max(-3, Math.min(3, lat))); return { steer: p.steer, gas: p.brake ? 0 : inp.gas, brake: Math.max(inp.brake, inp.gas ? p.brake : 0), hb: false }; }
 function simular(now) {
@@ -433,7 +455,7 @@ function guardarReplay() {
   const quedo = misReps().some(x => x.ts === r.d.ts); if (!r.g && !quedo) aviso('No entró en este navegador. Descargalo como archivo.'); else aviso(quedo ? 'Replay guardado en este navegador' : 'Ya no está guardado'); r.g = quedo; textoReplay();
 }
 function bajarReplay() { const r = repAct?.d; if (!r) return; const f = new Date(r.ts), dd = x => String(x).padStart(2, '0'), a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(r)], { type: 'application/json' })), download: `rally-${r.tramo}-${f.getFullYear()}${dd(f.getMonth() + 1)}${dd(f.getDate())}-${dd(f.getHours())}${dd(f.getMinutes())}.json` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); aviso('Replay descargado'); }
-async function traerReplay(f) { let r = null; try { if (f.size < 3e7) r = validar(JSON.parse(await f.text())); if (r && (!tramoPorId(r.tramo) || r.autos.some(a => a.a >= N_AUTOS || a.c >= N_COLORES))) r = null; } catch { r = null; } if (fase !== 'menu') return; if (!r) { msj('', 'Ese archivo no es un replay de esta versión del juego.'); return; } abrirReplay(r); }
+async function traerReplay(f) { let r = null; try { if (f.size < 3e7) r = validar(JSON.parse(await f.text())); if (r && (!tramoPorId(r.tramo) || r.autos.some(a => a.a >= N_AUTOS || a.c >= N_COLORES || a.l >= N_LLANTAS))) r = null; } catch { r = null; } if (fase !== 'menu') return; if (!r) { msj('', 'Ese archivo no es un replay de esta versión del juego.'); return; } abrirReplay(r); }
 function verReplay(d) { cerrarModal(); if (fase !== 'menu') return; A.iniciar(); cargar(d.tramo); borrarHuellas(); sacarOtros(); if (mio) mio.visible = false; modo = 'replay'; fase = 'replay'; Re.abrir(d); clavePrevia = ''; ocultaBarra = false; $('menu').hidden = true; $('hud').hidden = false; $('notas').innerHTML = ''; notaV = ''; $('aviso').textContent = ''; $('grande').replaceChildren(); document.body.classList.add('viendo'); $('rbar').hidden = false; $('rpos').max = Re.r.dur; document.activeElement?.blur(); textoReplay(); }
 // mejores momentos: tres tomas de 5 segundos entre el final de la carrera y la sala
 let HL = null, sinHL = false;
@@ -467,6 +489,7 @@ setInterval(() => { const now = performance.now(); if (now - antV < 120 || docum
 function cuadro(now) {
   requestAnimationFrame(cuadro); if (fase === 'menu' && now - ant < 30) return; /* el menú va a 30 cuadros: no le saca placa a nadie */ const paro = now - antV, dt = Math.max(0, Math.min(.1, paro / 1000)); antV = now; if (fase === 'menu' || fase === 'replay' || mira) ant = now;
   if (paro > 250 && fase === 'corre' && !document.hidden && !SOLO && sinAviso++ < 60) tx({ t: 'tiron', ms: Math.round(paro), l: latidos }); latidos = 0; if (!T || !c) return; let ex = 0;
+  navegar(now); pausaMirando();
   if (fase === 'replay') { cuadroReplay(now, dt); return; }
   if (mira) { cuadroMira(now, dt); return; }
   if (fase !== 'menu') { ex = correr(now); if (fase === 'menu') return; }
