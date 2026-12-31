@@ -2,10 +2,10 @@
 import { nuevoAuto, paso, piloto, reubicar, rebufo, ventaja, PASO } from './physics.js';
 import { DS } from './track.js';
 import { puntosDe, penas, PENA, reglasCopa } from './reglas.js';
-import { TRAMOS, tramoPorId, claveRec, conVueltas, N_AUTOS, N_COLORES } from './stages.js';
+import { TRAMOS, tramoPorId, claveRec, conReglas, BACHES, N_AUTOS, N_COLORES } from './stages.js';
 const NOM = ['Tano', 'Colo', 'Vasco', 'Rusa', 'Pampa'], HAB = [[.3, .36, .42, .48, .54], [.46, .53, .6, .67, .74], [.8, .9, 1, 1.1, 1.2]], DIF = ['fácil', 'normal', 'difícil'];
 export function crearSolo({ R, yo, lee, guarda, pista }) {
-  const cfg = { tramo: TRAMOS[0].id, choques: true, dif: lee('dif', 1), rebufo: true, ventaja: false, vueltas: 3, ...lee('reglas', {}) }, elegir = id => { cfg.tramo = conVueltas(id, cfg.vueltas); }; let C = null, copa = null, li = false, camp = lee('scamp', {}), timers = [];
+  const cfg = { tramo: TRAMOS[0].id, choques: true, dif: lee('dif', 1), rebufo: true, ventaja: false, vueltas: 3, baches: BACHES, ...lee('reglas', {}) }, elegir = id => { cfg.tramo = conReglas(id, cfg); }; let C = null, copa = null, li = false, camp = lee('scamp', {}), timers = [];
   const bots = () => NOM.map((n, i) => ({ id: i + 2, n, c: (yo.c + 1 + i * 2) % (N_COLORES - 1), a: (yo.a + 1 + i) % N_AUTOS, l: [0, 5, 0, 1, 8][i] }));
   const orden = () => Object.values(camp).sort((a, b) => b.pts - a.pts), recs = t => lee('srec.' + claveRec(t), []);
   const tablaCopa = () => Object.entries(copa.tabla).map(([id, x]) => ({ id: +id, ...x })).sort((a, b) => b.pts - a.pts || b.v - a.v);
@@ -37,7 +37,7 @@ export function crearSolo({ R, yo, lee, guarda, pista }) {
     pausa(ms) { if (C) { C.t0 += ms; } },
     tx(m) {
       if (m.t === 'hola') { R.bienvenida({ id: 1, ip: [] }); sala(); }
-      else if (m.t === 'cfg') { if (m.tramo && tramoPorId(m.tramo) && !copa) cfg.tramo = m.tramo; for (const k of ['rebufo', 'ventaja', 'vueltas']) if (k in m) cfg[k] = m[k]; guarda('reglas', { rebufo: cfg.rebufo, ventaja: cfg.ventaja, vueltas: cfg.vueltas }); elegir(cfg.tramo); if ('choques' in m) { cfg.dif = (cfg.dif + 1) % 3; guarda('dif', cfg.dif); } sala(); }
+      else if (m.t === 'cfg') { if (m.tramo && tramoPorId(m.tramo) && !copa) cfg.tramo = m.tramo; for (const k of ['rebufo', 'ventaja', 'vueltas', 'baches']) if (k in m) cfg[k] = m[k]; guarda('reglas', { rebufo: cfg.rebufo, ventaja: cfg.ventaja, vueltas: cfg.vueltas, baches: cfg.baches }); elegir(cfg.tramo); if ('choques' in m) { cfg.dif = (cfg.dif + 1) % 3; guarda('dif', cfg.dif); } sala(); }
       else if (m.t === 'largar') {
         cancelar(); const t0 = performance.now() + 4500, G = { 1: 5 }, B = bots(); B.forEach((b, i) => G[b.id] = 4 - i); C = { tramo: cfg.tramo, t0, ms: {}, pen: {}, v: {}, r: {}, k: '', b: [], T: null, rebufo: cfg.rebufo, ventaja: cfg.ventaja };
         R.largada({ n: 1, tramo: cfg.tramo, t0, choques: true, rebufo: cfg.rebufo, ventaja: cfg.ventaja, grilla: G }); C.T = pista(); C.t0 = performance.now() + 4000; R.hora(C.t0);

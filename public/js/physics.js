@@ -1,5 +1,6 @@
 // Física arcade del auto. Sin dependencias: la usan el juego, el piloto automático y los tests.
 import { HW, DS, LAB, PISO } from './track.js';
+import { hundido } from './edificios.js';
 export const PASO = 1 / 120;
 // Ajuste de manejo: LATERAL = cuánto dobla, VOLANTE = rapidez de respuesta, FRENO = potencia
 const LATERAL = 1.75, VOLANTE = 9, FRENO = 1.35;
@@ -89,6 +90,7 @@ export function paso(c, inp, T, dt) {
   c.yaw += c.w * dt; c.x += c.vx * dt; c.z += c.vz * dt;
   c.golpe = 0; c.caida = 0;
   T.solidos(c.x, c.z, p => { const F = choque(c, p.x, p.z, p.r, .25); if (F > c.golpe) c.golpe = F; }); if (c.suelo || c.y - near.y < 3) c.golpe = Math.max(c.golpe, paredes(c, T));
+  for (const f of T.edifCerca?.(c.x, c.z) || []) if (c.y < f.e.y + f.e.alto) c.golpe = Math.max(c.golpe, pared(c, (x, z) => hundido(f, x, z, RA))); // por arriba solo se salta lo bajo
   if (c.y - near.y < 1.4 && T.tumbar) { const L = T.tumbar(c.x, c.z, c.yaw, c.vx, c.vz); if (L) for (const p of L) { c.tiro = p; const vv = Math.hypot(c.vx, c.vz); c.vx *= 1 - p.f; c.vz *= 1 - p.f; c.w += (Math.sign((p.x - c.x) * -fz + (p.z - c.z) * fx) || 1) * -p.f * Math.min(1, vv / 25) * 1.3; } }
   const y1 = T.height(c.x, c.z), vh = Math.hypot(c.vx, c.vz), dx = vh > .5 ? c.vx / vh : 0, dz = vh > .5 ? c.vz / vh : 0, tope = c.fuera ? 5 : 16;
   const vg = cl((T.height(c.x + dx * BASE, c.z + dz * BASE) - T.height(c.x - dx * BASE, c.z - dz * BASE)) / (2 * BASE) * vh, -16, tope);

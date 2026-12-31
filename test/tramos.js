@@ -1,6 +1,7 @@
 // Cada tramo tiene que generarse, ser determinístico y poder terminarse.
 import { TRAMOS, tramoPorId, temaDe } from '../public/js/stages.js';
 import { buildTrack, HW } from '../public/js/track.js';
+import { hundido } from '../public/js/edificios.js';
 import { nuevoAuto, paso, piloto, reubicar, rebufo, hayRebufo, PASO } from '../public/js/physics.js';
 let mal = 0; const azar = Array.from({ length: +(process.argv[2] || 12) }, (_, i) => tramoPorId('azar-' + (i * 83 + 1)));
 const [parte, partes] = (process.env.PARTE || '0/1').split('/').map(Number); // PARTE=1/4 corre un cuarto de los tramos, para repartirlo en varios procesos
@@ -19,6 +20,15 @@ for (const st of TRAMOS.filter(t => t.vueltas).filter((_, i) => i % partes === p
   let n = 0, pasa = 0, sale = 0, nan = 0, golpe = 0; const tira = (p, yaw, v) => { const c = nuevoAuto({ x: p.x, z: p.z, y: T.height(p.x, p.z), yaw }), q = T.nearest(p.x, p.z, {}); c.idx = c.prog = q.i; c.vx = Math.sin(yaw) * v; c.vz = Math.cos(yaw) * v; n++; let mal = 0, g = 0; for (let i = 0; i < 150; i++) { paso(c, { steer: 0, gas: 1, brake: 0 }, T, PASO); if (dentro(c)) mal = 1; g = Math.max(g, c.golpe); } const x = c.x, z = c.z; let m = 0; for (let i = 0; i < 240; i++) { paso(c, { steer: 0, gas: 0, brake: 1 }, T, PASO); m = Math.max(m, Math.hypot(c.x - x, c.z - z)); } if (dentro(c)) mal = 1; if (m > 2) sale++; pasa += mal; if (g > 2.5) golpe++; if (!Number.isFinite(c.x + c.z + c.vx + c.w)) nan++; };
   if (T.muro) for (let i = 0; i < T.L; i += 9) for (const s of [-1, 1]) for (const [a, v] of [[1.5, 40], [.5, 55]]) tira(T.pose(i, s * 4), T.hd[i] - s * a, v); else for (const g of T.gradas) for (const a of [0, .6, -.6]) tira({ x: g.x - Math.sin(g.rot) * 9, z: g.z - Math.cos(g.rot) * 9 }, g.rot + a, 35);
   const ok = !pasa && !nan && (T.muro ? n > 50 : 1) && (!n || golpe > n * .5) && sale > n * .8 - 1; if (!ok) mal++; console.log(ok ? 'OK ' : 'MAL', st.nombre, 'tribunas', JSON.stringify({ n, pasa, sale, golpe, nan }));
+}
+// edificios de los mapas sin muro: no se atraviesan, se puede salir marcha atrás, no pisan el camino ni la zona de tribunas y son iguales en todas las PC
+for (const st of [...TRAMOS, ...azar].filter((_, i) => i % partes === parte)) {
+  const T = buildTrack(st), E = T.edificios; if (T.muro) { if (E.length) { mal++; console.log('MAL', st.nombre, 'edificios con muro'); } continue; }
+  let n = 0, pasa = 0, toca = 0, sale = 0, cerca = 0; const S = T.solidos, adentro = c => [1.15, -1.15].some(e => T.edifCerca(c.x, c.z)?.some(f => c.y < f.e.y + f.e.alto - .3 && hundido(f, c.x + Math.sin(c.yaw) * e, c.z + Math.cos(c.yaw) * e, .3))); T.solidos = () => {}; T.tumbar = null;
+  for (const e of E) { if (T.nearest(e.x, e.z, {}).d - e.r < HW + 2) cerca++; if (e.tipo === 'fogon') continue; for (const k of [0, 1, 2, 3]) for (const v of [15, 50]) {
+    const yaw = e.rot + k * Math.PI / 2 + .2, d = e.r + 5, x = e.x - Math.sin(yaw) * d, z = e.z - Math.cos(yaw) * d; if (T.enEdif(x, z, 2.5) || T.gradas.some(g => Math.hypot(g.x - x, g.z - z) < 14)) continue; const c = nuevoAuto({ x, z, y: T.height(x, z), yaw }); c.idx = c.prog = Math.max(0, T.nearest(x, z, {}).i); c.vx = Math.sin(yaw) * v; c.vz = Math.cos(yaw) * v; n++; let g = 0, m = 0;
+    for (let i = 0; i < 120; i++) { paso(c, { steer: 0, gas: 1, brake: 0 }, T, PASO); g = Math.max(g, c.golpe); if (adentro(c)) m++; } if (m > 10 || adentro(c)) pasa++; /* caer desde el aire sobre algo bajo tarda unos cuadros en sacarlo */ if (g > 1) toca++; const a = c.x, b = c.z; let l = 0; for (let i = 0; i < 240; i++) { paso(c, { steer: 0, gas: 0, brake: 1 }, T, PASO); l = Math.max(l, Math.hypot(c.x - a, c.z - b)); } if (l > 2) sale++; } }
+  const ok = E.length > 5 && n && !pasa && !cerca && toca > n * .8 && sale > n * .9 && JSON.stringify(E) === JSON.stringify(buildTrack(st).edificios); if (!ok) mal++; console.log(ok ? 'OK ' : 'MAL', st.nombre, 'edificios', JSON.stringify({ hay: E.length, n, pasa, toca, sale, cerca }));
 }
 // arcos y metas: las patas se chocan, por el hueco se pasa sin tocar nada y son iguales en todas las PC
 for (const st of TRAMOS.filter((_, i) => i % partes === parte)) {

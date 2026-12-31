@@ -1,5 +1,6 @@
 // Generador determinístico de tramos (sin dependencias: corre en Node y en el navegador)
-import { temaDe } from './stages.js';
+import { temaDe, BACHES } from './stages.js';
+import { edificar } from './edificios.js';
 export const PIANO = 1.15, TIRA = { mojon: [.06, .035], flecha: [1.1, .1], publi: [1.5, .17], valla: [1.45, .12], fardo: [.6, .2], gomas: [.5, .22], cono: [.12, .015], barril: [.55, .2] }; // [medio ancho, velocidad que se pierde]
 // camino de abajo: bordes sin baranda. LAB: desde dónde cae; PISO: dónde corre el camino de abajo; HONDO: cuánto baja. Todo en metros desde el eje
 export const LAB = 8.5, PISO = [17, 26.5], HONDO = 7.5;
@@ -215,11 +216,11 @@ export function buildTrack(st) {
     let ult = -99; for (let i = borde; i < L + (hierro ? 0 : 1) - borde; i++) if (i - ult > sep && firme(i) && recta(i) && [-1, 1].every(s => t.nearest(...al(i, s * ve), q).d > lib)) { ult = i; t.arcos.push({ i, x: px[i], y: py[i], z: pz[i], rot: hd[i], patas: [-1, 1].map(s => { const [x, z] = al(i, s * pata); return { x, z, r, i, kind: 'arco' }; }) }); }
     for (const a of t.arcos) a.patas.forEach(plantar);
   }
-  // dos baches por tramo, y charcos (en la nieve, placas de hielo): siempre de un lado, para que quede por dónde esquivar
-  { const D = { RIPIO: 5, TIERRA: 7, BARRO: 11, ARENA: 1.5, ASFALTO: 5, SAL: 5, NIEVE: 7 }[T.sup] || 3, km = (L || n) * DS / 1000 * (T.lluvia ? 1.9 : 1), B = rng(sd * 977 + 5), hielo = T.sup === 'NIEVE', Bz = t.baches = [], porI = new Map(), usado = new Uint8Array(n), saltos = notes.filter(q => q.salto);
+  // baches (st.baches, o BACHES si no dice), y charcos (en la nieve, placas de hielo): siempre de un lado, para que quede por dónde esquivar
+  { const D = { RIPIO: 5, TIERRA: 7, BARRO: 11, ARENA: 1.5, ASFALTO: 5, SAL: 5, NIEVE: 7 }[T.sup] || 3, km = (L || n) * DS / 1000 * (T.lluvia ? 1.9 : 1), B = rng(sd * 977 + 5), hielo = T.sup === 'NIEVE', Bz = t.baches = [], porI = new Map(), usado = new Uint8Array(n), saltos = notes.filter(q => q.salto), nb = st.baches ?? BACHES;
     const pon = (tipo, i, lat, r, la) => { const a = hd[i], b = { tipo, i, lat, r, la, x: px[i] - Math.cos(a) * lat, z: pz[i] + Math.sin(a) * lat, s: Math.sin(a), c: Math.cos(a), sem: Bz.length }; Bz.push(b); const m = Math.ceil(la / DS) + 1; for (let j = i - m; j <= i + m; j++) { const o = v(j); if (!porI.has(o)) porI.set(o, []); porI.get(o).push(b); usado[Math.max(0, Math.min(n - 1, j))] = 1; } }, libre = (i, m) => { for (let j = i - m; j <= i + m; j++) if (usado[Math.max(0, Math.min(n - 1, j))]) return false; return !saltos.some(q => Math.abs(q.i - i) < 16); };
-    for (const [tipo, dens] of [['charco', D * (T.arido && !hielo && T.sup !== 'SAL' ? .3 : 1)], ['bache', 0]]) for (let q = tipo === 'bache' ? 2 : Math.round(km * dens), z = 0; q > 0 && z < 2000; z++) {
-      const i = start + 22 + (B() * ((L || finish - start) - 40) | 0); if (!libre(i, 7) || Math.abs(k[i]) > 1 / 24) continue; const lado = B() < .5 ? -1 : 1; q--;
+    for (const [tipo, dens] of [['charco', D * (T.arido && !hielo && T.sup !== 'SAL' ? .3 : 1)], ['bache', 0]]) for (let q = tipo === 'bache' ? nb : Math.round(km * dens), z = 0; q > 0 && z < 2000; z++) {
+      const i = start + 22 + (B() * ((L || finish - start) - 40) | 0); if (!libre(i, tipo === 'bache' && nb - q >= BACHES ? 2 : 7) /* los agregados pueden ir más juntos, para que entren todos */ || Math.abs(k[i]) > 1 / 24) continue; const lado = B() < .5 ? -1 : 1; q--;
       if (tipo === 'charco') { const r = 1.3 + B() * .85; pon(hielo ? 'hielo' : 'charco', i, lado * (HW - .5 - r - B() * .7), r, r * (1.15 + B() * .8)); } else { const r = .52 + B() * .42; pon('bache', i, lado * (.7 + B() * 3), r, r * (.9 + B() * .5)); }
     }
     t.pozo = (x, z, i) => { const P = porI.get(v(i)); if (P) for (const b of P) { const dx = x - b.x, dz = z - b.z, u = (dx * b.s + dz * b.c) / b.la, v = (-dx * b.c + dz * b.s) / b.r; if (u * u + v * v < 1) return b; } return null; };
@@ -260,6 +261,8 @@ export function buildTrack(st) {
   t.muro = muro; t.filo = st.mar && caida ? HW + 1.2 : 0; t.gradas = []; t.puente = i => pu[v(i)]; t.nivel = nivel;
   t.pose = (s, lat) => { const i = Math.max(0, Math.min(n - 1, s)); const j = Math.floor(i), f = i - j, m = Math.min(n - 1, j + 1), a = hd[j]; const x = px[j] + (px[m] - px[j]) * f - Math.cos(a) * lat, z = pz[j] + (pz[m] - pz[j]) * f + Math.sin(a) * lat; return { x, z, y: t.height(x, z), yaw: a }; };
   if (L && !muro) for (const s of [-1, 1]) for (const d of [-22, -16, -10, 9, 15]) { const p = t.pose(start + d, s * (HW + 11)), p1 = t.pose(start + d, s * (HW + 16)); if (t.nearest(p.x, p.z, {}).d < HW + 9 || t.nearest(p1.x, p1.z, {}).d < HW + 9) continue; t.gradas.push({ x: p.x, z: p.z, y: Math.min(t.gridH(p.x, p.z), t.gridH(p1.x, p1.z)) - .1, rot: Math.atan2(-Math.cos(p.yaw) * s, Math.sin(p.yaw) * s) }); }
+  // edificios: último, con sorteo propio, para no mover nada de lo anterior. Lo plantado que quedaba adentro se saca
+  edificar(t, rng(sd * 389 + 23), { HW }); if (t.edificios.length) { const libre = p => p.kind === 'arco' || !t.enEdif(p.x, p.z, p.r + .4); t.plantas = t.plantas.filter(libre); for (const [c, Q] of hash) hash.set(c, Q.filter(libre)); }
   t.grilla = slot => t.pose(start - 3 - Math.floor(slot / 2) * 2.4, slot % 2 ? 2.2 : -2.2);
   return t;
 }

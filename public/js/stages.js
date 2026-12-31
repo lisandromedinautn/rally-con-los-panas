@@ -242,12 +242,17 @@ const KT = ['sierra', 'selva', 'puna', 'nieve', 'asfalto', 'noche', 'otono', 'vo
 export const TRAZADO = 3, claveRec = id => String(id).startsWith('azar-') ? id : id + '@' + TRAZADO;
 export const N_AUTOS = 59, N_COLORES = 67, N_LLANTAS = 18;
 // "gp-monza~5" = el mismo circuito a 5 vueltas. Va en el id para que récords, fantasmas y replays de cada cantidad queden aparte
-export const MAXV = 10, baseDe = id => String(id).replace(/~\d+$/, '');
+export const MAXV = 10, baseDe = id => String(id).replace(/(~\d+)?(~b\d+)?$/, '');
 export function conVueltas(id, n) { const b = baseDe(id), t = TRAMOS.find(t => t.id === b); return !t?.vueltas || !(n >= 1 && n <= MAXV) || n === t.vueltas ? b : b + '~' + n; }
+// "f1-caracol~b12" = con 12 baches (en los circuitos, por vuelta), también aparte. Sin nada son BACHES. Con las dos cosas: "gp-monza~5~b12"
+export const BACHES = 2, MAXB = 40, valeB = n => Number.isInteger(n) && n >= 0 && n <= MAXB;
+export const conReglas = (id, g) => conVueltas(id, g.vueltas) + (valeB(g.baches) && g.baches !== BACHES ? '~b' + g.baches : '');
 const conV = new Map();
 export function tramoPorId(id) {
   const t = TRAMOS.find(t => t.id === id);
   if (t) return t;
+  const h = /^(.+)~b(\d{1,2})$/.exec(String(id));
+  if (h) { const b = h[1].includes('~b') ? null : tramoPorId(h[1]), n = +h[2]; return !b || !valeB(n) || n === BACHES || String(n) !== h[2] ? null : { ...b, id: b.id + '~b' + n, baches: n }; }
   const q = /^([\w-]+)~(\d{1,2})$/.exec(String(id));
   if (q) { if (conV.has(id)) return conV.get(id); const b = TRAMOS.find(t => t.id === q[1]), n = +q[2]; if (!b || conVueltas(b.id, n) !== id) return null; const km = (b.vuelta * n + 150) * ESCALA / 1000, o = { ...b, id, vueltas: n, km, largo: km * 1000 / ESCALA }; conV.set(id, o); return o; }
   const m = /^azar-(\d{1,6})$/.exec(String(id));

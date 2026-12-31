@@ -148,19 +148,21 @@ Los pedales aparecen al tocar la pantalla. Si no están, en Ajustes poné "Boton
 
 ## Campeonato
 
-El que dirige toca "Campeonato" y elige cuántas fechas tiene (de 5 a 30, de 5 en 5, o todos), cuántos puntos da cada puesto y los tramos: una copa armada (por dificultad, por ambiente o temática) o los que quiera, en orden. Los puntos salen de una lista ya hecha (Mundial, Clásico, Parejo, Podio, Todo o nada) o se escriben a mano, con un extra opcional para la última fecha. Entre carreras todos ven los resultados, la tabla y el próximo tramo, y larga solo cuando todos tocaron LISTO (el que dirige puede forzarlo con "Largar igual"). Si el servidor se reinicia, el campeonato sigue donde estaba.
+El que dirige toca "Campeonato" y elige cuántas fechas tiene (de 5 a 30, de 5 en 5, o todos), cuántos puntos da cada puesto y los tramos: una copa armada (por dificultad, por ambiente o temática) o los que quiera, en orden. Los puntos salen de una lista ya hecha (Mundial, Clásico, Parejo, Podio, Todo o nada) o se escriben a mano, con un extra opcional para la última fecha. Entre carreras todos ven los resultados, la tabla y el próximo tramo, y larga solo cuando todos tocaron LISTO (el que dirige puede forzarlo con "Largar igual"). Cuando la mitad ya está lista, el resto tiene un minuto o pasa a mirar; si prefieren esperarlo, cualquiera toca **Pausar la cuenta**: larga cuando marca LISTO, o la cuenta sigue con **Seguir la cuenta**. Si el servidor se reinicia, el campeonato sigue donde estaba.
 
 El que dirige también puede sacar jugadores desde la lista de la sala; no pueden volver por 5 minutos.
 
 ## Reglas
 
-El que dirige cambia vueltas, choques, rebufo y ventaja con el botón **Reglas**, entre carreras. Quedan guardadas para la próxima vez.
+El que dirige cambia vueltas, baches, choques, rebufo y ventaja con el botón **Reglas**, entre carreras. Quedan guardadas para la próxima vez.
 
 - Volver a la pista suma 5 segundos, con R, con el botón o cuando el juego te devuelve solo por alejarte del camino.
 - En los circuitos se dan 3 vueltas, o las que elija el que dirige (de 1 a 10). Cada cantidad de vueltas tiene sus récords. Al pasar por la meta aparece el tiempo de esa vuelta; el récord es de la carrera entera.
+- Baches: un slider va de 0 a 40 por tramo (por vuelta en los circuitos); si no se toca son 2. Cada cantidad tiene sus récords.
 - En la tabla de posiciones, el reloj marca quién tiene la vuelta más rápida del circuito y el triángulo a los que tienen penalización (con el número si es más de una).
 - Después de volver a la pista el auto queda fantasma: transparente y sin choques con otros autos, hasta que retoma velocidad y no tiene a nadie encima.
 - Los pianos y las cosas del costado (carteles, conos, fardos, gomas, vallas) frenan: lo que se choca se cae y vuelve a su lugar en la próxima carrera.
+- Casas, torres, tanques de agua, camionetas, carpas y carteles grandes se chocan: no se corta camino por adentro. Están en el mismo lugar en todas las PC.
 - Rebufo: en todos los mapas, ir pegado atrás de otro da más velocidad. Se puede apagar.
 - Ventaja al de atrás (viene apagada): cuanto más atrás vas, más empuja el motor. El 5º va más rápido que el 4º, el 4º que el 3º, y así hasta el 1º, que no recibe nada. Las carreras con ventaja no marcan récords.
 - Con lluvia hay menos agarre y más charcos.

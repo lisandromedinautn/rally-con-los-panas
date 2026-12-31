@@ -1,6 +1,6 @@
 import * as THREE from '../lib/three.module.js';
 import { PENA, PUNTOS, POWER, MAXF, listaPuntos } from './reglas.js';
-import { temaDe, FECHAS, TRAMOS, tramoPorId, claveRec, baseDe, MAXV, N_AUTOS, N_COLORES, N_LLANTAS } from './stages.js';
+import { temaDe, FECHAS, TRAMOS, tramoPorId, claveRec, baseDe, MAXV, MAXB, BACHES, N_AUTOS, N_COLORES, N_LLANTAS } from './stages.js';
 import { buildTrack, trazado, DS, HW } from './track.js';
 import { nuevoAuto, paso, piloto, reubicar, choque, rebufo, ventaja, PASO } from './physics.js';
 import { crearMundo, dirDe } from './world.js';
@@ -198,7 +198,7 @@ function pintarCopa() {
   const soy = S.host === id, st = tramoPorId(baseDe(S.cfg.tramo) === C.tramos[C.i] ? S.cfg.tramo : C.tramos[C.i]), li = jugador(id)?.li, esp = jugador(id)?.esp, faltan = S.j.filter(j => !j.li && !j.esp).map(j => j.n), u = C.ult, foco = document.activeElement?.id === 'blisto';
   const b = boton(li ? 'ESPERANDO A LOS DEMÁS' : 'LISTO', () => { A.iniciar(); tx({ t: 'listo', v: !li }); }, li ? 'hecho' : 'pri'); b.id = 'blisto'; b.setAttribute('aria-pressed', !!li); if (li) b.title = 'Tocá para cancelar';
   d.replaceChildren(el('h2', { textContent: `Campeonato · carrera ${C.i + 1} de ${C.tramos.length}${C.i === C.tramos.length - 1 && C.tramos.length > 1 ? C.extra?.length ? ' · Power Stage' : ' · la última' : ''}` }), el('div', { className: 'prox' }, el('b', { textContent: st.nombre }), el('small', {}, el('i', { textContent: temaDe(st).sup + (temaDe(st).lluvia ? ' · LLUVIA' : '') + (temaDe(st).noche ? ' · NOCHE' : '') }), `${st.vueltas ? st.vueltas + ' vueltas · ' : ''}${st.rapido ? 'Rápido · ' : ''}Dificultad ${st.dif}/5 · ${((st.largo - 150) / 1000).toFixed(1)} km`), el('small', { className: 'regl', textContent: textoReglas(st) })),
-    ...(S.corriendo ? [el('p', { textContent: 'La carrera está en curso. Cuando termine aparecen los resultados y el próximo tramo.' })] : [esp ? el('p', { textContent: 'Estás mirando: la carrera larga sin vos.' }) : b, el('p', { className: 'faltan' }, SOLO ? 'Tocá LISTO para largar.' : faltan.length ? 'Faltan: ' + faltan.join(', ') : S.j.every(j => j.esp) ? 'Están todos mirando.' : 'Están todos. ¡Largamos!', ...(S.plazo && faltan.length ? [el('span', { id: 'plazo' })] : []))]),
+    ...(S.corriendo ? [el('p', { textContent: 'La carrera está en curso. Cuando termine aparecen los resultados y el próximo tramo.' })] : [esp ? el('p', { textContent: 'Estás mirando: la carrera larga sin vos.' }) : b, el('p', { className: 'faltan' }, SOLO ? 'Tocá LISTO para largar.' : S.pausa ? 'Cuenta en pausa.' + (faltan.length ? ' Esperando a: ' + faltan.join(', ') : '') : faltan.length ? 'Faltan: ' + faltan.join(', ') : S.j.every(j => j.esp) ? 'Están todos mirando.' : 'Están todos. ¡Largamos!', ...(S.plazo && faltan.length ? [el('span', { id: 'plazo' })] : [])), ...(S.pausa || S.plazo && 'pausa' in S ? [el('div', { className: 'fila' }, boton(S.pausa ? 'Seguir la cuenta' : 'Pausar la cuenta', () => tx({ t: 'pausa', v: !S.pausa }), S.pausa ? 'on' : ''))] : [])]),
     ...(SOLO ? [] : [el('div', { className: 'fila' }, ...botonesMirar())]),
     ...(u ? [el('div', { className: 'caja' }, el('h2', { textContent: 'Recién: ' + tramoPorId(u.tramo).nombre }), tabla(u.filas.map((f, i) => fila(f.id === id, f.ms ? i + 1 + 'º' : '–', [f.n + conPena(f.ms && f.pen), ...signosDe(f, u.filas)], f.ms ? fmt(f.ms) + (f.rec ? ' ★' : '') : 'No llegó', f.pts ? '+' + f.pts : ''))))] : []),
     ...(C.pts ? [el('small', { className: 'rpts', textContent: textoPuntos(C.pts, C.extra) })] : []),
@@ -229,15 +229,18 @@ function pintarSala() {
 }
 // ---------- reglas de la carrera ----------
 let vueltasV = 0; const plural = (n, t) => n + ' ' + t + (n === 1 ? '' : 's');
-function textoReglas(st) { const g = S.cfg; return [...(st.vueltas ? [plural(st.vueltas, 'vuelta')] : []), ...(SOLO ? [] : [g.choques ? 'con choques' : 'sin choques']), g.rebufo ? 'con rebufo' : 'sin rebufo', ...(g.ventaja ? ['ventaja al de atrás'] : [])].join(' · '); }
+function textoReglas(st) { const g = S.cfg, nb = g.baches ?? BACHES; return [...(st.vueltas ? [plural(st.vueltas, 'vuelta')] : []), nb ? plural(nb, 'bache') : 'sin baches', ...(SOLO ? [] : [g.choques ? 'con choques' : 'sin choques']), g.rebufo ? 'con rebufo' : 'sin rebufo', ...(g.ventaja ? ['ventaja al de atrás'] : [])].join(' · '); }
 function reglasUI() {
+  // el slider no se vuelve a crear en cada cambio de la sala (se cortaría el arrastre), y avisa recién cuando se queda quieto: cada cantidad rehace el tramo
+  let espera = 0; const verB = () => { nb.textContent = ib.value === '0' ? 'ninguno' : ib.value; }, nb = el('span'), ib = el('input', { type: 'range', min: 0, max: MAXB, step: 1, ariaLabel: 'Baches en la pista', oninput() { verB(); clearTimeout(espera); espera = setTimeout(() => { espera = 0; tx({ t: 'cfg', baches: +ib.value }); }, 350); } });
+  const db = el('div', {}, el('b', {}, 'Baches en la pista: ', nb), el('small', { textContent: `De 0 a ${MAXB} por tramo, o por vuelta en los circuitos. Lo normal son ${BACHES}. Cada cantidad tiene sus récords.` }), ib);
   const d = el('div', { className: 'regs' }), pinta = () => {
-    const g = S.cfg, puede = S.host === id && !S.corriendo, si = (k, t, ex) => el('div', {}, el('b', { textContent: t }), el('small', { textContent: ex }), el('div', { className: 'fila', role: 'group', ariaLabel: t }, ...[[true, 'Sí'], [false, 'No']].map(([v, n]) => { const b = boton(n, () => tx({ t: 'cfg', [k]: v }), g[k] === v ? 'on' : ''); b.disabled = !puede; b.setAttribute('aria-pressed', g[k] === v); return b; })));
+    const g = S.cfg, puede = S.host === id && !S.corriendo; ib.disabled = !puede; if (!espera) { ib.value = g.baches ?? BACHES; verB(); } const si = (k, t, ex) => el('div', {}, el('b', { textContent: t }), el('small', { textContent: ex }), el('div', { className: 'fila', role: 'group', ariaLabel: t }, ...[[true, 'Sí'], [false, 'No']].map(([v, n]) => { const b = boton(n, () => tx({ t: 'cfg', [k]: v }), g[k] === v ? 'on' : ''); b.disabled = !puede; b.setAttribute('aria-pressed', g[k] === v); return b; })));
     d.replaceChildren(...(puede ? [] : [el('p', { textContent: S.corriendo ? 'Se pueden cambiar cuando termine la carrera.' : 'Las cambia el que dirige.' })]),
       el('div', {}, el('b', { textContent: 'Vueltas en los circuitos' }), el('small', { textContent: 'Los tramos de rally se corren una sola vez. Cada cantidad de vueltas tiene sus récords.' }), el('div', { className: 'fila cuantas', role: 'group', ariaLabel: 'Vueltas en los circuitos' }, ...Array.from({ length: MAXV }, (_, i) => { const b = boton(i + 1, () => tx({ t: 'cfg', vueltas: i + 1 }), g.vueltas === i + 1 ? 'on' : ''); b.disabled = !puede; b.setAttribute('aria-pressed', g.vueltas === i + 1); return b; }))),
       ...(SOLO ? [] : [si('choques', 'Choques', 'Los autos se golpean entre ellos.')]), si('rebufo', 'Rebufo', 'Ir pegado atrás de otro da más velocidad.'),
       si('ventaja', 'Ventaja al de atrás', 'Cuanto más atrás vas, más empuja el motor: el 5º va más rápido que el 4º, el 4º que el 3º, y así hasta el 1º, que no recibe nada. Con esto no se marcan récords.'));
-  }; pinta(); modal(el('h3', { textContent: 'Reglas de la carrera' }), d, boton('Listo', cerrarModal, 'pri abajo')); vivo = pinta;
+  }; pinta(); modal(el('h3', { textContent: 'Reglas de la carrera' }), d, el('div', { className: 'regs' }, db), boton('Listo', cerrarModal, 'pri abajo')); vivo = pinta;
 }
 // ---------- rocola ----------
 let RO = { pend: [], lista: [], paso: '' }, avisoRo = ''; const nombreRo = () => { const n = S?.host === id ? RO.pend.length : 0; return 'Rocola' + (n ? ` (${n})` : ''); };

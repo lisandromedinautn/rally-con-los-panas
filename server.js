@@ -1,6 +1,6 @@
 import http from 'node:http'; import zlib from 'node:zlib'; import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { TRAMOS, tramoPorId, claveRec, conVueltas, MAXV, N_AUTOS, N_COLORES, N_LLANTAS, TRAZADO } from './public/js/stages.js';
+import { TRAMOS, tramoPorId, claveRec, conReglas, valeB, BACHES, MAXV, N_AUTOS, N_COLORES, N_LLANTAS, TRAZADO } from './public/js/stages.js';
 import { buildTrack } from './public/js/track.js';
 import { Grabador, resumen } from './public/js/replay.js';
 import { puntosDe, penas, MAXF, reglasCopa } from './public/js/reglas.js';
@@ -100,10 +100,10 @@ const VER = (() => { const h = crypto.createHash('sha1'); for (const d of [PUB, 
 const J = new Map(); // id -> jugador
 const AFUERA = 5 * 60000, sacados = new Map(); // clave -> hasta cuándo no puede volver a entrar
 const chau = (ws, k) => { ws.send(JSON.stringify({ t: 'sacado', min: Math.ceil((sacados.get(k) - Date.now()) / 60000) })); ws.close(); setTimeout(() => ws.terminate(), 1500); };
-let sig = 1, host = 0, cfg = { tramo: TRAMOS[0].id, choques: true, rebufo: true, ventaja: false, vueltas: 3 }, carrera = null, nCarrera = 0;
+let sig = 1, host = 0, cfg = { tramo: TRAMOS[0].id, choques: true, rebufo: true, ventaja: false, vueltas: 3, baches: BACHES }, carrera = null, nCarrera = 0;
 // Reglas de la carrera: las cambia el que dirige y quedan guardadas
-const siNo = ['choques', 'rebufo', 'ventaja'], valeV = v => Number.isInteger(v) && v >= 1 && v <= MAXV, elegir = id => { cfg.tramo = conVueltas(id, cfg.vueltas); };
-function reglas(m) { for (const k of siNo) if (typeof m?.[k] === 'boolean') cfg[k] = m[k]; if (valeV(m?.vueltas)) cfg.vueltas = m.vueltas; elegir(cfg.tramo); }
+const siNo = ['choques', 'rebufo', 'ventaja'], valeV = v => Number.isInteger(v) && v >= 1 && v <= MAXV, elegir = id => { cfg.tramo = conReglas(id, cfg); };
+function reglas(m) { for (const k of siNo) if (typeof m?.[k] === 'boolean') cfg[k] = m[k]; if (valeV(m?.vueltas)) cfg.vueltas = m.vueltas; if (valeB(m?.baches)) cfg.baches = m.baches; elegir(cfg.tramo); }
 reglas(db.reglas);
 const largos = new Map(), largo = id => { if (!largos.has(id)) { if (largos.size > 200) largos.clear(); largos.set(id, buildTrack(tramoPorId(id)).len); } return largos.get(id); };
 const manda = (j, m) => { if (j.ws.readyState === 1) j.ws.send(typeof m === 'string' ? m : JSON.stringify(m)); };
@@ -116,11 +116,11 @@ const fijo = t => TRAMOS.some(x => x.id === t), ordenar = o => Object.entries(o)
 const tablaCopa = c => ordenar(c.tabla).map(([k, x]) => ({ id: [...J.values()].find(j => j.k === k)?.id || 0, n: x.n, pts: x.pts, v: x.v }));
 const verCopa = () => copa && { tramos: copa.tramos, i: copa.i, gan: copa.gan, ult: copa.ult, tabla: tablaCopa(copa), ...reglasCopa(copa) };
 function guardarCopa(c) { copa = c; db.copa = c; guardar(); }
-const desmarcar = () => { plazo = 0; for (const j of J.values()) j.listo = false; };
+const desmarcar = () => { plazo = resto = 0; for (const j of J.values()) j.listo = false; };
 // Los que miran (esp) no cuentan para largar. Si ya hay al menos la mitad lista, el resto tiene PLAZO para marcar LISTO; si no, pasa a mirar
-const PLAZO = +(process.env.PLAZO || 60000), QUIETO = +(process.env.QUIETO || 45000); let plazo = 0; const corren = () => [...J.values()].filter(j => !j.esp);
+const PLAZO = +(process.env.PLAZO || 60000), QUIETO = +(process.env.QUIETO || 45000); let plazo = 0, resto = 0; /* resto: lo que quedaba de la cuenta si está en pausa */ const corren = () => [...J.values()].filter(j => !j.esp);
 function siListos() {
-  const L = corren(), q = L.filter(j => j.listo).length, antes = plazo; if (!copa || carrera || !L.length) { plazo = 0; return; } if (q === L.length) { largar(); return; }
+  const L = corren(), q = L.filter(j => j.listo).length, antes = plazo; if (!copa || carrera || !L.length) { plazo = resto = 0; return; } if (q === L.length) { largar(); return; } if (resto) return;
   plazo = q && q * 2 >= L.length ? plazo || Date.now() + PLAZO : 0; if (plazo !== antes) sala();
 }
 function aMirar(j, v, porque) {
@@ -131,7 +131,7 @@ const marcas = () => ({ t: 'marcas', n: carrera.n, v: Object.fromEntries([...car
 const datosCarrera = () => ({ t: 'largada', n: carrera.n, tramo: carrera.tramo, t0: carrera.t0, choques: cfg.choques, rebufo: cfg.rebufo, ventaja: cfg.ventaja, grilla: Object.fromEntries([...carrera.p].map(([id, p]) => [id, p.slot])) });
 const mostrar = j => { manda(j, { ...datosCarrera(), mira: true, llegaron: Object.fromEntries([...carrera.p].filter(([, p]) => p.ms).map(([id, p]) => [id, p.ms])), cierre: carrera.cierre }); manda(j, marcas()); };
 function sala() {
-  todos({ t: 'sala', host, cfg, corriendo: !!carrera, plazo, copa: verCopa(), camp: campeonato(), rec: (db.records[claveRec(cfg.tramo)] || []).slice(0, 10).map(({ n, ms }) => ({ n, ms })),
+  todos({ t: 'sala', host, cfg, corriendo: !!carrera, plazo, pausa: !!resto, copa: verCopa(), camp: campeonato(), rec: (db.records[claveRec(cfg.tramo)] || []).slice(0, 10).map(({ n, ms }) => ({ n, ms })),
     j: [...J.values()].map(j => ({ id: j.id, n: j.n, c: j.c, a: j.a, l: j.l, num: j.num, en: !!(carrera && carrera.p.has(j.id) && !carrera.p.get(j.id).listo), pr: !!j.prac, li: !!j.listo, esp: !!j.esp })) });
 }
 function record(tr, j, ms) {
@@ -189,11 +189,12 @@ wss.on('connection', ws => {
     if (!j) return; const p = carrera?.p.get(j.id);
     switch (m.t) {
       case 'p': if (!Array.isArray(m.d) || m.d.length < 9 || m.d.length > 10 || !m.d.every(Number.isFinite)) break; j.pos = m.d.slice(0, 9); j.posT = Date.now(); if (p && Math.hypot(m.d[0] - p.mx, m.d[2] - p.mz) > 3) { p.mx = m.d[0]; p.mz = m.d[2]; p.mt = Math.max(Date.now(), carrera.t0); p.aviso = false; } if (p && m.d.length === 10) { const [x, y, z, yaw, vf, st, , prog, fl, t] = m.d; if (t <= Date.now() - carrera.t0 + 2000 && (!p.ms || t < p.ms - p.pen + 4500)) carrera.g.muestra(j.id, t, x, y, z, yaw, vf, st, prog, fl & 7); } break;
-      case 'cfg': if (j.id !== host || carrera) break; if (!copa && typeof m.tramo === 'string' && tramoPorId(m.tramo)) cfg.tramo = m.tramo; reglas(m); db.reglas = { choques: cfg.choques, rebufo: cfg.rebufo, ventaja: cfg.ventaja, vueltas: cfg.vueltas }; guardar(); sala(); break;
+      case 'cfg': if (j.id !== host || carrera) break; if (!copa && typeof m.tramo === 'string' && tramoPorId(m.tramo)) cfg.tramo = m.tramo; reglas(m); db.reglas = { choques: cfg.choques, rebufo: cfg.rebufo, ventaja: cfg.ventaja, vueltas: cfg.vueltas, baches: cfg.baches }; guardar(); sala(); break;
       case 'largar': if (j.id === host && !carrera) largar(); break;
       case 'copa': if (j.id !== host || carrera || copa || !Array.isArray(m.tramos) || !m.tramos.length || m.tramos.length > MAXF || !m.tramos.every(fijo) || !Object.values(reglasCopa(m)).every(Boolean)) break; desmarcar(); elegir(m.tramos[0]); guardarCopa({ tramos: m.tramos, ...reglasCopa(m), i: 0, gan: [], ult: null, tabla: {} }); sala(); break;
       case 'copafin': if (j.id !== host || !copa) break; guardarCopa(null); desmarcar(); todos({ t: 'chat', n: '', m: j.n + ' canceló el campeonato' }); sala(); break;
       case 'listo': if (!copa || carrera) break; j.listo = m.v !== false; if (j.listo) j.esp = false; sala(); siListos(); break;
+      case 'pausa': if (!copa || carrera || !!m.v === !!resto || m.v && !plazo) break; if (m.v) { resto = Math.max(1, plazo - Date.now()); plazo = 0; } else { plazo = Date.now() + Math.max(resto, Math.min(PLAZO, 10000)); resto = 0; } todos({ t: 'chat', n: '', m: j.n + (m.v ? ' puso en pausa la cuenta para largar' : ' reanudó la cuenta para largar') }); sala(); siListos(); break;
       case 'esp': if (p && !p.listo) break; if (!!j.esp !== !!m.v) aMirar(j, !!m.v); sala(); siListos(); break;
       case 'mirar': if (carrera && (!p || p.listo)) mostrar(j); break;
       case 'cortar': if (j.id === host && carrera) terminar(); break;
@@ -222,7 +223,7 @@ wss.on('connection', ws => {
       case 'chat': { const s = limpio(m.m, 120); if (s) todos({ t: 'chat', n: j.n, c: j.c, m: s }); break; }
     }
   });
-  ws.on('close', cod => { if (!j) return; console.log(`salió ${new Date().toLocaleTimeString()} ${j.n}: ${ws.corte || 'código ' + cod}`); J.delete(j.id); const p = carrera?.p.get(j.id); if (p && !p.listo) p.listo = true; if (host === j.id) host = J.keys().next().value || 0; sala(); revisar(); siListos(); });
+  ws.on('close', cod => { if (!j) return; console.log(`salió ${new Date().toLocaleTimeString()} ${j.n}: ${ws.corte || 'código ' + cod}`); J.delete(j.id); const p = carrera?.p.get(j.id); if (p && !p.listo) p.listo = true; if (host === j.id) host = J.keys().next().value || 0; sala(); revisar(); if (!resto) siListos(); /* en pausa se lo espera aunque se le haya cortado */ });
 });
 setInterval(() => { // posiciones a 20 Hz
   if (!carrera) return; const d = []; for (const [id, p] of carrera.p) if (p.j.pos && J.has(id)) d.push([id, ...p.j.pos, Math.min(5000, Date.now() - p.j.posT)]);

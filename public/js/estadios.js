@@ -34,7 +34,7 @@ const GP = {
   imola: { pub: ['#dc0000', '#dc0000', '#ffe600', '#009246', '#ffffff'], ban: 'v009246,ffffff,ce2b37', c: [0xce2b37, 0xf4f4f4], esc: ['grava', 0xc6b28a], trib: [8, 0], ciudad: [.12, 'bajo'], hitos: [['torreControl', .03], ['lago', .55], ['pantalla', .4]] },
 };
 const anotar = (L, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; L(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-const nombreDe = st => st.id.replace(/^gp-/, '').replace(/~\d+$/, ''), lados = [-1, 1];
+const nombreDe = st => st.id.replace(/^gp-/, '').replace(/~.*$/, ''), lados = [-1, 1];
 export const esGP = st => st.fecha === 5 && !!GP[nombreDe(st)];
 
 // Dónde va cada cosa. Se decide antes de plantar los árboles, para que no crezcan adentro de una tribuna
