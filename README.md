@@ -180,7 +180,7 @@ Si alguien se va sin avisar, pasa a mirar solo: a los 45 segundos sin moverse en
 
 El auto se puede mirar desde donde quieras: arrastralo con el mouse o el dedo para girarlo, y acercalo con la rueda o dos dedos. Con joystick, el stick derecho. Doble clic vuelve a la vista de siempre.
 
-Nombre, dorsal del 1 al 99 (vacío: lo pone el juego), uno de 61 modelos (diecisiete de fantasía, clásicos argentinos, un TC 2000, un Fórmula, un monster truck, dos tuneados planchados al piso, tres corredores con historia, un jeep con parrilla, un heladero, un flete, un taxi, un patrullero, un camión de bomberos, un colectivo, un tiburón y un auto cohete), cada uno con su sonido, y 66 pinturas: 18 de un solo color y 48 combinaciones de colores. Los autos con disfraz tienen además «Original del disfraz», con los colores propios del personaje. Las llantas se eligen aparte: 17 colores o las de fábrica.
+Nombre, dorsal del 1 al 99 (vacío: lo pone el juego), uno de 61 modelos (diecisiete de fantasía, clásicos argentinos, un TC 2000, un Fórmula, un monster truck, dos tuneados planchados al piso, tres corredores con historia, un jeep con parrilla, un heladero, un flete, un taxi, un patrullero, un camión de bomberos, un colectivo, un tiburón y un auto cohete), cada uno con su sonido, y 106 pinturas: 34 de un solo color y 72 combinaciones de colores. Los autos con disfraz tienen además «Original del disfraz», con los colores propios del personaje. Las llantas se eligen aparte: 29 colores, 12 de dos tonos (rayos y borde) o las de fábrica.
 
 ## Fantasmas
 
@@ -188,9 +188,9 @@ En la práctica corren dos autos transparentes: tu mejor pasada (celeste, queda 
 
 ## Replays
 
-Al terminar cada carrera se ven los cinco mejores momentos, de 5 segundos cada uno: adelantamientos, saltos, derrapes, golpes, persecuciones y llegadas apretadas. La del ganador aparece solo si el segundo llegó a menos de un segundo; las de los otros puestos, con la misma regla, pueden entrar también.
+Al terminar cada carrera se ven los cinco mejores momentos, de 5 segundos cada uno: adelantamientos, saltos, derrapes, golpes, persecuciones y llegadas apretadas. Las cámaras cambian de una toma a otra, y también en el podio. La del ganador aparece solo si el segundo llegó a menos de un segundo; las de los otros puestos, con la misma regla, pueden entrar también.
 
-Después viene el podio: los tres primeros festejan junto a la llegada, con sus autos atrás. Cada modelo de auto tiene su propio piloto, vestido con los colores del auto; no se elige.
+Después viene el podio: los tres primeros festejan junto a la llegada, con sus autos atrás. Cada modelo de auto tiene su propio piloto, vestido con los colores del auto; no se elige, y varios festejan a su manera.
 
 Con Espacio, Esc o el botón Saltar se pasa de los momentos al podio, y del podio a los resultados.
 

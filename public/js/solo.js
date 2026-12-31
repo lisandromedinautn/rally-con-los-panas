@@ -2,11 +2,11 @@
 import { nuevoAuto, paso, piloto, reubicar, rebufo, ventaja, PASO } from './physics.js';
 import { DS } from './track.js';
 import { puntosDe, penas, PENA, reglasCopa } from './reglas.js';
-import { TRAMOS, tramoPorId, claveRec, conReglas, BACHES, N_AUTOS, N_COLORES } from './stages.js';
+import { TRAMOS, tramoPorId, claveRec, conReglas, BACHES, N_AUTOS, colorSin } from './stages.js';
 const NOM = ['Tano', 'Colo', 'Vasco', 'Rusa', 'Pampa'], HAB = [[.3, .36, .42, .48, .54], [.46, .53, .6, .67, .74], [.8, .9, 1, 1.1, 1.2]], DIF = ['fácil', 'normal', 'difícil'];
 export function crearSolo({ R, yo, lee, guarda, pista }) {
   const cfg = { tramo: TRAMOS[0].id, choques: true, dif: lee('dif', 1), rebufo: true, ventaja: false, vueltas: 3, baches: BACHES, ...lee('reglas', {}) }, elegir = id => { cfg.tramo = conReglas(id, cfg); }; let C = null, copa = null, li = false, camp = lee('scamp', {}), timers = [];
-  const bots = () => NOM.map((n, i) => ({ id: i + 2, n, c: (yo.c + 1 + i * 2) % (N_COLORES - 1), a: (yo.a + 1 + i) % N_AUTOS, l: [0, 5, 0, 1, 8][i] }));
+  const bots = () => NOM.map((n, i) => ({ id: i + 2, n, c: colorSin(yo.c + 1 + i * 2), a: (yo.a + 1 + i) % N_AUTOS, l: [0, 5, 0, 1, 8][i] }));
   const orden = () => Object.values(camp).sort((a, b) => b.pts - a.pts), recs = t => lee('srec.' + claveRec(t), []);
   const tablaCopa = () => Object.entries(copa.tabla).map(([id, x]) => ({ id: +id, ...x })).sort((a, b) => b.pts - a.pts || b.v - a.v);
   const sala = () => R.sala({ host: 1, cfg: { ...cfg }, dif: DIF[cfg.dif], corriendo: !!C, copa: copa && { ...copa, tabla: tablaCopa() }, camp: orden(), rec: recs(cfg.tramo), j: [{ id: 1, n: yo.n, c: yo.c, a: yo.a, l: yo.l }, ...bots()].map(j => ({ ...j, en: !!C && !C.ms[j.id], li: j.id > 1 || li })) });

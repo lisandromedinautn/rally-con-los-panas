@@ -1,6 +1,8 @@
 // Elige los mejores momentos de una carrera grabada: 5 tomas de 5 segundos
 import { decodificar } from './replay.js';
 export const TOMA = 5000, CIERRE = 1000; // CIERRE: diferencia máxima, en milisegundos, para que una llegada entre en los momentos
+// 0 TV, 1 detrás, 2 a bordo, 3 rueda, 4 helicóptero
+const PLANOS = [[/^Gana | llega /, [0, 4]], [/^Largada/, [4, 0, 3, 1]], [/ vuela /, [0, 4, 3, 1]], [/ de costado/, [4, 0, 3, 1]], [/^Palo /, [0, 4, 1]], [/ pasa a /, [1, 4, 0, 3]], [/ persigue /, [2, 1, 4, 3]], [/./, [3, 2, 0, 1, 4]]];
 export function momentos(dat, cuantas = 5) {
   const A = dat.autos.map((a, i) => ({ ...a, i, s: decodificar(a.d) })), C = [], mete = (t, foco, pts, txt, cam) => C.push({ t0: Math.max(0, t), foco, pts, txt, cam });
   for (const a of A) {
@@ -26,5 +28,10 @@ export function momentos(dat, cuantas = 5) {
   if (!S.length && L.length) { const x = cruce(L[0]); for (let i = C.length; i--;) if (C[i].t0 < x + 500 && C[i].t0 + TOMA > x && !/ llega /.test(C[i].txt)) C.splice(i, 1); } // si ganó cómodo, su llegada tampoco se cuela en otra toma
   const tipos = new Map(), clase = c => c.txt.replace(c.foco >= 0 ? A[c.foco].n : '', '').split(' ').filter(Boolean)[0];
   while (S.length < cuantas) { let m = null, mp = -1e9; for (const c of C) { if (S.some(x => Math.abs(x.t0 - c.t0) < TOMA)) continue; const p = c.pts - (tipos.get(clase(c)) || 0) * 2.5 - (S.some(x => x.foco === c.foco) ? .8 : 0); if (p > mp) { mp = p; m = c; } } if (!m) break; tipos.set(clase(m), (tipos.get(clase(m)) || 0) + 1); S.push(m); }
-  return S.sort((a, b) => a.t0 - b.t0);
+  // si no alcanza (el que corre solo, por ejemplo), se completa con lo más rápido de los huecos que quedaron
+  while (S.length < cuantas) { let m = null; for (const a of A) { const s = a.s, tope = (a.ms ? cruce(a) : s.t[s.n - 1]) - TOMA - 500; for (let k = 0; k < s.n && s.t[k] <= tope; k += 5) { if (S.some(x => Math.abs(x.t0 - s.t[k]) < TOMA)) continue; const q = en(s, s.t[k] + 2500), v = Math.abs(s.vf[q]); if (!m || v > m.v) m = { v, t0: s.t[k], foco: a.i, pts: 0, txt: s.t[k] < 1000 ? 'Largada' : `${a.n} a ${Math.round(v * 3.6)} km/h`, cam: [3, 0, 4, 1][S.length % 4] }; } } if (!m) break; S.push(m); }
+  // cámaras: cada tipo de toma tiene las que le sirven; no se repite la anterior, se reparten y cambian de una carrera a otra
+  S.sort((a, b) => a.t0 - b.t0); const usos = [0, 0, 0, 0, 0]; let az = (dat.ts || 1) % 2147483646 + 1, ant = -1; const al = () => (az = az * 48271 % 2147483647) / 2147483647; al();
+  for (const c of S) { let m = 0, mp = 1e9; for (const [i, k] of (PLANOS.find(([r]) => r.test(c.txt)) || PLANOS.at(-1))[1].entries()) { const p = usos[k] * 4 + (k === ant ? 50 : 0) + i * .5 + al() * 2.5; if (p < mp) { mp = p; m = k; } } c.cam = ant = m; usos[m]++; }
+  return S;
 }

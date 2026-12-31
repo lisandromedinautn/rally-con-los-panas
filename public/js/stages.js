@@ -259,7 +259,9 @@ const KT = ['sierra', 'selva', 'puna', 'nieve', 'asfalto', 'noche', 'otono', 'vo
 // "azar-123" = tramo sorpresa: la misma semilla da el mismo tramo en todas las PC
 // Los récords se guardan por trazado: si cambia el dibujo de los tramos, subir TRAZADO para no comparar tiempos de caminos distintos
 export const TRAZADO = 3, claveRec = id => String(id).startsWith('azar-') ? id : id + '@' + TRAZADO;
-export const N_AUTOS = 61, N_COLORES = 67, N_LLANTAS = 18;
+export const N_AUTOS = 61, N_COLORES = 107, N_LLANTAS = 42, ORIGINAL = 66; // ORIGINAL: la pintura propia de cada disfraz (ver COLORES en car.js)
+// un color al azar o corrido, sin caer nunca en ORIGINAL
+export const colorSin = i => { const c = i % (N_COLORES - 1); return c < ORIGINAL ? c : c + 1; };
 // "gp-monza~5" = el mismo circuito a 5 vueltas. Va en el id para que récords, fantasmas y replays de cada cantidad queden aparte
 export const MAXV = 10, baseDe = id => String(id).replace(/(~\d+)?(~b\d+)?$/, '');
 export function conVueltas(id, n) { const b = baseDe(id), t = TRAMOS.find(t => t.id === b); return !t?.vueltas || !(n >= 1 && n <= MAXV) || n === t.vueltas ? b : b + '~' + n; }
