@@ -1,6 +1,8 @@
 // Generador determinístico de tramos (sin dependencias: corre en Node y en el navegador)
 import { temaDe } from './stages.js';
 export const PIANO = 1.15, TIRA = { mojon: [.06, .035], flecha: [1.1, .1], publi: [1.5, .17], valla: [1.45, .12], fardo: [.6, .2], gomas: [.5, .22], cono: [.12, .015] }; // [medio ancho, velocidad que se pierde]
+// camino de abajo: bordes sin baranda. LAB: desde dónde cae; PISO: dónde corre el camino de abajo; HONDO: cuánto baja. Todo en metros desde el eje
+export const LAB = 8.5, PISO = [17, 26.5], HONDO = 7.5;
 export const DS = 3, HW = 5, CS = 4, FAR = 72, MURO = 14.8; // MURO: guardarraíl de los de F1, en metros desde el eje
 export function rng(a) { a |= 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const h2 = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -120,6 +122,8 @@ export function buildTrack(st) {
   notes.sort((a, b) => a.i - b.i);
   // puentes: de 0 (tierra firme) a 1 (en el aire) en cada punto de la vuelta; nivel: altura del río de abajo
   const pu = new Float32Array(L || n), nivel = st.puentes ? Math.min(...py) - 5 : null; for (const [a, b] of st.puentes || []) for (let i = Math.round(a * pu.length); i <= b * pu.length; i++) pu[i % pu.length] = Math.min(1, (i - a * pu.length + 1) / 4, (b * pu.length - i + 1) / 4);
+  // caídas: [desde, hasta, lado] en partes de la vuelta. hondo: cuántos metros baja el camino de abajo en cada punto; al final sube y vuelve a la pista
+  const caida = st.caidas ? new Int8Array(L) : null, hondo = st.caidas ? new Float32Array(L) : null; for (const [a, b, s] of st.caidas || []) { const i0 = Math.round(a * L), i1 = Math.round(b * L); for (let i = i0; i <= i1; i++) { caida[i % L] = s; hondo[i % L] = HONDO * sstep(0, 9, i - i0) * (1 - sstep(i1 - 34, i1 - 4, i)); } }
   const start = 24, finish = L ? start + st.vueltas * L : n - 26;
 
   // grilla de terreno
@@ -149,15 +153,18 @@ export function buildTrack(st) {
     return out;
   };
   const cell = (x, z) => Math.max(0, Math.min(nz - 1, Math.round((z - z0) / CS))) * nx + Math.max(0, Math.min(nx - 1, Math.round((x - x0) / CS)));
+  // metros de caída de ese lado del camino, o 0 si no hay
+  t.hondo = (i, lat) => caida && i >= 0 && caida[v(i)] * lat > 0 ? hondo[v(i)] : 0; t.caida = i => caida ? caida[v(i)] : 0;
   t.nearest = (x, z, out) => { const i = g.near[cell(x, z)]; if (i < 0) { out.i = -1; out.d = 999; out.lat = 999; out.y = 0; out.f = 0; return out; } return t.refine(x, z, i, 3, out); };
   const tmp = {}, plaza = pf ? new Uint8Array(nx * nz) : null;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-    const o = j * nx + i, x = x0 + i * CS, z = z0 + j * CS; let hl = hills(x, z) - (pf ? 16 : 0);
+    const o = j * nx + i, x = x0 + i * CS, z = z0 + j * CS; let hl = hills(x, z) - (pf && !st.tierra ? 16 : 0);
     if (g.near[o] < 0) { g.h[o] = hl; continue; }
     t.refine(x, z, g.near[o], 1, tmp);
     const d = Math.min(tmp.d, Math.abs(tmp.lat) + 1), av = sy[o] / sw[o], base = tmp.y + (av - tmp.y) * sstep(HW + 2, HW + 20, d);
-    if (pf && tmp.lat * dentro > 0) plaza[o] = 1, hl = av + (noise(x / 40, z / 40, sd + 8) - .5) * 4;
+    if (pf && (st.tierra || tmp.lat * dentro > 0)) plaza[o] = 1, hl = av + (noise(x / 40, z / 40, sd + 8) - .5) * 4;
     g.h[o] = base + (hl - base) * sstep(pf ? HW + 10 : HW + 3, pf ? 64 : 58, d) - .45 * (1 - sstep(HW + 1, HW + 7, d)) + (d > HW + 5 ? (noise(x / 9, z / 9, sd + 5) - .4) * 1.1 * (llano || st.vereda ? sstep(16, 30, d) : 1) : 0) - (st.vereda ? .5 * sstep(HW + 5, HW + 9, d) : 0); // los de F1 tienen la escapatoria lisa
+    if (caida && caida[v(g.near[o])] * tmp.lat > 0) { const q = v(g.near[o]), l = Math.abs(tmp.lat), H = hondo[q], bor = Math.min(1, H / 2 + .25), y = tmp.y - H * sstep(LAB - 1, PISO[0] - .5, l) + (H + 3) * sstep(PISO[1], PISO[1] + 8, l); g.h[o] += (y - g.h[o]) * bor * sstep(HW + 1, HW + 3, l) * (1 - sstep(PISO[1] + 8, 58, l)); }
     const w = nivel === null ? 0 : pu[v(g.near[o])]; if (w > 0) g.h[o] += (Math.min(g.h[o], nivel - 3.5) - g.h[o]) * w * sstep(HW + .5, HW + 4, d) * (1 - sstep(46, 62, d));
   }
   // el medio de la ciudad, lejos de todo el camino, se rellena con la altura de los vecinos
@@ -182,7 +189,7 @@ export function buildTrack(st) {
     while (c-- > 0) {
       const lat = side * (HW + 3 + Math.pow(R(), 1.5) * 58), kind = bolsa[R() * bolsa.length | 0], s = .75 + R() * .6, rot = R() * 6.283, off = R() * DS;
       const sn = Math.sin(hd[i]), cs = Math.cos(hd[i]), x = px[i] - cs * lat + sn * off, z = pz[i] + sn * lat + cs * off;
-      t.nearest(x, z, q); const minD = kind === 'arbusto' ? HW + 1.8 : kind === 'roca' ? HW + 4 : HW + 2.8; if (muro && q.d < muro + (st.vereda || 1.6)) continue; // en los de F1, nada plantado antes del guardarraíl
+      t.nearest(x, z, q); const minD = kind === 'arbusto' ? HW + 1.8 : kind === 'roca' ? HW + 4 : HW + 2.8; if (muro && q.d < muro + (st.vereda || 1.6)) continue; if (caida && q.i >= 0 && caida[v(q.i)] * q.lat > 0 && q.d < PISO[1] + 2) continue; // en los de F1, nada plantado antes del guardarraíl
      
       if (q.d < minD || ((i < start + 14 || i > (L ? start + L : finish) - 10) && Math.abs(lat) < HW + 9)) continue;
       const r = kind === 'arbusto' ? 0 : kind === 'roca' ? .85 * s : .42 * s;
@@ -210,7 +217,7 @@ export function buildTrack(st) {
   {
     const B = rng(sd * 613 + 7), N = L || n, D = t.tirables = [], H = new Map(), nv = T.sup === 'NIEVE', asf = T.sup === 'ASFALTO', cur = notes.filter(a => !a.salto && a.i < N);
     const pon = (tipo, i, lat, giro = 0, v = 0) => {
-      if (muro && Math.abs(lat) > muro - .6) return; const [m, f] = TIRA[tipo]; i = Math.max(0, Math.min(n - 1, i)); const a = hd[i], x = px[i] - Math.cos(a) * lat, z = pz[i] + Math.sin(a) * lat, rot = a + giro; let ok = true;
+      if (muro && Math.abs(lat) > muro - .6 || caida && t.caida(i) * lat > 0 && tipo !== 'mojon') return; const [m, f] = TIRA[tipo]; i = Math.max(0, Math.min(n - 1, i)); const a = hd[i], x = px[i] - Math.cos(a) * lat, z = pz[i] + Math.sin(a) * lat, rot = a + giro; let ok = true;
       for (const u of m > .5 ? [-m, 0, m] : [0]) if (t.nearest(x + Math.cos(rot) * u, z - Math.sin(rot) * u, q).d < HW + 1) ok = false; if (!ok) return; t.solidos(x, z, p => { if (Math.hypot(p.x - x, p.z - z) < p.r + m + .3) ok = false; });
       const key = (x >> 3) + ',' + (z >> 3); if (ok) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (const p of H.get(((x >> 3) + c) + ',' + ((z >> 3) + b)) || []) if (Math.hypot(p.x - x, p.z - z) < (p.tipo === tipo ? .35 : .5) + Math.max(p.m, m)) ok = false; if (!ok) return;
       const p = { tipo, i, x, z, y: t.height(x, z), rot, m, f, v, caido: null }; D.push(p); if (!H.has(key)) H.set(key, []); H.get(key).push(p);

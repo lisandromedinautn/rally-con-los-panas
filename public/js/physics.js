@@ -1,5 +1,5 @@
 // Física arcade del auto. Sin dependencias: la usan el juego, el piloto automático y los tests.
-import { HW, DS } from './track.js';
+import { HW, DS, LAB, PISO } from './track.js';
 export const PASO = 1 / 120;
 // Ajuste de manejo: LATERAL = cuánto dobla, VOLANTE = rapidez de respuesta, FRENO = potencia
 const LATERAL = 1.75, VOLANTE = 9, FRENO = 1.35;
@@ -35,10 +35,12 @@ function pared(c, fn) {
   }
   return F;
 }
-const RA = .88, GA = 7.9, G0 = -.8, G1 = 5; // radio del auto; medio frente y fondo de una tribuna
+const MURALLA = PISO[1] + 4.6, RA = .88, GA = 7.9, G0 = -.8, G1 = 5; // radio del auto; medio frente y fondo de una tribuna
 export function paredes(c, T) {
   let F = 0;
   if (T.muro && (c.near.d > T.muro - 4 || Math.abs(c.near.lat) > T.muro - 4)) F = pared(c, (x, z) => { const q = T.nearest(x, z, c.nm ||= {}), m = Math.abs(q.lat) + RA - T.muro; if (q.i < 0 || m <= 0 || q.d < T.muro - RA - 1) return null; const s = q.lat > 0 ? 1 : -1, h = T.hd[q.i]; return [Math.cos(h) * s, -Math.sin(h) * s, m]; });
+  // muralla del otro lado del camino de abajo: el que cae fuerte no se va del mapa
+  if (T.hondo && Math.abs(c.near.lat) > PISO[1]) F = pared(c, (x, z) => { const q = T.nearest(x, z, c.nm ||= {}), m = Math.abs(q.lat) + RA - MURALLA; if (q.i < 0 || m <= 0 || m > 4 || q.d < MURALLA - RA - 1 || T.hondo(q.i, q.lat) < .8) return null; const s = q.lat > 0 ? 1 : -1, h = T.hd[q.i]; return [Math.cos(h) * s, -Math.sin(h) * s, m]; });
   for (const g of T.gradas || []) { if (Math.abs(g.x - c.x) > 14 || Math.abs(g.z - c.z) > 14) continue; const s = Math.sin(g.rot), k = Math.cos(g.rot);
     F = Math.max(F, pared(c, (x, z) => { const dx = x - g.x, dz = z - g.z, a = dx * k - dz * s, b = dx * s + dz * k, pa = GA + RA - Math.abs(a), p0 = b - G0 + RA, p1 = G1 + RA - b; if (pa <= 0 || p0 <= 0 || p1 <= 0) return null; if (p0 <= pa && p0 <= p1) return [-s, -k, p0]; if (p1 <= pa) return [s, k, p1]; const l = a > 0 ? 1 : -1; return [k * l, -s * l, pa]; })); }
   return F;
@@ -54,7 +56,7 @@ export function rebufo(c, L) {
 }
 export function paso(c, inp, T, dt) {
   const near = T.nearest(c.x, c.z, c.near), mt = T.T.mu;
-  c.fuera = Math.abs(near.lat) > HW + .6;
+  c.fuera = Math.abs(near.lat) > HW + .6; const hon = near.i >= 0 && T.hondo ? T.hondo(near.i, near.lat) : 0, al = Math.abs(near.lat); c.abajo = hon > 1.5 && al > LAB && c.y < near.y - 1.2;
   // charco: menos agarre y frena; hielo: casi sin agarre; bache: salto corto, pierde un poco de velocidad y tuerce la trompa
   const pz = c.suelo && near.i >= 0 && T.pisa ? T.pisa(c.x, c.z, c.yaw, near.i) : null, agua = pz && pz.tipo !== 'bache' ? pz.tipo : ''; c.agua = agua ? 1 : 0; c.bache = 0; c.tiro = null;
   c.piano = c.suelo && T.enPiano?.(near.i, near.lat) ? 1 : 0; // el cordón frena y afloja un poco el agarre
@@ -69,7 +71,7 @@ export function paso(c, inp, T, dt) {
     if (inp.brake > 0) { if (vf > .8) a -= inp.brake * mu * 10.5 * FRENO; else if (vf > -9) a -= inp.brake * 5; }
     if (inp.hb && Math.abs(vf) > .3) a -= Math.sign(vf) * mu * 3.6;
     a -= vf * Math.abs(vf) * .0016 * (1 - .4 * c.reb) - (inp.gas > 0 && vf > 12 ? c.reb * 1.1 : 0) + cl(vf * 2, -.4, .4);
-    if (c.fuera) a -= vf * .2; if (agua === 'charco') a -= vf * .42; if (c.piano && !c.fuera) a -= vf * .13;
+    if (c.fuera) a -= vf * (c.abajo && al > PISO[0] - 1 ? .13 : .2); if (agua === 'charco') a -= vf * .42; if (c.piano && !c.fuera) a -= vf * .13;
     const nv = vf + a * dt;
     vf = (!inp.gas && !inp.brake && Math.abs(vf) < .25) ? 0 : nv;
     // dirección: el auto puede rotar más de lo que agarra => derrapa
@@ -81,6 +83,8 @@ export function paso(c, inp, T, dt) {
     const ml = mu * LATERAL * 9.81 * (inp.hb ? .45 : 1) * dt; vl += cl(-vl * 9 * dt, -ml, ml);
     c.vx = fx * vf + rx * vl; c.vz = fz * vf + rz * vl;
   } else c.w *= 1 - .6 * dt;
+  // ladera: tierra suelta, se cae pero no se trepa
+  if (c.suelo && c.abajo && al < PISO[0] - .5) { const s = Math.sign(near.lat), h = T.hd[near.i], ox = -Math.cos(h) * s, oz = Math.sin(h) * s, va = c.vx * ox + c.vz * oz, q = Math.min(1, hon / 4) * dt, d = va < 0 ? -va * Math.min(1, 7 * q) + 8 * q : va < 9 ? 6 * q : 0; c.vx += ox * d; c.vz += oz * d; }
   if (pz && pz.tipo === 'bache' && c.ult !== pz && v > 7) { const F = Math.min(1, v / 34) * (.55 + pz.r * .6); c.bache = F; c.vy = Math.max(c.vy, 0) + 2.5 * F; c.vx *= 1 - .05 * F; c.vz *= 1 - .05 * F; c.w += (Math.sign((pz.x - c.x) * rx + (pz.z - c.z) * rz) || 1) * -.32 * F; c.suelo = false; } if (pz) c.ult = pz;
   c.yaw += c.w * dt; c.x += c.vx * dt; c.z += c.vz * dt;
   c.golpe = 0; c.caida = 0;
@@ -98,12 +102,13 @@ export function paso(c, inp, T, dt) {
   c.vf = c.vx * Math.sin(c.yaw) + c.vz * Math.cos(c.yaw); c.vl = -c.vx * Math.cos(c.yaw) + c.vz * Math.sin(c.yaw);
   // progreso por búsqueda local: no se puede cortar camino
   const nl = T.refine(c.x, c.z, c.idx, 14, c.nl); c.idx = nl.i; c.lat = nl.lat;
-  if (nl.d < 26) { c.prog = nl.i + nl.f; c.perdido = 0; } else c.perdido += dt;
+  if (nl.d < 26 || c.abajo && nl.d < 32) { c.prog = nl.i + nl.f; c.perdido = 0; } else c.perdido += dt;
 }
 
 // piloto automático (tests y ?bot=1)
 export function piloto(c, T, hab = .8, carril = 0) {
   const v = Math.max(0, c.vf), look = Math.min(T.n - 1, c.idx + Math.round((5 + v * .42) / DS) + 1);
+  if (c.abajo) carril = Math.sign(c.lat) * (PISO[0] + PISO[1]) / 2; // en el camino de abajo, seguirlo hasta que vuelve a la pista
   let e = Math.atan2(T.px[look] - Math.cos(T.hd[look]) * carril - c.x, T.pz[look] + Math.sin(T.hd[look]) * carril - c.z) - c.yaw; e = Math.atan2(Math.sin(e), Math.cos(e));
   const mu = T.T.mu; let vm = 60;
   for (let j = 0; j < 45; j++) { const i = c.idx + j; if (i >= T.n) break; const k = Math.abs(T.k[i]); if (k > .001) vm = Math.min(vm, Math.sqrt(mu * 9.81 * hab / k + 2 * mu * 6 * j * DS)); }

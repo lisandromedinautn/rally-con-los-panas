@@ -43,4 +43,14 @@ for (const st of TRAMOS.filter(t => t.vueltas)) {
   const T = buildTrack(st), L = T.L, h = Math.hypot(T.px[L - 1] - T.px[L], T.pz[L - 1] - T.pz[L]), igual = [T.px, T.pz, T.py, T.k].every(a => { for (let i = 0; i < 3 * L; i++) if (Math.abs(a[i] - a[i + L]) > 1e-3) return false; return true; }), notas = T.notes.filter(n => n.i < L).length * 4 === T.notes.length, largada = T.primero(T.nearest(T.grilla(0).x, T.grilla(0).z, {}).i) < T.start, pend = Math.max(...Array.from({ length: L }, (_, i) => Math.abs(T.py[i + 1] - T.py[i]) / 3));
   const ok = L && T.finish === T.start + 3 * L && Math.abs(h - 3) < .3 && igual && notas && largada && T.vuelta(T.start) === 1 && T.vuelta(T.start + L) === 2 && T.vuelta(T.finish + 5) === 3 && pend < .3 && T.baches.every(b => b.i < T.start + L && (b.tipo === 'bache' || T.pisa(b.x, b.z, T.hd[b.i], b.i + L) === b)); if (!ok) mal++; console.log(ok ? 'OK ' : 'MAL', st.nombre, 'cierra', h.toFixed(2), 'pendiente', pend.toFixed(2));
 }
+// caídas: al que empujan baja, no puede trepar, sigue por el camino de abajo sin que lo repongan y vuelve a la pista perdiendo unos segundos
+for (const st of TRAMOS.filter(t => t.caidas)) {
+  const T = buildTrack(st), L = T.L, sale = (i0, s, v) => { const c = nuevoAuto(T.pose(i0, s * 4)); c.idx = c.prog = i0; c.vx = Math.sin(c.yaw) * v; c.vz = Math.cos(c.yaw) * v; return c; };
+  for (const [a, b, s] of st.caidas) for (const v of [15, 35]) {
+    const i0 = Math.round((a + (b - a) * .3) * L) + L, meta = Math.round(b * L) + L + 25, h = T.hd[i0], c = sale(i0, s, v), r = sale(i0, s, v); c.vx -= Math.cos(h) * s * 9; c.vz += Math.sin(h) * s * 9;
+    let t = 0, u = 0, y = 0, per = 0; while (c.prog < meta && t < 60) { paso(c, t < 1.2 ? { steer: 0, gas: 0, brake: 0 } : piloto(c, T), T, PASO); t += PASO; y = Math.min(y, c.y - c.near.y); per = Math.max(per, c.perdido); } while (r.prog < meta && u < 60) { paso(r, piloto(r, T), T, PASO); u += PASO; }
+    const k = nuevoAuto({ ...T.pose(i0, s * 21), yaw: h + s * Math.PI / 2 }); k.idx = k.prog = i0; k.vx = Math.sin(k.yaw) * 20; k.vz = Math.cos(k.yaw) * 20; let sube = 99; for (let q = 0; q < 360; q++) { paso(k, { steer: 0, gas: 1, brake: 0 }, T, PASO); sube = Math.min(sube, Math.abs(k.lat)); }
+    const ok = y < -4 && per < 2.2 && sube > 9 && t - u > 1 && t - u < 9; if (!ok) mal++; console.log(ok ? 'OK ' : 'MAL', st.nombre, 'caída', a, 'a', v, 'm/s: pierde', (t - u).toFixed(1), 's, baja', (-y).toFixed(1), 'm');
+  }
+}
 if (mal) process.exit(1);
