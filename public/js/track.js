@@ -199,16 +199,18 @@ export function buildTrack(st) {
   }
   t.solidos = (x, z, fn) => { const a = x >> 3, b = z >> 3; for (let j = b - 1; j <= b + 1; j++) for (let i = a - 1; i <= a + 1; i++) { const L = hash.get(i + ',' + j); if (L) for (const p of L) fn(p); } };
   // arcos sobre el camino (Altacumbre y Marcha de Hierro): el dibujo sale de esta lista y cada pata es un sólido redondo
-  t.arcos = [];
+  t.arcos = []; const plantar = p => {
+    const choca = o => o.kind !== 'arco' && Math.hypot(o.x - p.x, o.z - p.z) < p.r + o.r + 1; t.plantas = t.plantas.filter(o => !choca(o)); for (const [c, Q] of hash) hash.set(c, Q.filter(o => !choca(o)));
+    const key = (p.x >> 3) + ',' + (p.z >> 3); if (!hash.has(key)) hash.set(key, []); hash.get(key).push(p);
+  };
+  // y en todos los mapas, los postes de la meta (o de la largada y la llegada)
+  t.metas = (L ? [start] : [start, finish]).map(i => ({ i, x: px[i], y: py[i], z: pz[i], rot: hd[i], patas: [-1, 1].map(s => ({ x: px[i] - Math.cos(hd[i]) * s * (HW + 1.6), z: pz[i] + Math.sin(hd[i]) * s * (HW + 1.6), r: .62, i, kind: 'arco' })) })); for (const a of t.metas) a.patas.forEach(plantar);
   if (L && (T.cantera || T.bajos === 'hierro')) {
     const hierro = !T.cantera, [pata, r, sep, borde, lib] = hierro ? [HW + 6, 1.9, 45, 30, HW + 4.1] : [HW + 2.9, 1.15, 75, 45, HW + 2], al = (i, l) => [px[i] - Math.cos(hd[i]) * l, pz[i] + Math.sin(hd[i]) * l], ve = hierro ? HW + 5.6 : HW + 3;
     // en la de Hierro, lejos del final de cada caída: por ahí vuelven a la pista los que vienen de abajo
     const firme = i => { if (caida) for (let d = -24; d <= 5; d++) if (t.caida(i + d)) return false; return true; }, recta = i => hierro ? Math.abs(k[i]) < .02 : [-2, 0, 2].every(d => Math.abs(k[i + d]) < .012);
     let ult = -99; for (let i = borde; i < L + (hierro ? 0 : 1) - borde; i++) if (i - ult > sep && firme(i) && recta(i) && [-1, 1].every(s => t.nearest(...al(i, s * ve), q).d > lib)) { ult = i; t.arcos.push({ i, x: px[i], y: py[i], z: pz[i], rot: hd[i], patas: [-1, 1].map(s => { const [x, z] = al(i, s * pata); return { x, z, r, i, kind: 'arco' }; }) }); }
-    for (const a of t.arcos) for (const p of a.patas) {
-      const choca = o => o.kind !== 'arco' && Math.hypot(o.x - p.x, o.z - p.z) < p.r + o.r + 1; t.plantas = t.plantas.filter(o => !choca(o)); for (const [c, Q] of hash) hash.set(c, Q.filter(o => !choca(o)));
-      const key = (p.x >> 3) + ',' + (p.z >> 3); if (!hash.has(key)) hash.set(key, []); hash.get(key).push(p);
-    }
+    for (const a of t.arcos) a.patas.forEach(plantar);
   }
   // dos baches por tramo, y charcos (en la nieve, placas de hielo): siempre de un lado, para que quede por dónde esquivar
   { const D = { RIPIO: 5, TIERRA: 7, BARRO: 11, ARENA: 1.5, ASFALTO: 5, SAL: 5, NIEVE: 7 }[T.sup] || 3, km = (L || n) * DS / 1000 * (T.lluvia ? 1.9 : 1), B = rng(sd * 977 + 5), hielo = T.sup === 'NIEVE', Bz = t.baches = [], porI = new Map(), usado = new Uint8Array(n), saltos = notes.filter(q => q.salto);
