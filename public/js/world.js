@@ -1,6 +1,7 @@
 import * as THREE from '../lib/three.module.js';
 import { unir, M, caja, cil, bola, cono, cartel } from './geo.js';
 import { rng, noise, HW, CS, DS, PIANO } from './track.js';
+import { ciudadAurea } from './aurea.js';
 import { esGP, planear, construir } from './estadios.js';
 const R0 = rng(5), mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), mat2 = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
 // mata de pasto: hojas de un triángulo por lado, oscuras abajo; el color lo pone el suelo de cada lugar
@@ -213,8 +214,9 @@ export function crearMundo(T, calidad) {
   { const verde = !th.arido || th.llamas, D = gp || th.cantera || th.bajos ? [] : [[casa(0xf1e6d0, 0xb5472f), 9, 30, 48, 1], [casa(0x9fc0c9, 0x7a4a3a), 7, 30, 48, 1]]; if (verde && !gp) D.push([molino, 6, 30, 50, 1.15], [th.llamas ? llama : vaca(0xf3ece2), 34, 29, 42, 1], [th.llamas ? llama : vaca(0x8a5230), 26, 29, 42, 1]); if (verde && !th.llamas && !gp) D.push([rollo, 26, 29, 46, 1.2]);
     for (const [geo, n, a, b, s] of D) { const L = []; for (let q = 0; q < n; q++) { const i = 10 + (R() * (T.n - 20) | 0), p = lejos(i, (R() < .5 ? -1 : 1) * (a + R() * (b - a))); if (p) { p.y += .1; p.s = s * (.92 + R() * .16); p.tinte = 0; if (geo === molino || s === 1 && n < 10) p.rot = Math.atan2(T.px[i] - p.x, T.pz[i] - p.z) + (R() - .5) * .6; L.push(p); } } for (const p of L) inst(geo, [p], true); }
     if (!gp && !th.bajos) for (const [q, c] of [0xe5262b, 0x1f5fe0, 0xffb000, 0x18a558].entries()) { const L = []; for (const b of metas) for (const sd2 of [-1, 1]) { const p = T.pose(b + 1 + q * 3, sd2 * (HW + 10.5)); if (T.nearest(p.x, p.z, {}).d > HW + 8) L.push({ ...p, s: 1, rot: p.yaw, tinte: 0 }); } inst(carpa(c), L, true); } }
-  let correr = null;
-  if (th.bajos) {
+  let correr = null; const paseo = [];
+  if (th.bajos === 'aurea') correr = ciudadAurea({ T, g, G, inst, add, trozos, tirar, mat, mat2, R, R0, paseo });
+  else if (th.bajos) {
     const q = bajos(), mu = T.muro, LZ = new THREE.MeshBasicMaterial({ vertexColors: true }), G2 = new Map(), van = (pz, i, p) => { const k = i / 40 | 0; if (!G2.has(pz)) G2.set(pz, new Map()); const m = G2.get(pz); if (!m.has(k)) m.set(k, []); m.get(k).push(p); }, libre = (x, z, r) => T.nearest(x, z, {}).d > r; tirar.push(LZ);
     const lado = (i, l) => { const a = Math.min(T.n - 1, Math.floor(i)), b = Math.min(T.n - 1, a + 1), f = i - a, h = T.hd[a], x = T.px[a] + (T.px[b] - T.px[a]) * f - Math.cos(h) * l, z = T.pz[a] + (T.pz[b] - T.pz[a]) * f + Math.sin(h) * l; return { x, z, y: T.py[a] + (T.py[b] - T.py[a]) * f, h }; };
     // frentes pegados, uno al lado del otro, salvo en los puentes
@@ -255,8 +257,9 @@ export function crearMundo(T, calidad) {
     for (const [g2, m] of Lg) for (const L of m.values()) inst(g2, L, g2 === tronco || g2 === tocon);
   }
   // público en largada, llegada y curvas cerradas
-  const gente = PERS.map(() => []), poner = (i, l) => { if (i < 1 || i >= T.n) return; const x = T.px[i] - Math.cos(T.hd[i]) * l + R(), z = T.pz[i] + Math.sin(T.hd[i]) * l + R(); if (T.nearest(x, z, {}).d < HW + 3) return; const cx = T.px[i] - x, cz = T.pz[i] - z; gente[R() * PERS.length | 0].push({ x, y: T.height(x, z), z, s: .95 + R() * .15, rot: Math.atan2(cx, cz), tinte: 0 }); };
+  const gente = PERS.map(() => []), poner = (i, l, y2) => { if (i < 1 || i >= T.n) return; const x = T.px[i] - Math.cos(T.hd[i]) * l + R(), z = T.pz[i] + Math.sin(T.hd[i]) * l + R(); if (T.nearest(x, z, {}).d < HW + 3) return; const cx = T.px[i] - x, cz = T.pz[i] - z; gente[R() * PERS.length | 0].push({ x, y: y2 ?? T.height(x, z), z, s: .95 + R() * .15, rot: Math.atan2(cx, cz), tinte: 0 }); };
   if (!gp && !th.bajos) for (const b of metas) for (let k = 0; k < (cerr ? 80 : 44); k++) poner(b - 5 + (R() * 22 | 0), (R() < .5 ? -1 : 1) * (HW + 3.6 + R() * 4));
+  for (const p of paseo) poner(...p);
   for (const [i, sg] of poner2) for (let k = 0; k < 4; k++) poner(i + (R() * 3 | 0), sg * (12 + R() * 4));
   if (!gp && !th.bajos) for (const n of T.notes) if (!n.salto && n.sev <= 3) {
     if (R() < .6) for (let k = 0; k < 9; k++) poner(n.i + (R() * n.n | 0), -n.dir * (HW + 5 + R() * 4));

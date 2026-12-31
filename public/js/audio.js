@@ -59,6 +59,9 @@ const SON = [
   mot(SQ, SA, TR, [40, 160], [2.02, .5], [.32, .35, .6], [380, 1700], [.5, .4], .1, .85, 1), // Caballero: chapa que repiquetea
   mot(SA, TR, SI, [36, 172], [.5, 1.5], [.42, .55, .8], [280, 1400], [.25, .2], .3, 0, 1.06), // Cantero: grave y parejo
   mot(SQ, SA, SQ, [47, 205], [1.07, .5], [.3, .4, .26], [420, 2000], [.37, .75], .2, .9, .98), // La Roñosa: chilla, tose y falla
+  mot(SI, TR, SA, [70, 330], [2.01, 3], [.6, .4, .1], [700, 2600], [.5, .05], .6, 0, 1), // El Expreso: motor eléctrico
+  mot(SA, TR, SI, [34, 150], [1.5, .5], [.36, .5, .7], [280, 1300], [.125, .55], .1, .35, 1), // Cronómetro: ocho en línea, con tic-tac
+  mot(TR, SI, SA, [38, 166], [.5, 1.5], [.7, .7, .16], [320, 1300], [.5, .06], .3, 0, 1.05), // Pavo Real: suave y grave
 ];
 function crearVoz(sal) {
   const o = [0, 1, 2].map(() => { const o = ac.createOscillator(), g = ac.createGain(); o.connect(g); o.start(); return [o, g]; }), lp = ac.createBiquadFilter(), amg = ac.createGain(), am = ac.createOscillator(), amk = ac.createGain(), out = ac.createGain(), pan = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(), tu = ac.createOscillator(), tg = ac.createGain(), nz = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();
