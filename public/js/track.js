@@ -134,6 +134,8 @@ export function buildTrack(st) {
   notes.sort((a, b) => a.i - b.i);
   // puentes: de 0 (tierra firme) a 1 (en el aire) en cada punto de la vuelta; nivel: altura del río de abajo
   const pu = new Float32Array(L || n), nivel = st.puentes ? Math.min(...py) - (st.mar || 5) : null; for (const [a, b] of st.puentes || []) for (let i = Math.round(a * pu.length); i <= b * pu.length; i++) pu[i % pu.length] = Math.min(1, (i - a * pu.length + 1) / 4, (b * pu.length - i + 1) / 4);
+  // en Mil Cerezos la tierra firme sigue unos metros por debajo del puente y llega a su altura: sin pozos al costado de la entrada ni de la salida
+  const firme = T.bajos === 'cerezo', vp = i => L ? (i + L) % L : Math.max(0, Math.min(n - 1, i)), hoyo = firme ? pu.map((_, i) => { let m = 1; for (let d = -5; d <= 5; d++) m = Math.min(m, pu[vp(i + d)]); return m; }) : pu, boca = firme ? pu.map((_, i) => { let m = 0; for (let d = -7; d <= 7; d++) if (pu[vp(i + d)] > 0) m = Math.max(m, Math.min(1, (8 - Math.abs(d)) / 4)); return m * (pu[i] > .3 ? 0 : 1); }) : null;
   // caídas: [desde, hasta, lado] en partes de la vuelta. hondo: cuántos metros baja el camino de abajo en cada punto; al final sube y vuelve a la pista
   const caida = st.caidas ? new Int8Array(V1) : null, hondo = st.caidas ? new Float32Array(V1) : null; for (const [a, b, s] of st.caidas || []) { const i0 = Math.round(a * V1), i1 = Math.round(b * V1); for (let i = i0; i <= i1; i++) { caida[i % V1] = s; hondo[i % V1] = (st.mar ? py[i] - nivel + .02 + .2 * Math.sin(i * .4) : HONDO) * sstep(0, 9, i - i0) * (1 - sstep(i1 - 34, i1 - 4, i)); } } // en los puertos el camino de abajo va a ras del agua
   // ancho: a cuántos metros del eje está la pared de cada lado. Se abre en las caídas y se cierra de a poco al final, para que el de abajo vuelva a la pista
@@ -178,9 +180,9 @@ export function buildTrack(st) {
     t.refine(x, z, g.near[o], 1, tmp);
     const d = Math.min(tmp.d, Math.abs(tmp.lat) + 1), av = sy[o] / sw[o], base = tmp.y + (av - tmp.y) * sstep(HW + 2, HW + 20, d);
     if (pf && !st.mar && (st.tierra || tmp.lat * dentro > 0)) plaza[o] = 1, hl = av + (noise(x / 40, z / 40, sd + 8) - .5) * 4;
-    g.h[o] = base + (hl - base) * sstep(pf ? HW + 10 : HW + 3, pf ? 64 : 58, d) - .45 * (1 - sstep(HW + 1, HW + 7, d)) + (d > HW + 5 ? (noise(x / 9, z / 9, sd + 5) - .4) * 1.1 * (llano || st.vereda ? sstep(16, 30, d) : 1) : 0) - (st.vereda ? .5 * sstep(HW + 5, HW + 9, d) : 0); // los de F1 tienen la escapatoria lisa
+    g.h[o] = base + (hl - base) * sstep(pf ? HW + 10 : HW + 3, pf ? 64 : 58, d) - .45 * (1 - sstep(HW + 1, HW + 7, d)) * (boca ? 1 - .9 * boca[v(g.near[o])] : 1) + (d > HW + 5 && !(boca && d < 14 && (boca[v(g.near[o])] || pu[v(g.near[o])])) ? (noise(x / 9, z / 9, sd + 5) - .4) * 1.1 * (llano || st.vereda ? sstep(16, 30, d) : 1) : 0) - (st.vereda ? .5 * sstep(HW + 5, HW + 9, d) : 0); // los de F1 tienen la escapatoria lisa
     if (caida && caida[v(g.near[o])] * tmp.lat > 0) { const q = v(g.near[o]), l = Math.abs(tmp.lat), H = hondo[q], bor = Math.min(1, H / 2 + .25), y = tmp.y - H * (st.mar ? sstep(HW + .4, 13.5, l) : sstep(LAB - 1, PISO[0] - .5, l)) + (H + 3) * sstep(PISO[1] + (st.mar ? 5 : 0), PISO[1] + (st.mar ? 12 : 8), l); g.h[o] += (y - g.h[o]) * bor * (st.mar ? sstep(HW, HW + 1.2, l) : sstep(HW + 1, HW + 3, l)) * (1 - sstep(PISO[1] + 8, 58, l)); }
-    const w = nivel === null ? 0 : pu[v(g.near[o])]; if (w > 0) g.h[o] += (Math.min(g.h[o], nivel - 3.5) - g.h[o]) * w * sstep(HW + .5, HW + 4, d) * (1 - sstep(46, 62, d));
+    const w = nivel === null ? 0 : hoyo[v(g.near[o])]; if (w > 0) g.h[o] += (Math.min(g.h[o], nivel - 3.5) - g.h[o]) * w * sstep(HW + .5, HW + 4, d) * (1 - sstep(46, 62, d));
   }
   // el medio de la ciudad, lejos de todo el camino, se rellena con la altura de los vecinos
   if (pf && !st.mar) for (let otra = true; otra;) { otra = false; const nuevos = []; for (let o = nx; o < nx * (nz - 1); o++) if (g.near[o] < 0 && !plaza[o]) { let h = 0, w = 0; for (const q of [o - 1, o + 1, o - nx, o + nx]) if (plaza[q]) { h += g.h[q]; w++; } if (w) nuevos.push([o, h / w]); } for (const [o, h] of nuevos) { g.h[o] = h; plaza[o] = 1; otra = true; } }
