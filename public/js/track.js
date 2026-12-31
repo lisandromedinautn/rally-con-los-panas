@@ -199,6 +199,7 @@ export function buildTrack(st) {
   // piso mixto: adoquín en los pueblos, tierra en el bosque. agarre: cuánto agarra el camino en cada punto
   const bonete = T.bajos === 'bonete', enZona = (Z, i) => { const f = v(i) / (L || n); return Z.some(([a, b]) => f >= a && f <= b || f + 1 <= b); };
   if (st.adoquin) { t.adoquin = i => i >= 0 && enZona(st.adoquin, i); t.agarre = i => t.adoquin(i) ? 1.3 : T.mu; }
+  const cerezo = T.bajos === 'cerezo';
   // vegetación
   const bolsa = []; for (const [k2, c] of Object.entries(T.plantas)) for (let i = 0; i < c; i++) bolsa.push(k2);
   t.plantas = []; const hash = new Map();
@@ -209,6 +210,7 @@ export function buildTrack(st) {
       const sn = Math.sin(hd[i]), cs = Math.cos(hd[i]), x = px[i] - cs * lat + sn * off, z = pz[i] + sn * lat + cs * off;
       t.nearest(x, z, q); const minD = kind === 'arbusto' ? HW + 1.8 : kind === 'roca' ? HW + 4 : HW + 2.8; if (muro && q.d < (abre ? t.ancho(q.i, q.lat) : muro) + (st.vereda || 1.6)) continue; if (caida && q.i >= 0 && caida[v(q.i)] * q.lat > 0 && q.d < PISO[1] + 2) continue; // en los de F1, nada plantado antes del guardarraíl
      
+      if (cerezo && q.i >= 0 && pu[v(q.i)] > 0 && q.d < 26) continue; // nada pegado a los puentes: las copas atraviesan la baranda
       if (bonete && kind !== 'arbusto' && q.d < HW + 9) continue; // paseo: el que se va al pasto no se encuentra un tronco enseguida
       if (q.d < minD || ((i < start + 14 || i > (L ? start + L : finish) - 10) && Math.abs(lat) < HW + 9)) continue;
       const r = kind === 'arbusto' ? 0 : kind === 'roca' ? .85 * s : .42 * s;
@@ -236,7 +238,7 @@ export function buildTrack(st) {
   // baches (st.baches, o BACHES si no dice), y charcos (en la nieve, placas de hielo): siempre de un lado, para que quede por dónde esquivar
   { const D = { RIPIO: 5, TIERRA: 7, BARRO: 11, ARENA: 1.5, ASFALTO: 5, SAL: 5, NIEVE: 7 }[T.sup] || 3, km = (L || n) * DS / 1000 * (T.lluvia ? 1.9 : 1), B = rng(sd * 977 + 5), hielo = T.sup === 'NIEVE', Bz = t.baches = [], porI = new Map(), usado = new Uint8Array(n), saltos = notes.filter(q => q.salto), nb = st.baches ?? BACHES;
     const pon = (tipo, i, lat, r, la) => { const a = hd[i], b = { tipo, i, lat, r, la, x: px[i] - Math.cos(a) * lat, z: pz[i] + Math.sin(a) * lat, s: Math.sin(a), c: Math.cos(a), sem: Bz.length }; Bz.push(b); const m = Math.ceil(la / DS) + 1; for (let j = i - m; j <= i + m; j++) { const o = v(j); if (!porI.has(o)) porI.set(o, []); porI.get(o).push(b); usado[Math.max(0, Math.min(n - 1, j))] = 1; } }, libre = (i, m) => { for (let j = i - m; j <= i + m; j++) if (usado[Math.max(0, Math.min(n - 1, j))]) return false; return !saltos.some(q => Math.abs(q.i - i) < 16); };
-    for (const [tipo, dens] of [['charco', D * (bonete || T.arido && !hielo && T.sup !== 'SAL' ? .3 : 1)], ['bache', 0]]) for (let q = tipo === 'bache' ? nb : Math.round(km * dens), z = 0; q > 0 && z < 2000; z++) {
+    for (const [tipo, dens] of [['charco', D * (bonete || cerezo || T.arido && !hielo && T.sup !== 'SAL' ? .3 : 1)], ['bache', 0]]) for (let q = tipo === 'bache' ? nb : Math.round(km * dens), z = 0; q > 0 && z < 2000; z++) {
       const i = start + 22 + (B() * ((L || finish - start) - 40) | 0); if (!libre(i, tipo === 'bache' && nb - q >= BACHES ? 2 : 7) /* los agregados pueden ir más juntos, para que entren todos */ || Math.abs(k[i]) > 1 / 24) continue; const lado = B() < .5 ? -1 : 1; q--;
       if (tipo === 'charco') { const r = 1.3 + B() * .85; pon(hielo ? 'hielo' : 'charco', i, lado * (HW - .5 - r - B() * .7), r, r * (1.15 + B() * .8)); } else { const r = .52 + B() * .42; pon('bache', i, lado * (.7 + B() * 3), r, r * (.9 + B() * .5)); }
     }
@@ -255,6 +257,7 @@ export function buildTrack(st) {
     D2 = D; HT = H;
     const puerto = T.bajos === 'turbio', pon = (tipo, i, lat, giro = 0, v = 0) => {
       if (bonete && tipo !== 'mojon') return; // en el bosque, en las curvas hay setas que rebotan
+      if (cerezo && tipo !== 'mojon' && tipo !== 'flecha') return; // camino de peregrinos: ni publicidad ni conos
       if (puerto) { if (tipo === 'publi' || tipo === 'valla') return; if (tipo === 'gomas' || tipo === 'cono') tipo = 'barril'; }
       if (muro && Math.abs(lat) > muro - .6 || caida && t.caida(i) * lat > 0 && tipo !== 'mojon') return; const [m, f] = TIRA[tipo]; i = Math.max(0, Math.min(n - 1, i)); const a = hd[i], x = px[i] - Math.cos(a) * lat, z = pz[i] + Math.sin(a) * lat, rot = a + giro; let ok = true;
       for (const u of m > .5 ? [-m, 0, m] : [0]) if (t.nearest(x + Math.cos(rot) * u, z - Math.sin(rot) * u, q).d < HW + 1) ok = false; if (!ok) return; t.solidos(x, z, p => { if (Math.hypot(p.x - x, p.z - z) < p.r + m + .3) ok = false; });
