@@ -38,9 +38,9 @@ function pared(c, fn) {
 const MURALLA = PISO[1] + 4.6, RA = .88, GA = 7.9, G0 = -.8, G1 = 5; // radio del auto; medio frente y fondo de una tribuna
 export function paredes(c, T) {
   let F = 0;
-  if (T.muro && (c.near.d > T.muro - 4 || Math.abs(c.near.lat) > T.muro - 4)) F = pared(c, (x, z) => { const q = T.nearest(x, z, c.nm ||= {}), m = Math.abs(q.lat) + RA - T.muro; if (q.i < 0 || m <= 0 || q.d < T.muro - RA - 1) return null; const s = q.lat > 0 ? 1 : -1, h = T.hd[q.i]; return [Math.cos(h) * s, -Math.sin(h) * s, m]; });
+  if (T.muro && (c.near.d > T.muro - 4 || Math.abs(c.near.lat) > T.muro - 4)) F = pared(c, (x, z) => { const q = T.nearest(x, z, c.nm ||= {}), W = T.ancho(q.i, q.lat), m = Math.abs(q.lat) + RA - W; if (q.i < 0 || m <= 0 || q.d < W - RA - 1) return null; const s = q.lat > 0 ? 1 : -1, h = T.hd[q.i]; return [Math.cos(h) * s, -Math.sin(h) * s, m]; });
   // muralla del otro lado del camino de abajo: el que cae fuerte no se va del mapa
-  if (T.hondo && Math.abs(c.near.lat) > PISO[1]) F = pared(c, (x, z) => { const q = T.nearest(x, z, c.nm ||= {}), m = Math.abs(q.lat) + RA - MURALLA; if (q.i < 0 || m <= 0 || m > 4 || q.d < MURALLA - RA - 1 || T.hondo(q.i, q.lat) < .8) return null; const s = q.lat > 0 ? 1 : -1, h = T.hd[q.i]; return [Math.cos(h) * s, -Math.sin(h) * s, m]; });
+  if (!T.muro && T.hondo && Math.abs(c.near.lat) > PISO[1]) F = pared(c, (x, z) => { const q = T.nearest(x, z, c.nm ||= {}), m = Math.abs(q.lat) + RA - MURALLA; if (q.i < 0 || m <= 0 || m > 4 || q.d < MURALLA - RA - 1 || T.hondo(q.i, q.lat) < .8) return null; const s = q.lat > 0 ? 1 : -1, h = T.hd[q.i]; return [Math.cos(h) * s, -Math.sin(h) * s, m]; });
   for (const g of T.gradas || []) { if (Math.abs(g.x - c.x) > 14 || Math.abs(g.z - c.z) > 14) continue; const s = Math.sin(g.rot), k = Math.cos(g.rot);
     F = Math.max(F, pared(c, (x, z) => { const dx = x - g.x, dz = z - g.z, a = dx * k - dz * s, b = dx * s + dz * k, pa = GA + RA - Math.abs(a), p0 = b - G0 + RA, p1 = G1 + RA - b; if (pa <= 0 || p0 <= 0 || p1 <= 0) return null; if (p0 <= pa && p0 <= p1) return [-s, -k, p0]; if (p1 <= pa) return [s, k, p1]; const l = a > 0 ? 1 : -1; return [k * l, -s * l, pa]; })); }
   return F;
@@ -56,7 +56,7 @@ export function rebufo(c, L) {
 }
 export function paso(c, inp, T, dt) {
   const near = T.nearest(c.x, c.z, c.near), mt = T.T.mu;
-  c.fuera = Math.abs(near.lat) > HW + .6; const hon = near.i >= 0 && T.hondo ? T.hondo(near.i, near.lat) : 0, al = Math.abs(near.lat); c.abajo = hon > 1.5 && al > LAB && c.y < near.y - 1.2;
+  c.fuera = Math.abs(near.lat) > HW + .6; const hon = near.i >= 0 && T.hondo ? T.hondo(near.i, near.lat) : 0, al = Math.abs(near.lat); c.abajo = hon > 1.5 && (T.filo ? al > T.filo && c.y < near.y + .3 : al > LAB && c.y < near.y - 1.2); // en los muelles, con medio auto afuera ya se cae
   // charco: menos agarre y frena; hielo: casi sin agarre; bache: salto corto, pierde un poco de velocidad y tuerce la trompa
   const pz = c.suelo && near.i >= 0 && T.pisa ? T.pisa(c.x, c.z, c.yaw, near.i) : null, agua = pz && pz.tipo !== 'bache' ? pz.tipo : ''; c.agua = agua ? 1 : 0; c.bache = 0; c.tiro = null;
   c.piano = c.suelo && T.enPiano?.(near.i, near.lat) ? 1 : 0; // el cordón frena y afloja un poco el agarre

@@ -2,7 +2,7 @@
 
 Rally 3D para jugar con amigos desde el navegador, hasta 16 jugadores. Una sola PC instala el juego; los demás entran con un link, desde la compu o el celular.
 
-Tiene 133 mapas (68 tramos de rally, 35 circuitos, 25 de Fórmula 1 con el trazado real y 5 especiales), 58 autos, lluvia, noche, campeonatos, repeticiones y copiloto con voz.
+Tiene 135 mapas (68 tramos de rally, 35 circuitos, 25 de Fórmula 1 con el trazado real y 7 especiales), 59 autos, lluvia, noche, campeonatos, repeticiones y copiloto con voz.
 
 ## Instalación en Windows
 
@@ -178,7 +178,7 @@ Si alguien se va sin avisar, pasa a mirar solo: a los 45 segundos sin moverse en
 
 El auto se puede mirar desde donde quieras: arrastralo con el mouse o el dedo para girarlo, y acercalo con la rueda o dos dedos. Con joystick, el stick derecho. Doble clic vuelve a la vista de siempre.
 
-Nombre, dorsal del 1 al 99 (vacío: lo pone el juego), uno de 58 modelos (catorce de fantasía, clásicos argentinos, un TC 2000, un Fórmula, un monster truck, dos tuneados planchados al piso, tres corredores con historia, un jeep con parrilla, un heladero, un flete, un taxi, un patrullero, un camión de bomberos, un colectivo, un tiburón y un auto cohete), cada uno con su sonido, y 66 pinturas: 18 de un solo color y 48 combinaciones de colores. Los autos con disfraz tienen además «Original del disfraz», con los colores propios del personaje. Las llantas se eligen aparte: 17 colores o las de fábrica.
+Nombre, dorsal del 1 al 99 (vacío: lo pone el juego), uno de 59 modelos (quince de fantasía, clásicos argentinos, un TC 2000, un Fórmula, un monster truck, dos tuneados planchados al piso, tres corredores con historia, un jeep con parrilla, un heladero, un flete, un taxi, un patrullero, un camión de bomberos, un colectivo, un tiburón y un auto cohete), cada uno con su sonido, y 66 pinturas: 18 de un solo color y 48 combinaciones de colores. Los autos con disfraz tienen además «Original del disfraz», con los colores propios del personaje. Las llantas se eligen aparte: 17 colores o las de fábrica.
 
 ## Fantasmas
 

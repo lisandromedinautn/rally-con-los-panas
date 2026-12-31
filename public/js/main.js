@@ -544,7 +544,7 @@ function calentar(ep) {
 }
 function final(now, dt, f, vis) {
   animarPolvo(dt); animarClima(dt, now); animarLluvia(dt, f); cam.getWorldDirection(mira3); moverSol(sol, dirSol, f, mira3.x, mira3.z);
-  if (foco.intensity) { const s = Math.sin(vis.yaw), k = Math.cos(vis.yaw); foco.position.set(vis.x + s * 1.6, vis.y + 1.3, vis.z + k * 1.6); foco.target.position.set(vis.x + s * 22, vis.y - .3 - Math.sin(mio.userData.px || 0) * 18, vis.z + k * 22); }
+  if (foco.intensity) { const s = Math.sin(vis.yaw), k = Math.cos(vis.yaw); const df = mio.userData.foco || 1.6; /* de dónde sale la luz: más adelante en los de trompa larga */ foco.position.set(vis.x + s * df, vis.y + 1.3, vis.z + k * df); foco.target.position.set(vis.x + s * 22, vis.y - .3 - Math.sin(mio.userData.px || 0) * 18, vis.z + k * 22); }
   const gj = costado.matches && enGaraje(); if (gj) cam.setViewOffset(innerWidth, innerHeight, -innerWidth * .23, 0, innerWidth, innerHeight); else if (cam.view?.enabled) cam.clearViewOffset(); // en el garaje, el auto a la derecha
   W.cosas(dt); ren.info.autoReset = false; ren.info.reset(); const ep = espejo(); if (frio) calentar(ep); W.cielo.position.copy(cam.position); W.cielo.position.y -= 12; W.ver(cam.position, DIST[aj.cal] * vista); ren.render(esc, cam); if (ep) pintarEspejo(ep);
   // si la placa no llega, baja la resolución sola

@@ -31,7 +31,7 @@ En `public/js/car.js`, siempre en el mismo orden:
 
 - `MODELOS`: el nombre.
 - `FORMA`: la carrocería. `propia: true` saca los auspiciantes; `mate: true` saca el brillo de la pintura.
-- `EXTRA[id]`: los volúmenes. Listas: `P` color fijo, `Q` color por índice (1 primero, 2 segundo, 3 casi negro, 4 segundo), `B` brilla, `giran` gira.
+- `EXTRA[id]`: los volúmenes. Listas: `P` color fijo, `Q` color por índice (1 primero, 2 segundo, 3 casi negro, 4 segundo), `B` brilla, `giran` gira (con `va` se balancea en vez de girar: colas, señuelos, tentáculos). En `FORMA`, `foco` adelanta la luz de los faros en los de trompa larga; sin eso, de noche les blanquea el hocico.
 - `TINTE[id]`: qué colores fijos siguen al garage: `['a' o 'b', aclarar + u oscurecer -, 1 si brilla]`.
 - `ORIG`: los dos colores propios del personaje. Es la opción «Original del disfraz» del garaje; todo auto con disfraz lleva la suya.
 - `DIS[id]`: el dibujo de la chapa. Para los colores, `k.t('a' o 'b', cuánto)`.

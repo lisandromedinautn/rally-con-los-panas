@@ -64,6 +64,7 @@ const SON = [
   mot(SA, TR, SI, [34, 150], [1.5, .5], [.36, .5, .7], [280, 1300], [.125, .55], .1, .35, 1), // Cronómetro: ocho en línea, con tic-tac
   mot(TR, SI, SA, [38, 166], [.5, 1.5], [.7, .7, .16], [320, 1300], [.5, .06], .3, 0, 1.05), // Pavo Real: suave y grave
   mot(SQ, SA, SI, [32, 148], [.5, 1.02], [.34, .5, .8], [240, 1250], [.25, .125], .35, .2, 1.06), // Invasor: tambor de guerra
+  mot(SI, SA, TR, [24, 112], [1.04, .5], [.62, .4, .7], [220, 1050], [.2, .33], .25, .25, 1.12), // Abisal: burbujeo grave
 ];
 function crearVoz(sal) {
   const o = [0, 1, 2].map(() => { const o = ac.createOscillator(), g = ac.createGain(); o.connect(g); o.start(); return [o, g]; }), lp = ac.createBiquadFilter(), amg = ac.createGain(), am = ac.createOscillator(), amk = ac.createGain(), out = ac.createGain(), pan = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(), tu = ac.createOscillator(), tg = ac.createGain(), nz = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();
