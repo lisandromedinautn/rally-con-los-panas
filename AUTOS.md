@@ -11,6 +11,8 @@ Valen para todo auto nuevo de Rally Revancha, sobre todo los de fantasía y los 
 5. **Cada región trae lo suyo.** Un circuito y uno o más autos que compartan su idea y sus materiales.
 6. **Que algo se mueva**, si le queda bien: engranajes, ruedas de paletas, hélices.
 
+7. **Cada auto trae su piloto.** Sube al podio y no se elige: tiene que ir con la idea del auto y usar sus colores. Va en la lista `P` de `public/js/pilotos.js`, en el mismo orden que `MODELOS`.
+
 ## Límites
 
 | Qué | Límite |

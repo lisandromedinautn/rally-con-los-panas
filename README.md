@@ -188,7 +188,11 @@ En la práctica corren dos autos transparentes: tu mejor pasada (celeste, queda 
 
 ## Replays
 
-Al terminar cada carrera se ven unos 15 segundos con los mejores momentos: adelantamientos, saltos, derrapes, golpes y la llegada del ganador. Se saltean con Espacio, Esc o el botón Saltar.
+Al terminar cada carrera se ven los cinco mejores momentos, de 5 segundos cada uno: adelantamientos, saltos, derrapes, golpes, persecuciones y llegadas apretadas. La del ganador aparece solo si el segundo llegó a menos de un segundo; las de los otros puestos, con la misma regla, pueden entrar también.
+
+Después viene el podio: los tres primeros festejan junto a la llegada, con sus autos atrás. Cada modelo de auto tiene su propio piloto, vestido con los colores del auto; no se elige.
+
+Con Espacio, Esc o el botón Saltar se pasa de los momentos al podio, y del podio a los resultados.
 
 Cada carrera se graba sola en `replays/` (quedan las últimas 40). Con **Guardar** no se borra más; solo el que dirige puede sacarla. **Descargar** la baja como archivo y **Abrir archivo**, en la lista, la vuelve a mostrar. Se ven desde el botón Replays o al terminar una carrera: cinco cámaras, cámara lenta y cambio de auto. H oculta los controles, para grabar la pantalla. Las prácticas quedan en el navegador hasta cerrarlo, salvo que las guardes.
 

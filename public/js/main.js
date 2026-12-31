@@ -13,6 +13,7 @@ import { Grabador, resumen, validar, decodificar, leer } from './replay.js';
 import { crearRepro, CAMARAS } from './repro.js';
 import { crearSolo } from './solo.js';
 import { momentos, TOMA } from './momentos.js';
+import { crearPodio, podioDe } from './podio.js';
 import * as Ma from './mando.js';
 import { crearMandoUI } from './mandoui.js';
 import { crearNav } from './navpad.js';
@@ -308,9 +309,9 @@ function aviso(t, ms = 3500) { $('aviso').textContent = t; clearTimeout(ta); ta 
 const K = {}, MAPA = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'freno', KeyS: 'freno', ArrowLeft: 'izq', KeyA: 'izq', ArrowRight: 'der', KeyD: 'der', Space: 'mano' };
 const escribe = e => /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
 addEventListener('keydown', e => {
-  if (e.code === 'Escape' && !e.repeat) { if (joy?.ala() && joy.escuchando()) joy.cancelar(); else if (HL) { if (fase === 'replay') finDestacados(); } else if (fase === 'replay') cerrarReplay(); else if (fase !== 'menu') pausa ? cerrarModal() : menuPausa(); else if (yo.n && id) cerrarModal(); return; }
+  if (e.code === 'Escape' && !e.repeat) { if (joy?.ala() && joy.escuchando()) joy.cancelar(); else if (HL) { if (fase === 'replay') saltarHL(); } else if (fase === 'replay') cerrarReplay(); else if (fase !== 'menu') pausa ? cerrarModal() : menuPausa(); else if (yo.n && id) cerrarModal(); return; }
   if (!escribe(e) && !e.repeat && !e.ctrlKey && !e.metaKey) { if (e.code === 'KeyM') Mu.alternar(); if (e.code === 'KeyN') Mu.siguiente(); if (e.code === 'KeyF' && !e.altKey) alternarPC(); }
-  if (HL) { if (!e.repeat && fase === 'replay' && ['Space', 'Enter'].includes(e.code)) { e.preventDefault(); finDestacados(); } return; }
+  if (HL) { if (!e.repeat && fase === 'replay' && ['Space', 'Enter'].includes(e.code)) { e.preventDefault(); saltarHL(); } return; }
   if (fase === 'replay') { if (!escribe(e) && !e.ctrlKey && !e.metaKey) teclaReplay(e); return; }
   if (escribe(e) || fase === 'menu' || pausa) return; const k = MAPA[e.code]; if (k) { if (toca) tactil(false); K[k] = 1; e.preventDefault(); }
   if (e.repeat) return; if (e.code === 'KeyR') volver(); if (e.code === 'KeyC') camara(); if (e.code === 'KeyX') conEspejo(); if (fase === 'fin' && (k === 'izq' || k === 'der')) verA += k === 'der' ? 1 : -1;
@@ -352,7 +353,7 @@ const navegar = crearNav({
   donde: () => BOT ? null : !$('modal').hidden ? $('mc') : HL ? $('hl') : fase === 'replay' ? $('rbar') : fase === 'menu' && !$('menu').hidden ? $('menu') : null,
   leer: () => { const m = Ma.leerMenu(Ma.conectados(), mandos, !!joy?.ala()); m.atras ||= m.pausa && (fase === 'menu' || fase === 'replay' || mira || !!joy?.ala()); return m; },
   frenado: () => !!joy?.ala() && joy.escuchando(),
-  atras: () => { if (!$('modal').hidden) { if (fase !== 'menu' || yo.n && id) cerrarModal(); } else if (HL) finDestacados(); else if (fase === 'replay') cerrarReplay(); },
+  atras: () => { if (!$('modal').hidden) { if (fase !== 'menu' || yo.n && id) cerrarModal(); } else if (HL) saltarHL(); else if (fase === 'replay') cerrarReplay(); },
   uso: () => { padAnt = Ma.leer(Ma.conectados(), mandos); }, // lo que se apretó en el menú no cuenta como orden en la pista
 });
 let pausaMira = false; function pausaMirando() { const p = mira && Ma.leer(Ma.conectados(), mandos).pausa; if (p && !pausaMira && $('modal').hidden) menuPausa(); pausaMira = p; } // mirando no corre entrada()
@@ -480,23 +481,29 @@ function guardarReplay() {
 function bajarReplay() { const r = repAct?.d; if (!r) return; const f = new Date(r.ts), dd = x => String(x).padStart(2, '0'), a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(r)], { type: 'application/json' })), download: `rally-${r.tramo}-${f.getFullYear()}${dd(f.getMonth() + 1)}${dd(f.getDate())}-${dd(f.getHours())}${dd(f.getMinutes())}.json` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); aviso('Replay descargado'); }
 async function traerReplay(f) { let r = null; try { if (f.size < 3e7) r = validar(JSON.parse(await f.text())); if (r && (!tramoPorId(r.tramo) || r.autos.some(a => a.a >= N_AUTOS || a.c >= N_COLORES || a.l >= N_LLANTAS))) r = null; } catch { r = null; } if (fase !== 'menu') return; if (!r) { msj('', 'Ese archivo no es un replay de esta versión del juego.'); return; } abrirReplay(r); }
 function verReplay(d) { cerrarModal(); if (fase !== 'menu') return; A.iniciar(); cargar(d.tramo); borrarHuellas(); sacarOtros(); if (mio) mio.visible = false; modo = 'replay'; fase = 'replay'; Re.abrir(d); clavePrevia = ''; ocultaBarra = false; $('menu').hidden = true; $('hud').hidden = false; $('notas').innerHTML = ''; notaV = ''; $('aviso').textContent = ''; $('grande').replaceChildren(); document.body.classList.add('viendo'); $('rbar').hidden = false; $('rpos').max = Re.r.dur; document.activeElement?.blur(); textoReplay(); }
-// mejores momentos: tres tomas de 5 segundos entre el final de la carrera y la sala
-let HL = null, sinHL = false;
+// entre el final de la carrera y la sala: mejores momentos (hasta cinco tomas de 5 segundos) y la escena del podio
+let HL = null, sinHL = false, PD = null; // PD: el podio, armado desde el principio para que no haya tirón al mostrarlo
 async function destacados(o, sigue) {
   const h = HL = { sigue, i: -1, L: null }; let d = o; if (typeof o === 'string') try { d = await Promise.race([fetch('replays/' + o).then(r => r.ok ? r.json() : null), new Promise(r => setTimeout(r, 4000))]); } catch { d = null; }
-  if (HL !== h) return; let L = []; try { L = d ? momentos(d) : []; } catch (e) { console.warn(e); } if (!L.length) { HL = null; sigue(); return; }
-  h.L = L; cerrarModal(); sacarOtros(); fase = 'menu'; abrirReplay(d); $('rbar').hidden = true; $('hl').hidden = false; document.body.classList.add('momentos'); tomaHL(0);
+  if (HL !== h) return; let L = []; try { L = d ? momentos(d) : []; } catch (e) { console.warn(e); } if (!L.length && !(d && podioDe(d).length)) { HL = null; sigue(); return; }
+  h.L = L; cerrarModal(); sacarOtros(); fase = 'menu'; abrirReplay(d); $('rbar').hidden = true; $('hl').hidden = false; document.body.classList.add('momentos'); $('hl').querySelector('b').textContent = 'Mejores momentos'; try { PD = crearPodio({ esc, cam, T, apoyar, dat: d, sol: dirSol }); } catch (e) { console.warn(e); PD = null; } if (L.length) tomaHL(0); else aPodio();
 }
-function tomaHL(i) { const c = HL.L[i]; HL.i = i; Re.r.foco = c.foco; Re.r.cam = c.cam; Re.r.pausa = false; Re.ir(c.t0); HL.fin = Math.min(Re.r.dur - 20, Re.r.t + TOMA); HL.reloj = performance.now(); $('hltxt').textContent = c.txt; $('hlpts').replaceChildren(...HL.L.map((_, k) => el('i', { className: k <= i ? 'on' : '' }))); $('hlcorte').style.animation = 'none'; void $('hlcorte').offsetWidth; $('hlcorte').style.animation = ''; }
+function tomaHL(i) { const c = HL.L[i]; HL.i = i; Re.r.foco = c.foco; Re.r.cam = c.cam; Re.r.pausa = false; Re.ir(c.t0); HL.fin = Math.min(Re.r.dur - 20, Re.r.t + TOMA); HL.reloj = performance.now(); $('hltxt').textContent = c.txt; $('hlpts').replaceChildren(...HL.L.map((_, k) => el('i', { className: k <= i ? 'on' : '' }))); cortina(); }
+function cortina() { $('hlcorte').style.animation = 'none'; void $('hlcorte').offsetWidth; $('hlcorte').style.animation = ''; }
+function aPodio() { if (!PD || HL.podio) { finDestacados(); return; } HL.podio = true; HL.reloj = performance.now(); Re.cerrar(); borrarHuellas(); if (foco.intensity) foco.intensity = 90; /* de noche alumbra el podio, y de cerca */ PD.empezar(); $('hl').querySelector('b').textContent = 'Podio · ' + T.st.nombre; $('hlpts').replaceChildren(); A.motor(0, 0, 0, 1, 0, false); A.fanfarria(true); A.aplauso(PD.dura); }
+function cuadroPodio(now, dt) { if (PD.fin || now - HL.reloj > PD.dura * 1000 + 4000) { finDestacados(); return; } const f = PD.cuadro(dt); if (PD.corte) { cortina(); $('hltxt').replaceChildren(PD.txt, ...(PD.sub ? [el('small', { textContent: PD.sub })] : [])); } final(now, dt, f, f); }
+// saltear: de los momentos se pasa al podio, y del podio a los resultados
+function saltarHL() { if (fase === 'replay' && HL?.L && !HL.podio) aPodio(); else finDestacados(); }
 function finDestacados() { const f = HL?.sigue; HL = null; cerrarReplay(true); if (f) f(); else alMenu(); }
-$('hlsal').onclick = finDestacados;
-function cerrarReplay(sin) { $('hl').hidden = true; document.body.classList.remove('momentos');  if (fase !== 'replay') return; Re.cerrar(); document.body.classList.remove('viendo', 'limpio'); $('rbar').hidden = true; if (mio) mio.visible = true; if (sin === true) { modo = 'carrera'; fase = 'fin'; } else alMenu(); }
+$('hlsal').onclick = saltarHL;
+function cerrarReplay(sin) { $('hl').hidden = true; document.body.classList.remove('momentos'); if (PD) { PD.cerrar(); PD = null; A.aplauso(0); if (foco.intensity) foco.intensity = 700; } if (fase !== 'replay') return; Re.cerrar(); document.body.classList.remove('viendo', 'limpio'); $('rbar').hidden = true; if (mio) mio.visible = true; if (sin === true) { modo = 'carrera'; fase = 'fin'; } else alMenu(); }
 function textoReplay() { const r = Re.r; if (!r) return; $('rplay').textContent = r.pausa ? 'Seguir' : 'Pausa'; $('rvel').textContent = r.vel + '×'; $('rcam').textContent = 'Cámara: ' + CAMARAS[r.cam]; $('rauto').textContent = r.autos[r.foco].n; $('rgua').textContent = repAct?.g ? '★ Guardado' : 'Guardar'; $('rgua').setAttribute('aria-pressed', !!repAct?.g); $('rgua').disabled = !!(repAct?.rid && repAct.g && S?.host !== id); $('rbaj').hidden = !archivos; for (const b of ['rant', 'rsig']) $(b).hidden = r.autos.length < 2; document.body.classList.toggle('limpio', ocultaBarra); }
 const mandoRep = { play() { const r = Re.r; if (r.pausa && r.t >= r.dur) Re.ir(-1200); r.pausa = !r.pausa; }, vel(d) { const r = Re.r, i = VEL.indexOf(r.vel) + d; r.vel = VEL[d === 1 && i >= VEL.length ? 0 : Math.max(0, Math.min(VEL.length - 1, i))]; }, cam() { const r = Re.r; r.cam = (r.cam + 1) % CAMARAS.length; }, auto(d) { const r = Re.r; r.foco = (r.foco + d + r.autos.length) % r.autos.length; r.listo = false; }, salto(s) { const r = Re.r; Re.ir(r.t + s * 1000); if (r.pausa && r.t < r.dur) r.pausa = false; } };
 const manda = (f, ...a) => () => { if (!Re.r) return; mandoRep[f](...a); textoReplay(); }; $('rplay').onclick = manda('play'); $('rvel').onclick = manda('vel', 1); $('rcam').onclick = manda('cam'); $('rant').onclick = manda('auto', -1); $('rsig').onclick = manda('auto', 1); $('rsal').onclick = cerrarReplay; $('rgua').onclick = guardarReplay; $('rbaj').onclick = bajarReplay; $('rpos').oninput = () => { if (Re.r) Re.ir(+$('rpos').value); };
 function teclaReplay(e) { const f = { Space: ['play'], KeyC: ['cam'], ArrowRight: ['salto', 5], ArrowLeft: ['salto', -5], ArrowUp: ['auto', -1], ArrowDown: ['auto', 1], Period: ['vel', 1], Comma: ['vel', -1] }[e.code]; if (f) { e.preventDefault(); if (!e.repeat || f[0] === 'salto') manda(...f)(); } else if (e.code === 'KeyH' && !e.repeat) { ocultaBarra = !ocultaBarra; textoReplay(); } if (document.activeElement?.closest?.('#rbar')) document.activeElement.blur(); }
 let thr = 0; function cuadroReplay(now, dt) {
-  if (HL && (Re.r.t >= HL.fin || now - HL.reloj > TOMA + 1500)) { if (HL.i + 1 < HL.L.length) tomaHL(HL.i + 1); else { finDestacados(); return; } }
+  if (HL?.podio) { cuadroPodio(now, dt); return; }
+  if (HL && (Re.r.t >= HL.fin || now - HL.reloj > TOMA + 1500)) { if (HL.i + 1 < HL.L.length) tomaHL(HL.i + 1); else { aPodio(); return; } }
   const r = Re.r, antes = r.pausa, f = Re.cuadro(dt); if (antes !== r.pausa) textoReplay(); final(now, dt, f, f); A.motor(f.vf, f.gas, Math.abs(f.vl), !f.aire, T.T.sup === 'ASFALTO', !r.pausa && r.vel <= 1, r.autos[r.foco].a); if (now - thr < 90) return; thr = now; const t = Math.max(0, r.t);
   $('reloj').textContent = fmt(t); if (document.activeElement !== $('rpos')) $('rpos').value = r.t; const v = Math.abs(f.vf), m = A.marcha(f.vf); $('vel').firstChild.textContent = Math.round(v * 3.6); $('marcha').textContent = m.g; $('rpm').firstChild.style.transform = `scaleX(${v < 1 ? .12 : m.rpm})`; if (T.L) $('vuelta').textContent = `Vuelta ${T.vuelta(f.prog)}/${T.st.vueltas}`; $('avance').firstChild.style.transform = `scaleX(${Math.max(0, Math.min(1, (f.prog - T.start) / (T.finish - T.start)))})`;
   const g = $('mapa').getContext('2d'); g.clearRect(0, 0, 360, 360); g.drawImage(fondo, 0, 0); r.autos.forEach((a, i) => { g.fillStyle = hexa(parDe(a.c, a.a)[0]); g.strokeStyle = i === r.foco ? '#fff' : '#0c1c22'; g.lineWidth = 4; g.beginPath(); g.arc(...mp(a.o.x, a.o.z), i === r.foco ? 12 : 9, 0, 7); g.fill(); g.stroke(); });
@@ -554,6 +561,6 @@ function final(now, dt, f, vis) {
   // si la placa no llega, baja la resolución sola
   cuadros++; if (now - tq > 2000) { const fps = cuadros * 1000 / (now - tq); window.__fps = fps; tq = now; cuadros = 0; lentos = fps < 40 && !document.hidden && (fase === 'corre' || fase === 'replay') ? lentos + 1 : 0; if (lentos >= 2 && pr > .6) { pr = Math.max(.6, pr * .8); lentos = 0; tam(); } else if (lentos === 4 && aj.cal && !avisoLento) { avisoLento = true; aviso('Va lento: en Ajustes poné Gráficos en ' + (aj.cal > 1 ? 'Media' : 'Baja'), 5000); } }
 }
-if (BOT || Q.has('test')) window.__rr = { get e() { return { fase, modo, fan, mira, mirado, x: c?.x, z: c?.z, ven: [...otros.values()].map(o => !!o.g.userData.fan), vf: c?.vf, prog: c?.prog, fin: T?.finish, golpe: ultGolpe, otros: otros.size, caidas: T?.tirables.filter(p => p.caido).length, calls: ren.info.render.calls, tris: ren.info.render.triangles, geos: ren.info.memory.geometries, id, host: S?.host, host_: S?.host === id }; }, tx, Re, abrirReplay, T: () => T, otros, ren, esc, aj, ir(s) { reubicar(c, T, s); c.prog = s; } };
+if (BOT || Q.has('test')) window.__rr = { get e() { return { fase, modo, fan, mira, mirado, x: c?.x, z: c?.z, ven: [...otros.values()].map(o => !!o.g.userData.fan), vf: c?.vf, prog: c?.prog, fin: T?.finish, golpe: ultGolpe, otros: otros.size, caidas: T?.tirables.filter(p => p.caido).length, calls: ren.info.render.calls, tris: ren.info.render.triangles, geos: ren.info.memory.geometries, id, host: S?.host, host_: S?.host === id }; }, tx, Re, abrirReplay, destacados, saltarHL, menu: () => alMenu(), get HL() { return HL; }, get PD() { return PD; }, T: () => T, otros, ren, esc, aj, ir(s) { reubicar(c, T, s); c.prog = s; } };
 await Promise.race([Promise.all(['600', '800'].map(w => document.fonts.load(w + ' 20px "Saira Condensed"'))), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 calidad(); cargar(TRAMOS[0].id); ponerMio(T.pose(T.start - 4, 0)); $('carga').hidden = true; conectar(); if (yo.n) $('menu').hidden = false; else garaje(true); requestAnimationFrame(cuadro);
