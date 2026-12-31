@@ -2,7 +2,7 @@
 
 Rally 3D para jugar con amigos desde el navegador, hasta 16 jugadores. Una sola PC instala el juego; los demás entran con un link, desde la compu o el celular.
 
-Tiene 128 mapas (68 tramos de rally, 35 circuitos y 25 de Fórmula 1 con el trazado real), 44 autos, lluvia, noche, campeonatos, repeticiones y copiloto con voz.
+Tiene 130 mapas (68 tramos de rally, 35 circuitos, 25 de Fórmula 1 con el trazado real y 2 especiales), 54 autos, lluvia, noche, campeonatos, repeticiones y copiloto con voz.
 
 ## Instalación en Windows
 
@@ -148,7 +148,7 @@ Los pedales aparecen al tocar la pantalla. Si no están, en Ajustes poné "Boton
 
 ## Campeonato
 
-El que dirige toca "Campeonato" y elige cuántas fechas tiene (de 5 a 30, de 5 en 5, o todos), cuántos puntos da cada puesto y los tramos: una copa armada (por dificultad, por ambiente o especial) o los que quiera, en orden. Los puntos salen de una lista ya hecha (Mundial, Clásico, Parejo, Podio, Todo o nada) o se escriben a mano, con un extra opcional para la última fecha. Entre carreras todos ven los resultados, la tabla y el próximo tramo, y larga solo cuando todos tocaron LISTO (el que dirige puede forzarlo con "Largar igual"). Si el servidor se reinicia, el campeonato sigue donde estaba.
+El que dirige toca "Campeonato" y elige cuántas fechas tiene (de 5 a 30, de 5 en 5, o todos), cuántos puntos da cada puesto y los tramos: una copa armada (por dificultad, por ambiente o temática) o los que quiera, en orden. Los puntos salen de una lista ya hecha (Mundial, Clásico, Parejo, Podio, Todo o nada) o se escriben a mano, con un extra opcional para la última fecha. Entre carreras todos ven los resultados, la tabla y el próximo tramo, y larga solo cuando todos tocaron LISTO (el que dirige puede forzarlo con "Largar igual"). Si el servidor se reinicia, el campeonato sigue donde estaba.
 
 El que dirige también puede sacar jugadores desde la lista de la sala; no pueden volver por 5 minutos.
 
@@ -176,7 +176,7 @@ Si alguien se va sin avisar, pasa a mirar solo: a los 45 segundos sin moverse en
 
 ## Garaje
 
-Nombre, dorsal del 1 al 99 (vacío: lo pone el juego), uno de 44 modelos (clásicos argentinos, un TC 2000, un Fórmula, un monster truck, dos tuneados planchados al piso, tres corredores con historia, un jeep con parrilla, un heladero, un flete, un taxi, un patrullero, un camión de bomberos, un colectivo, un tiburón y un auto cohete), cada uno con su sonido, y 66 pinturas: 18 de un solo color y 48 combinaciones de colores. Las llantas se eligen aparte: 17 colores o las de fábrica.
+Nombre, dorsal del 1 al 99 (vacío: lo pone el juego), uno de 54 modelos (diez de fantasía, clásicos argentinos, un TC 2000, un Fórmula, un monster truck, dos tuneados planchados al piso, tres corredores con historia, un jeep con parrilla, un heladero, un flete, un taxi, un patrullero, un camión de bomberos, un colectivo, un tiburón y un auto cohete), cada uno con su sonido, y 66 pinturas: 18 de un solo color y 48 combinaciones de colores. Las llantas se eligen aparte: 17 colores o las de fábrica.
 
 ## Fantasmas
 

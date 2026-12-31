@@ -102,7 +102,7 @@ export function trazado(st) {
 }
 
 export function buildTrack(st) {
-  const T = temaDe(st), { n, L = 0, px, pz, hd, k, notes, R } = trazado(st), sd = st.seed, amp = T.amp * (L ? .5 : 1), llano = st.fecha === 5, v = i => L ? (i + 4 * L) % L : i; // v: índice dentro de la vuelta
+  const T = temaDe(st), { n, L = 0, px, pz, hd, k, notes, R } = trazado(st), sd = st.seed, amp = T.amp * (L ? .5 : 1), llano = st.fecha === 5, muro = llano ? MURO : st.muro || 0, v = i => L ? (i + 4 * L) % L : i; // v: índice dentro de la vuelta
   const hills = (x, z) => amp * (noise(x / 210, z / 210, sd) * 1.5 + noise(x / 75, z / 75, sd + 1) * .55 + noise(x / 19, z / 19, sd + 2) * .06);
   let py = new Float32Array(n); for (let i = 0; i < n; i++) py[i] = hills(px[i], pz[i]);
   for (let p = 0; p < 3; p++) { const q = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0, w = 0; for (let j = -14; j <= 14; j++) { const m = L ? (i + j + n) % n : i + j; if (m >= 0 && m < n) { s += py[m]; w++; } } q[i] = s / w; } py = q; }
@@ -116,6 +116,8 @@ export function buildTrack(st) {
   }
   if (L) { const una = notes.splice(0); for (let q = 0; q < n / L; q++) for (const a of una) notes.push({ ...a, i: a.i + q * L }); }
   notes.sort((a, b) => a.i - b.i);
+  // puentes: de 0 (tierra firme) a 1 (en el aire) en cada punto de la vuelta; nivel: altura del río de abajo
+  const pu = new Float32Array(L || n), nivel = st.puentes ? Math.min(...py) - 5 : null; for (const [a, b] of st.puentes || []) for (let i = Math.round(a * pu.length); i <= b * pu.length; i++) pu[i % pu.length] = Math.min(1, (i - a * pu.length + 1) / 4, (b * pu.length - i + 1) / 4);
   const start = 24, finish = L ? start + st.vueltas * L : n - 26;
 
   // grilla de terreno
@@ -153,6 +155,7 @@ export function buildTrack(st) {
     t.refine(x, z, g.near[o], 1, tmp);
     const d = Math.min(tmp.d, Math.abs(tmp.lat) + 1), av = sy[o] / sw[o], base = tmp.y + (av - tmp.y) * sstep(HW + 2, HW + 20, d);
     g.h[o] = base + (hl - base) * sstep(HW + 3, 58, d) - .45 * (1 - sstep(HW + 1, HW + 7, d)) + (d > HW + 5 ? (noise(x / 9, z / 9, sd + 5) - .4) * 1.1 * (llano ? sstep(16, 30, d) : 1) : 0); // los de F1 tienen la escapatoria lisa
+    const w = nivel === null ? 0 : pu[v(g.near[o])]; if (w > 0) g.h[o] += (Math.min(g.h[o], nivel - 3.5) - g.h[o]) * w * sstep(HW + .5, HW + 4, d) * (1 - sstep(46, 62, d));
   }
   t.gridH = (x, z) => {
     const u = Math.max(0, Math.min(nx - 1.001, (x - x0) / CS)), v = Math.max(0, Math.min(nz - 1.001, (z - z0) / CS)), i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * nx + i, h = g.h;
@@ -162,6 +165,7 @@ export function buildTrack(st) {
   const q = {};
   t.height = (x, z) => {
     t.nearest(x, z, q); const l = Math.abs(q.lat);
+    if (nivel !== null && q.i >= 0 && l < muro + 1 && q.d < muro + 3 && pu[v(q.i)] > 0) return q.y; // tablero del puente
     if (q.i < 0 || l > HW + 3 || q.d > HW + 5) return t.gridH(x, z);
     return l <= HW ? q.y : q.y + (t.gridH(x, z) - q.y) * (l - HW) / 3;
   };
@@ -173,7 +177,7 @@ export function buildTrack(st) {
     while (c-- > 0) {
       const lat = side * (HW + 3 + Math.pow(R(), 1.5) * 58), kind = bolsa[R() * bolsa.length | 0], s = .75 + R() * .6, rot = R() * 6.283, off = R() * DS;
       const sn = Math.sin(hd[i]), cs = Math.cos(hd[i]), x = px[i] - cs * lat + sn * off, z = pz[i] + sn * lat + cs * off;
-      t.nearest(x, z, q); const minD = kind === 'arbusto' ? HW + 1.8 : kind === 'roca' ? HW + 4 : HW + 2.8; if (llano && q.d < 16.4) continue; // en los de F1, nada plantado antes del guardarraíl
+      t.nearest(x, z, q); const minD = kind === 'arbusto' ? HW + 1.8 : kind === 'roca' ? HW + 4 : HW + 2.8; if (muro && q.d < muro + 1.6) continue; // en los de F1, nada plantado antes del guardarraíl
      
       if (q.d < minD || ((i < start + 14 || i > (L ? start + L : finish) - 10) && Math.abs(lat) < HW + 9)) continue;
       const r = kind === 'arbusto' ? 0 : kind === 'roca' ? .85 * s : .42 * s;
@@ -201,7 +205,7 @@ export function buildTrack(st) {
   {
     const B = rng(sd * 613 + 7), N = L || n, D = t.tirables = [], H = new Map(), nv = T.sup === 'NIEVE', asf = T.sup === 'ASFALTO', cur = notes.filter(a => !a.salto && a.i < N);
     const pon = (tipo, i, lat, giro = 0, v = 0) => {
-      const [m, f] = TIRA[tipo]; i = Math.max(0, Math.min(n - 1, i)); const a = hd[i], x = px[i] - Math.cos(a) * lat, z = pz[i] + Math.sin(a) * lat, rot = a + giro; let ok = true;
+      if (muro && Math.abs(lat) > muro - .6) return; const [m, f] = TIRA[tipo]; i = Math.max(0, Math.min(n - 1, i)); const a = hd[i], x = px[i] - Math.cos(a) * lat, z = pz[i] + Math.sin(a) * lat, rot = a + giro; let ok = true;
       for (const u of m > .5 ? [-m, 0, m] : [0]) if (t.nearest(x + Math.cos(rot) * u, z - Math.sin(rot) * u, q).d < HW + 1) ok = false; if (!ok) return; t.solidos(x, z, p => { if (Math.hypot(p.x - x, p.z - z) < p.r + m + .3) ok = false; });
       const key = (x >> 3) + ',' + (z >> 3); if (ok) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (const p of H.get(((x >> 3) + c) + ',' + ((z >> 3) + b)) || []) if (Math.hypot(p.x - x, p.z - z) < (p.tipo === tipo ? .35 : .5) + Math.max(p.m, m)) ok = false; if (!ok) return;
       const p = { tipo, i, x, z, y: t.height(x, z), rot, m, f, v, caido: null }; D.push(p); if (!H.has(key)) H.set(key, []); H.get(key).push(p);
@@ -221,9 +225,9 @@ export function buildTrack(st) {
   }
   // pose sobre el camino
   // lo que frena de verdad al auto: el guardarraíl en los de F1, y en los otros circuitos las tribunas de la recta (cajas con el frente en x,z)
-  t.muro = llano ? MURO : 0; t.gradas = [];
+  t.muro = muro; t.gradas = []; t.puente = i => pu[v(i)]; t.nivel = nivel;
   t.pose = (s, lat) => { const i = Math.max(0, Math.min(n - 1, s)); const j = Math.floor(i), f = i - j, m = Math.min(n - 1, j + 1), a = hd[j]; const x = px[j] + (px[m] - px[j]) * f - Math.cos(a) * lat, z = pz[j] + (pz[m] - pz[j]) * f + Math.sin(a) * lat; return { x, z, y: t.height(x, z), yaw: a }; };
-  if (L && !llano) for (const s of [-1, 1]) for (const d of [-22, -16, -10, 9, 15]) { const p = t.pose(start + d, s * (HW + 11)), p1 = t.pose(start + d, s * (HW + 16)); if (t.nearest(p.x, p.z, {}).d < HW + 9 || t.nearest(p1.x, p1.z, {}).d < HW + 9) continue; t.gradas.push({ x: p.x, z: p.z, y: Math.min(t.gridH(p.x, p.z), t.gridH(p1.x, p1.z)) - .1, rot: Math.atan2(-Math.cos(p.yaw) * s, Math.sin(p.yaw) * s) }); }
+  if (L && !muro) for (const s of [-1, 1]) for (const d of [-22, -16, -10, 9, 15]) { const p = t.pose(start + d, s * (HW + 11)), p1 = t.pose(start + d, s * (HW + 16)); if (t.nearest(p.x, p.z, {}).d < HW + 9 || t.nearest(p1.x, p1.z, {}).d < HW + 9) continue; t.gradas.push({ x: p.x, z: p.z, y: Math.min(t.gridH(p.x, p.z), t.gridH(p1.x, p1.z)) - .1, rot: Math.atan2(-Math.cos(p.yaw) * s, Math.sin(p.yaw) * s) }); }
   t.grilla = slot => t.pose(start - 3 - Math.floor(slot / 2) * 2.4, slot % 2 ? 2.2 : -2.2);
   return t;
 }

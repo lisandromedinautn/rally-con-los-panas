@@ -1,5 +1,5 @@
 // Cada tramo tiene que generarse, ser determinístico y poder terminarse.
-import { TRAMOS, tramoPorId } from '../public/js/stages.js';
+import { TRAMOS, tramoPorId, temaDe } from '../public/js/stages.js';
 import { buildTrack, HW } from '../public/js/track.js';
 import { nuevoAuto, paso, piloto, reubicar, rebufo, hayRebufo, PASO } from '../public/js/physics.js';
 let mal = 0; const azar = Array.from({ length: +(process.argv[2] || 12) }, (_, i) => tramoPorId('azar-' + (i * 83 + 1)));
@@ -21,6 +21,8 @@ for (const st of TRAMOS.filter(t => t.vueltas).filter((_, i) => i % partes === p
   const ok = !pasa && !nan && (T.muro ? n > 50 : 1) && (!n || golpe > n * .5) && sale > n * .8 - 1; if (!ok) mal++; console.log(ok ? 'OK ' : 'MAL', st.nombre, 'tribunas', JSON.stringify({ n, pasa, sale, golpe, nan }));
 }
 if (parte) process.exit(mal ? 1 : 0); // lo que sigue, una sola vez
+// un tema sin luz ambiente o sin sol deja todo el mapa en negro
+for (const st of TRAMOS) { const t = temaDe(st); if (![t.amb, t.solI, t.sol, t.monte, t.polvo, t.mu, t.amp, t.dens].every(Number.isFinite)) { mal++; console.log('MAL', st.nombre, 'tema incompleto', st.tema); } }
 const a = buildTrack(TRAMOS[0]), b = buildTrack(TRAMOS[0]); if (JSON.stringify([...a.g.h]) !== JSON.stringify([...b.g.h])) { mal++; console.log('MAL no determinístico'); }
 // pianos y cosas que se tumban: frenan un poco, son iguales en todas las PC y se vuelven a parar
 for (const id of ['c-parque', TRAMOS[0].id]) {

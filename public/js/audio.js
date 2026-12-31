@@ -49,6 +49,16 @@ const SON = [
   mot(SA, SQ, TR, [22, 80], [2, .5], [.42, .28, .75], [230, 820], [1, .5], .5, .9, 1.1), // Colectivo: 1114
   mot(SA, SA, SI, [36, 190], [1.01, .5], [.42, .38, .9], [300, 1500], [.5, .2], .5, 0, 1.05), // Tiburón
   mot(SA, SA, SI, [70, 300], [1.007, .5], [.34, .34, .6], [700, 3800], [.25, .05], 1, 0, 1), // Cohete: turbina
+  mot(SQ, TR, SI, [62, 240], [1.015, .5], [.3, .5, .4], [420, 1500], [.12, .4], 0, .1, .92), // Osito Mielero: zumba como un panal
+  mot(SQ, TR, SI, [18, 74], [2, 1.5], [.4, .5, .8], [260, 900], [.5, .85], .15, .8, 1.1), // Vapor: pistones lentos
+  mot(SA, SA, TR, [27, 118], [1.03, .5], [.5, .42, .7], [260, 1500], [.33, .5], .1, .3, 1.1), // Dragón: gruñido
+  mot(SA, SQ, TR, [33, 138], [.5, 1.5], [.5, .3, .7], [240, 1050], [.25, .5], .1, .2, 1.08), // Oso Karateca
+  mot(SA, SQ, SI, [60, 280], [1.5, .5], [.42, .22, .6], [520, 2900], [.5, .05], .85), // Superhéroe
+  mot(SA, SQ, SA, [34, 166], [1.06, .5], [.42, .3, .4], [300, 1500], [.25, .45], .6, 0, 1.05), // Villano: desafinado a propósito
+  mot(SI, TR, SQ, [66, 270], [1.5, 2.01], [.6, .5, .14], [600, 2600], [.08, .3], .7, 0, .98), // Hechicera
+  mot(SQ, SA, TR, [40, 160], [2.02, .5], [.32, .35, .6], [380, 1700], [.5, .4], .1, .85, 1), // Caballero: chapa que repiquetea
+  mot(SA, TR, SI, [36, 172], [.5, 1.5], [.42, .55, .8], [280, 1400], [.25, .2], .3, 0, 1.06), // Cantero: grave y parejo
+  mot(SQ, SA, SQ, [47, 205], [1.07, .5], [.3, .4, .26], [420, 2000], [.37, .75], .2, .9, .98), // La Roñosa: chilla, tose y falla
 ];
 function crearVoz(sal) {
   const o = [0, 1, 2].map(() => { const o = ac.createOscillator(), g = ac.createGain(); o.connect(g); o.start(); return [o, g]; }), lp = ac.createBiquadFilter(), amg = ac.createGain(), am = ac.createOscillator(), amk = ac.createGain(), out = ac.createGain(), pan = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(), tu = ac.createOscillator(), tg = ac.createGain(), nz = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();
