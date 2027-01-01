@@ -128,7 +128,7 @@ function aMirar(j, v, porque) {
 }
 // quién tiene la vuelta más rápida y cuántas veces volvió cada uno a la pista
 const marcas = () => ({ t: 'marcas', n: carrera.n, v: Object.fromEntries([...carrera.p].filter(([, p]) => p.vr).map(([id, p]) => [id, p.vr])), r: Object.fromEntries([...carrera.p].filter(([, p]) => p.r).map(([id, p]) => [id, p.r])) });
-const datosCarrera = () => ({ t: 'largada', n: carrera.n, tramo: carrera.tramo, t0: carrera.t0, choques: cfg.choques, rebufo: cfg.rebufo, ventaja: cfg.ventaja, grilla: Object.fromEntries([...carrera.p].map(([id, p]) => [id, p.slot])) });
+const datosCarrera = () => ({ t: 'largada', n: carrera.n, tramo: carrera.tramo, t0: carrera.t0, choques: cfg.choques, rebufo: cfg.rebufo, ventaja: cfg.ventaja, grilla: Object.fromEntries([...carrera.p].map(([id, p]) => [id, p.slot])), autos: Object.fromEntries([...carrera.p].map(([id, p]) => [id, p.f])) });
 const mostrar = j => { manda(j, { ...datosCarrera(), mira: true, llegaron: Object.fromEntries([...carrera.p].filter(([, p]) => p.ms).map(([id, p]) => [id, p.ms])), cierre: carrera.cierre }); manda(j, marcas()); };
 function sala() {
   todos({ t: 'sala', host, cfg, corriendo: !!carrera, plazo, pausa: !!resto, copa: verCopa(), camp: campeonato(), rec: (db.records[claveRec(cfg.tramo)] || []).slice(0, 10).map(({ n, ms }) => ({ n, ms })),
@@ -144,7 +144,7 @@ const tiempo = (ms, desde, tr) => { const real = Date.now() - desde; if (real < 
 function largar() {
   if (!corren().length) { todos({ t: 'chat', n: '', m: 'Están todos mirando: alguien tiene que volver a correr' }); return; } desmarcar(); const ids = corren().map(j => j.id); for (let i = ids.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0;[ids[i], ids[k]] = [ids[k], ids[i]]; }
   largo(cfg.tramo); carrera = { n: ++nCarrera, tramo: cfg.tramo, t0: Date.now() + ESPERA, p: new Map(), cierre: 0, copa, g: new Grabador(cfg.tramo) };
-  ids.forEach((id, slot) => { const j = J.get(id); j.prac = null; j.pos = null; carrera.p.set(id, { j, slot, listo: false, ms: 0, mt: carrera.t0, mx: 0, mz: 0 }); });
+  ids.forEach((id, slot) => { const j = J.get(id); j.prac = null; j.pos = null; carrera.p.set(id, { j, f: { c: j.c, a: j.a, l: j.l, num: j.num }, /* con qué larga: si después cambia de auto en el garaje, la repetición no se entera */ slot, listo: false, ms: 0, mt: carrera.t0, mx: 0, mz: 0 }); });
   todos(datosCarrera()); sala();
 }
 function revisar() {
@@ -158,9 +158,9 @@ function terminar() {
   const filas = ps.map((p, i) => {
     const pts = p.ms ? rg ? puntosDe(i, power, rg.pts, rg.extra) : puntosDe(i) : 0;
     if (p.ms) { const k = db.camp[p.j.k] ||= { n: p.j.n, pts: 0, v: 0 }; k.n = p.j.n; k.pts += puntosDe(i); if (i === 0 && ps.length > 1) k.v++; }
-    return { id: p.j.id, n: p.j.n, c: p.j.c, ms: p.ms, pen: p.pen || p.r * 5000 || 0, vr: p.vr || 0, pts, rec: !!p.rec };
+    return { id: p.j.id, n: p.j.n, c: p.f.c, ms: p.ms, pen: p.pen || p.r * 5000 || 0, vr: p.vr || 0, pts, rec: !!p.rec };
   });
-  const rep = guardarRep(c.g.cerrar(ps.map(p => ({ id: p.j.id, n: p.j.n, c: p.j.c, a: p.j.a, l: p.j.l, num: p.j.num || p.j.id % 99 || 1, ms: p.ms, pen: p.pen }))));
+  const rep = guardarRep(c.g.cerrar(ps.map(p => ({ id: p.j.id, n: p.j.n, c: p.f.c, a: p.f.a, l: p.f.l, num: p.f.num || p.j.id % 99 || 1, ms: p.ms, pen: p.pen }))));
   let final = null; desmarcar();
   if (copa && c.copa === copa) {
     ps.forEach((p, i) => { const k = copa.tabla[p.j.k] ||= { n: p.j.n, pts: 0, v: 0 }; k.n = p.j.n; k.pts += filas[i].pts; if (p.ms && i === 0) k.v++; });
