@@ -44,6 +44,10 @@ Y además: una línea en `SON` (`audio.js`) con su sonido propio, `N_AUTOS` en `
 
 Ejemplos para copiar el nivel: Dragón, Vapor, Oso Karateca, Hechicera y Pavo Real.
 
+## Daño por choques
+
+Sale solo para todo auto nuevo (`public/js/danos.js`): la placa abolla, raya y corta la chapa, y `zonaDe` decide qué piezas se caen según dónde está su centro. Para forzarlo en una pieza, ponele `dn`: 0 no se cae nunca, 1 trompa, 2 cola, 4 y 8 costados, 16 va con el paragolpes. Con `?danos` en la dirección, la tecla B rompe el auto de a poco.
+
 ## Antes de subirlo
 
 1. Mirarlo de frente, de atrás, de costado, de arriba y desde la cámara de juego.

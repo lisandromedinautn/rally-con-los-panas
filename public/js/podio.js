@@ -2,6 +2,8 @@
 import * as THREE from '../lib/three.module.js';
 import { M, caja, cartel } from './geo.js';
 import { crearAuto, animarAuto, fundir, tono, parDe, MODELOS, hexa } from './car.js';
+import { ponerDano } from './danos.js';
+import { decodificar } from './replay.js';
 import { crearPiloto, animarPiloto, crearCopa } from './pilotos.js';
 
 const X = [0, -1.55, 1.55], ALTO = [1.0, .76, .56], METAL = [0xf2bd2c, 0xd3d9df, 0xc47a42], NC = 220, sua = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
@@ -17,7 +19,7 @@ export function crearPodio({ esc, cam, T, apoyar, dat, sol }) {
   const L = G.map((a, i) => { // piloto, copa y auto de cada puesto
     letrero(String(i + 1), '#17181c', Math.min(.6, ALTO[i] - .2), Math.min(.6, ALTO[i] - .2), X[i], ALTO[i] / 2 + .21, .66, 118, 128, 128); letrero(a.n.toUpperCase(), '#c8201c', 1.3, .2, X[i], .21, .665, 62, 512, 80);
     const p = crearPiloto(a.a, a.c); p.g.position.set(X[i], ALTO[i] + .12, .05); p.g.rotation.y = -X[i] * .1; g.add(p.g); const copa = crearCopa(i); if (i < 2) p.brazos[0].m.add(copa); else { copa.position.set(X[i] - .48, ALTO[i] + .12 + .13 * .85, .4); g.add(copa); } if (i < 2) copa.position.set(0, -.05, .034);
-    const v = crearAuto(a.a, a.c, a.n, a.num || i + 1, dat.autos.length < 5, a.l), [x, z, r] = [[-.4, -5.4, .95], [-4.3, -2.6, .55], [4.3, -2.6, -.55]][i], wx = aX(x, z), wz = aZ(x, z); v.rotation.order = 'YXZ'; v.visible = false; if (v.userData.tag) v.userData.tag.visible = false; esc.add(v); apoyar(v, wx, T.height(wx, wz), wz, o.yaw + r, 1, false);
+    const v = crearAuto(a.a, a.c, a.n, a.num || i + 1, dat.autos.length < 5, a.l), [x, z, r] = [[-.4, -5.4, .95], [-4.3, -2.6, .55], [4.3, -2.6, -.55]][i], wx = aX(x, z), wz = aZ(x, z); { const s = decodificar(a.d); ponerDano(v, s.n ? s.fl[s.n - 1] >> 3 & 255 : 0); } /* sube como terminó la carrera */ v.rotation.order = 'YXZ'; v.visible = false; if (v.userData.tag) v.userData.tag.visible = false; esc.add(v); apoyar(v, wx, T.height(wx, wz), wz, o.yaw + r, 1, false);
     return { ...a, p, copa, v, i };
   });
   // papelitos
