@@ -11,7 +11,7 @@ Valen para todo auto nuevo de Rally Revancha, sobre todo los de fantasía y los 
 5. **Cada región trae lo suyo.** Un circuito y uno o más autos que compartan su idea y sus materiales.
 6. **Que algo se mueva**, si le queda bien: engranajes, ruedas de paletas, hélices.
 
-7. **Cada auto trae su piloto.** Sube al podio y no se elige: tiene que ir con la idea del auto y usar sus colores. Va en la lista `P` de `public/js/pilotos.js`, en el mismo orden que `MODELOS`.
+7. **Cada auto trae su piloto.** Se lo ve parado al lado del auto en el menú y en el garaje, sube al podio y no se elige: tiene que ir con la idea del auto y usar sus colores. Va en la lista `P` de `public/js/pilotos.js`, en el mismo orden que `MODELOS`. Cuerpo, caras y prendas se arman con `public/js/escultura.js`: volúmenes fundidos (`esculpir`), pelo por mechones (`mechon`) y un tipo de material por pieza (`PIEL`, `TELA`, `JEAN`, `CUERO`, `METAL`, `PELO`, `PELAJE`, `ESCAMA`…), que le pone su grano. Lo que va sobre el pecho se pega solo a la curva del torso; revisalo de cerca, de frente y de atrás, para que nada quede hundido ni atraviese la ropa. Tope: 75 mil triángulos por piloto.
 
 ## Límites
 

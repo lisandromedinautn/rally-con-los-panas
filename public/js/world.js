@@ -1,6 +1,7 @@
 import * as THREE from '../lib/three.module.js';
 import { unir, M, caja, cil, bola, cono, cartel } from './geo.js';
 import { rng, noise, HW, CS, DS, PIANO, PISO, LAB } from './track.js';
+import { bocas } from './bocas.js';
 import { ciudadAurea } from './aurea.js';
 import { marchaDeHierro } from './hierro.js';
 import { puertoTurbio, barril } from './turbio.js';
@@ -162,7 +163,7 @@ export function crearMundo(T, calidad) {
   // camino: malla fina, con manchas, huellas y bordes irregulares
   const X = [-HW - 3, -HW - 1.2, -HW, -3.7, -2.5, -1.7, -.9, 0, .9, 1.7, 2.5, 3.7, HW, HW + 1.2, HW + 3], ns = calidad > 0 ? 2 : 1, blanco = new THREE.Color(th.piano?.[0] ?? 0xe9e6dc), rojo = new THREE.Color(th.piano?.[1] ?? 0xc8201c), cc = new THREE.Color();
   const eje = (i, l, dy) => { const a = Math.min(T.n - 1, Math.floor(i)), b = Math.min(T.n - 1, a + 1), f = i - a, h = T.hd[a] + (T.hd[b] - T.hd[a]) * f, x = T.px[a] + (T.px[b] - T.px[a]) * f - Math.cos(h) * l, z = T.pz[a] + (T.pz[b] - T.pz[a]) * f + Math.sin(h) * l, y = T.py[a] + (T.py[b] - T.py[a]) * f; return [x, y + dy, z]; };
-  const vert = (r, e) => { const i = r / ns, l = X[e], al = Math.abs(l), q = noise((cerr ? r % ((T.n - 1) * ns) : r) * 1.37, e * 3.1, sd + 21) - .5, w = cerr && !(r % ((T.n - 1) * ns)) ? 0 : noise(r * 2.1, e * 1.7, sd + 22) - .5; if (al > HW + 2) { const p = eje(i, l, 0); p[1] = Math.min(T.gridH(p[0], p[2]) - .25, p[1] + 1.5); return p; } const p = eje(Math.max(0, i + (al > HW - .1 ? 0 : w * .5)), l + (al > HW ? q * 1.1 : asf ? 0 : q * .7), .02 + (asf ? 0 : (w * .09 - (al > 1 && al < 2.2 ? .03 : 0)))); if (al > HW) p[1] = Math.min(p[1] + .12, (p[1] + T.gridH(p[0], p[2])) / 2 + .12); return p; };
+  const vert = (r, e) => { const i = r / ns, l = X[e], al = Math.abs(l), q = noise((cerr ? r % ((T.n - 1) * ns) : r) * 1.37, e * 3.1, sd + 21) - .5, w = cerr && !(r % ((T.n - 1) * ns)) ? 0 : noise(r * 2.1, e * 1.7, sd + 22) - .5; if (al > HW + 2) { const p = eje(i, l, 0); p[1] = Math.min(T.gridH(p[0], p[2]) - .25, p[1] + 1.5); return p; } const p = eje(Math.max(0, i + (al > HW - .1 ? 0 : w * .5)), l + (al > HW ? q * 1.1 : asf ? 0 : q * .7), .02 + (asf ? 0 : (w * .09 - (al > 1 && al < 2.2 ? .03 : 0)))); if (al > HW) p[1] = Math.min(p[1] + .12, (p[1] + T.gridH(p[0], p[2])) / 2 + .12); if (al > HW && T.st.puentes && [-1, 0, 1].some(d => T.puente(Math.max(0, Math.min(T.n - 1, Math.round(i) + d))) > 0)) p[1] = T.py[Math.min(T.n - 1, Math.round(i))] - .12; /* en los puentes la banquina queda debajo del tablero */ return p; };
   const huella = asf ? { 1.7: .9, 2.5: .95, .9: .95, 0: 1.04, 3.7: 1.05 } : { 1.7: .74, 2.5: .92, .9: .92, 0: 1.08, 3.7: 1.1 };
   for (let s = 0; s < T.n - 1; s += 60) {
     const pos = [], col = [], uv = [], idx = [], r1 = Math.min(s + 60, T.n - 1) * ns, E = X.length;
@@ -223,6 +224,7 @@ export function crearMundo(T, calidad) {
     // casas, molinos, rollos y carpas: los lugares vienen del trazado, porque se chocan
     const pinta = { casa: [casa(0xf1e6d0, 0xb5472f), casa(0x9fc0c9, 0x7a4a3a)], molino: [molino], rollo: [rollo], carpa: [0xe5262b, 0x1f5fe0, 0xffb000, 0x18a558].map(carpa) }; for (const e of T.edificios) if (pinta[e.tipo]) inst(pinta[e.tipo][e.v || 0], [{ ...e, tinte: 0 }], true); }
   let correr = null; const paseo = [];
+  if (T.st.puentes) bocas({ T, add, mat, trozos, R: R0 });
   if (th.bajos === 'aurea') correr = ciudadAurea({ T, g, G, inst, add, trozos, tirar, mat, mat2, R, R0, paseo });
   else if (th.bajos === 'hierro') correr = marchaDeHierro({ T, g, G, inst, add, trozos, tirar, mat, R, R0, paseo });
   else if (th.bajos === 'turbio') correr = puertoTurbio({ T, g, G, inst, trozos, tirar, mat, mat2, R, R0, paseo });
