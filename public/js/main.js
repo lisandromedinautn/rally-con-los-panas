@@ -5,6 +5,7 @@ import { buildTrack, trazado, DS, HW } from './track.js';
 import { nuevoAuto, paso, piloto, reubicar, choque, rebufo, ventaja, PASO } from './physics.js';
 import { crearMundo, dirDe } from './world.js';
 import { crearSol, calidadSombras, moverSol } from './luces.js';
+import { crearPiloto, animarPiloto } from './pilotos.js';
 import { crearAuto, animarAuto, fantasma, mFan, mOro, ponerEntorno, COLORES, LLANTAS, MODELOS, hexa, ORIGINAL, ORIG, parDe } from './car.js';
 import * as A from './audio.js';
 import { anotar, clavesDe, crearCopiloto, detalle } from './notas.js';
@@ -104,6 +105,13 @@ const NH = 700, hp = new Float32Array(NH * 18), hg = new THREE.BufferGeometry(),
 function borrarHuellas() { hp.fill(0); hg.attributes.position.needsUpdate = true; hu[0] = hu[1] = null; }
 function marcar() { const s = Math.sin(c.yaw), k = Math.cos(c.yaw), on = c.suelo && !c.fuera && fase === 'corre' && Math.hypot(c.vf, c.vl) > 5 && (Math.abs(c.vl) > 2.4 || inp.hb || (inp.brake && c.vf > 9)); [.76, -.76].forEach((l, i) => { if (!on) { hu[i] = null; return; } const x = c.x - s * 1.28 + k * l, z = c.z - k * 1.28 - s * l, a = hu[i]; if (a && Math.hypot(a.x - x, a.z - z) < .35) return; const v = Math.atan2(c.vx, c.vz), px = Math.cos(v) * .11, pz = -Math.sin(v) * .11, y = T.height(x, z) + .07, b = { x, z, A: [x + px, y, z + pz], B: [x - px, y, z - pz] }; if (a && Math.hypot(a.x - x, a.z - z) < 3) { hp.set([...a.A, ...b.A, ...a.B, ...a.B, ...b.A, ...b.B], ih * 18); ih = (ih + 1) % NH; hg.attributes.position.needsUpdate = true; } hu[i] = b; }); }
 function ponerMio(p) { if (mio) { esc.remove(mio); mio.liberar(); } mio = crearAuto(yo.a, yo.c, yo.n || 'RALLY', yo.num || (id % 99) || 1, true, yo.l); mio.rotation.order = 'YXZ'; esc.add(mio); c = nuevoAuto(p); c.idx = c.prog = T.primero(T.nearest(c.x, c.z, {}).i); }
+// el piloto del auto elegido, parado al lado mientras se está en el menú o en el garaje
+let pil = null; function pilotoAlLado(o, dt) {
+  const k = yo.a + '.' + yo.c; if (pil && (fase !== 'menu' || pil.k !== k)) { esc.remove(pil.p.g); pil.p.liberar(); pil = null; } if (fase !== 'menu' || BOT) return;
+  if (!pil) { pil = { k, t: 0, p: crearPiloto(yo.a, yo.c) }; esc.add(pil.p.g); } const s = Math.sin(o.yaw), c = Math.cos(o.yaw), L = PIL[0], A = PIL[1], x = o.x + c * L + s * A, z = o.z - s * L + c * A, g = pil.p.g; g.position.set(x, T.height(x, z), z); g.rotation.y = o.yaw + PIL[2];
+  const m = Math.atan2(cam.position.x - x, cam.position.z - z) - g.rotation.y; pil.t += dt; animarPiloto(pil.p, pil.t, { posa: 1, mira: lim(Math.atan2(Math.sin(m), Math.cos(m)), -.9, .9) }, dt);
+}
+const PIL = [1.62, -2.3, .62], MED = [.3, -.62]; // a cuánto del centro del auto: costado, adelante y giro. MED: hacia dónde se corre el centro de la cámara para que entren los dos
 function sacarOtros() { sacarFants(); for (const o of otros.values()) { esc.remove(o.g); o.g.liberar(); } otros.clear(); }
 
 // ---------- red ----------
@@ -418,7 +426,7 @@ function pintarEspejo(e) { const w = Math.min(430, innerWidth * .36), h = w / 3.
 // garaje: el auto se mira arrastrando (mouse o dedo), con la rueda o dos dedos se acerca, y con el stick derecho. Hasta que lo tocan, la cámara se mueve sola
 const enGaraje = () => fase === 'menu' && !!document.querySelector('#modal:not([hidden]) .mods'), costado = matchMedia('(min-width:760px),(orientation:landscape)');
 const orb = { libre: false, a: 0, e: 0, d: 0, va: 0, ve: 0, dedos: new Map() }, lim = (v, a, b) => Math.max(a, Math.min(b, v)), solo0 = () => .62 + Math.sin(performance.now() / 9000) * .28;
-const tomar = () => { if (!orb.libre) Object.assign(orb, { libre: true, a: solo0(), e: .12, d: 6, va: 0, ve: 0 }); }, girar = (da, de) => { orb.a += da; orb.e = lim(orb.e + de, -.1, 1.45); }, acercar = k => { tomar(); orb.d = lim(orb.d * k, 3.6, 8); };
+const tomar = () => { if (!orb.libre) Object.assign(orb, { libre: true, a: solo0(), e: .12, d: 6.9, va: 0, ve: 0 }); }, girar = (da, de) => { orb.a += da; orb.e = lim(orb.e + de, -.1, 1.45); }, acercar = k => { tomar(); orb.d = lim(orb.d * k, 3.6, 9); };
 { const m = $('modal'), D = orb.dedos, sep = () => { const [p, q] = [...D.values()]; return Math.hypot(p.x - q.x, p.y - q.y); };
   m.addEventListener('pointerdown', e => { if (e.target !== m || e.button || !enGaraje()) return; e.preventDefault(); document.activeElement?.blur(); m.setPointerCapture(e.pointerId); D.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp }); tomar(); orb.va = orb.ve = 0; m.classList.add('agarrado'); });
   m.addEventListener('pointermove', e => { const p = D.get(e.pointerId); if (!p) return; const antes = D.size === 2 ? sep() : 0, dx = e.clientX - p.x, dy = e.clientY - p.y, dt = Math.max(.004, (e.timeStamp - p.t) / 1000); p.x = e.clientX; p.y = e.clientY; p.t = e.timeStamp;
@@ -434,8 +442,9 @@ function orbita(dt) {
 let lejosAnt = 0, camOk = false, cyaw = 0, sacudon = 0; const cp = new THREE.Vector3(), cl = new THREE.Vector3();
 function mover(o, dt) {
   const s = Math.sin(o.yaw), k = Math.cos(o.yaw);
+  if (fase === 'menu' && !BOT) o = { x: o.x + k * MED[0] + s * MED[1], y: o.y + .1, z: o.z - s * MED[0] + k * MED[1], yaw: o.yaw };
   if (orbita(dt)) { const a = o.yaw + orb.a, R = orb.d * Math.cos(orb.e), x = o.x + Math.sin(a) * R, z = o.z + Math.cos(a) * R; cam.position.set(x, Math.max(o.y + .75 + orb.d * Math.sin(orb.e), T.height(x, z) + .35), z); cam.lookAt(o.x, o.y + .75, o.z); if (cam.fov !== 48) { cam.fov = 48; cam.updateProjectionMatrix(); } return; }
-  if (fase === 'menu') { const a = o.yaw + .62 + Math.sin(performance.now() / 9000) * .28; cam.position.set(o.x + Math.sin(a) * 5.9, 0, o.z + Math.cos(a) * 5.9); cam.position.y = Math.max(o.y + 1.45, T.height(cam.position.x, cam.position.z) + .7); cam.lookAt(o.x, o.y + .75, o.z); if (cam.fov !== 48) { cam.fov = 48; cam.updateProjectionMatrix(); } return; }
+  if (fase === 'menu') { const a = o.yaw + .62 + Math.sin(performance.now() / 9000) * .28; cam.position.set(o.x + Math.sin(a) * 6.9, 0, o.z + Math.cos(a) * 6.9); cam.position.y = Math.max(o.y + 1.45, T.height(cam.position.x, cam.position.z) + .7); cam.lookAt(o.x, o.y + .75, o.z); if (cam.fov !== 48) { cam.fov = 48; cam.updateProjectionMatrix(); } return; }
   if (!camOk) cyaw = o.yaw; const v = Math.abs(o.vf), mv = o.vx !== undefined && v > 6 && o.vf > 0 ? Math.atan2(o.vx, o.vz) : o.yaw; let ob = Math.atan2(Math.sin(mv - o.yaw), Math.cos(mv - o.yaw)) * .45 + o.yaw; let d = Math.atan2(Math.sin(ob - cyaw), Math.cos(ob - cyaw)); cyaw += d * (camOk ? 1 - Math.exp(-6.5 * dt) : 1);
   const fov = 62 + Math.min(18, v * .38); if (Math.abs(fov - cam.fov) > .05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); } const S = Math.sin(cyaw), C = Math.cos(cyaw);
   if (aBordo() && fase !== 'fin') { cam.position.set(o.x + s * .45, o.y + 1.42, o.z + k * .45); cl.set(o.x + s * 20, o.y + 1.1 - Math.sin(mio.userData.px || 0) * 14, o.z + k * 20); camOk = true; }
@@ -554,6 +563,7 @@ function calentar(ep) {
   if (ep) { ren.shadowMap.autoUpdate = false; ren.setRenderTarget(ep.rt); ren.render(esc, camE); ren.setRenderTarget(null); ren.shadowMap.autoUpdate = true; esN = 0; espejo(); } for (const o of F) o.frustumCulled = true; for (const o of V) o.visible = false;
 }
 function final(now, dt, f, vis) {
+  pilotoAlLado(vis, dt);
   animarPolvo(dt); animarClima(dt, now); animarLluvia(dt, f); cam.getWorldDirection(mira3); moverSol(sol, dirSol, f, mira3.x, mira3.z);
   if (foco.intensity) { const s = Math.sin(vis.yaw), k = Math.cos(vis.yaw); const df = mio.userData.foco || 1.6; /* de dónde sale la luz: más adelante en los de trompa larga */ foco.position.set(vis.x + s * df, vis.y + 1.3, vis.z + k * df); foco.target.position.set(vis.x + s * 22, vis.y - .3 - Math.sin(mio.userData.px || 0) * 18, vis.z + k * 22); }
   const gj = costado.matches && enGaraje(); if (gj) cam.setViewOffset(innerWidth, innerHeight, -innerWidth * .23, 0, innerWidth, innerHeight); else if (cam.view?.enabled) cam.clearViewOffset(); // en el garaje, el auto a la derecha

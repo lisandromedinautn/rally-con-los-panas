@@ -190,7 +190,7 @@ En la práctica corren dos autos transparentes: tu mejor pasada (celeste, queda 
 
 Al terminar cada carrera se ven los cinco mejores momentos, de 5 segundos cada uno: adelantamientos, saltos, derrapes, golpes, persecuciones y llegadas apretadas. Las cámaras cambian de una toma a otra, y también en el podio. La del ganador aparece solo si el segundo llegó a menos de un segundo; las de los otros puestos, con la misma regla, pueden entrar también.
 
-Después viene el podio: los tres primeros festejan junto a la llegada, con sus autos atrás. Cada modelo de auto tiene su propio piloto, vestido con los colores del auto; no se elige, y varios festejan a su manera.
+Después viene el podio: los tres primeros festejan junto a la llegada, con sus autos atrás. Cada modelo de auto tiene su propio piloto, vestido con los colores del auto; no se elige, y varios festejan a su manera. También se lo ve parado al lado del auto en el menú y en el garaje.
 
 Con Espacio, Esc o el botón Saltar se pasa de los momentos al podio, y del podio a los resultados.
 
