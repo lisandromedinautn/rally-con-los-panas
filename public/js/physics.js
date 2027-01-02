@@ -14,12 +14,12 @@ export function reubicar(c, T, s) { const p = T.pose(cl(s, 0, T.n - 1), 0); c.x 
 
 // ---------- daño: solo dibujo, no cambia el manejo ----------
 const anota = (c, F, nx, nz) => { if (F > c.gF) { c.gF = F; c.gx = nx; c.gz = nz; } };
-// Cada golpe suma según su fuerza en la zona donde pegó (trompa, cola, costado +x, costado -x). LEVE: de ahí para abajo es un roce. Con E1 puntos queda golpeado y con E2, roto
-const LEVE = 3.5, FUERTE = 6, E1 = 3, E2 = 7;
+// Cada golpe suma según la velocidad que se pierde contra el obstáculo (m/s), cada vez más: a 22 km/h un punto, a 43 queda golpeado y a 72 (SECO) pasa de entero a roto de una. Suma en la zona donde pegó (trompa, cola, costado +x, costado -x). LEVE: de ahí para abajo es un roce. Con E1 puntos queda golpeado y con E2, roto
+const LEVE = 3.5, FUERTE = 6, SECO = 20, E1 = 3, E2 = 7;
 export function danar(c, dt) {
   c.gT -= dt; if (c.ajeno) { anota(c, ...c.ajeno); c.ajeno = null; } const F = c.gF; if (F < LEVE || c.gT > 0) return false; c.gT = .35;
   const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), f = -(c.gx * fx + c.gz * fz), l = -(c.gx * fz - c.gz * fx), z = Math.abs(f) > Math.abs(l) ? f > 0 ? 0 : 1 : l > 0 ? 2 : 3, P = c.pts;
-  P[z] += F < FUERTE ? .35 : Math.min(3, 1 + (F - FUERTE) / 6); const E = P[0] + P[1] + P[2] + P[3], e = E >= E2 ? 2 : E >= E1 ? 1 : 0; if (!e) return false;
+  P[z] += F < FUERTE ? .35 : 1 + 6 * ((F - FUERTE) / (SECO - FUERTE)) ** 1.3; const E = P[0] + P[1] + P[2] + P[3], e = E >= E2 ? 2 : E >= E1 ? 1 : 0; if (!e) return false;
   const mas = P.indexOf(Math.max(...P)); let d = 0; for (let i = 0; i < 4; i++) d |= Math.max(c.dan >> i * 2 & 3, i === mas ? e : P[i] >= 2.2 ? e : P[i] >= .7 ? 1 : 0) << i * 2; const cambio = d !== c.dan; c.dan = d; return cambio;
 }
 export function choque(c, ox, oz, or, rebote) {

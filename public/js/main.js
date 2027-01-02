@@ -383,8 +383,8 @@ function simular(now) {
     if (fan && (fase === 'fin' || simT - ultV > 2000 && c.vf > 8 && ![...otros.values()].some(o => o.p && !o.ms && Math.hypot(o.x - c.x, o.z - c.z) < 5.5))) fan = false;
     if (choques && modo === 'carrera' && fase !== 'fin') for (const o of otros.values()) if (o.p && !o.ms) {
       if (fan || o.p.fl & 4) { o.libre = true; continue; } if (o.libre) { if (Math.hypot(o.x - c.x, o.z - c.z) < 5) continue; o.libre = false; } if (Math.abs(o.x - c.x) + Math.abs(o.z - c.z) >= 9) continue;
-      const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), ox = fx * o.vf, oz = fz * o.vf, a = [c.x, c.z, c.vx, c.vz]; c.vx -= ox; c.vz -= oz; let F = 0; for (const d of [1.15, -1.15]) F = Math.max(F, choque(c, o.x + fx * d, o.z + fz * d, .88, .1)); c.vx += ox; c.vz += oz;
-      c.x = a[0] + (c.x - a[0]) * .6; c.z = a[1] + (c.z - a[1]) * .6; c.vx = a[2] + (c.vx - a[2]) * .6; c.vz = a[3] + (c.vz - a[3]) * .6; if (F > c.golpe) c.golpe = F; if (F) solo?.golpear(o.id, F, c.gx, c.gz);
+      const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), ox = fx * o.vf, oz = fz * o.vf, a = [c.x, c.z, c.vx, c.vz], g0 = [c.gF, c.gx, c.gz]; c.gF = 0; c.vx -= ox; c.vz -= oz; let F = 0; for (const d of [1.15, -1.15]) F = Math.max(F, choque(c, o.x + fx * d, o.z + fz * d, .88, .1)); c.vx += ox; c.vz += oz;
+      c.x = a[0] + (c.x - a[0]) * .6; c.z = a[1] + (c.z - a[1]) * .6; c.vx = a[2] + (c.vx - a[2]) * .6; c.vz = a[3] + (c.vz - a[3]) * .6; if (F > c.golpe) c.golpe = F; c.gF *= .6; /* entre autos el golpe se reparte */ if (F) solo?.golpear(o.id, c.gF, c.gx, c.gz); if (g0[0] >= c.gF) [c.gF, c.gx, c.gz] = g0;
     }
     if (fase === 'corre' && !fan) danar(c, PASO);
     if (c.tiro) { const v = Math.hypot(c.vx, c.vz), p = c.tiro; A.golpe(2 + p.f * 28 * Math.min(1, v / 20)); sacudon = Math.max(sacudon, Math.min(.42, p.f * 2.2)); for (let i = 0; i < 2 + p.f * 30; i++) echar(p.x, p.y + .6, p.z, c.vx * .4, c.vz * .4, .4); }

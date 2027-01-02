@@ -4,9 +4,18 @@ import * as THREE from '../lib/three.module.js';
 export const nivel = (d, z) => d >> z * 2 & 3, peor = d => Math.max(nivel(d, 0), nivel(d, 1), nivel(d, 2), nivel(d, 3));
 // a qué zona pertenece cada pieza suelta: 1 disfraz de la trompa, 2 cola, 4 costado +x, 8 costado -x, 16 paragolpes
 const caj = new THREE.Box3(), cen = new THREE.Vector3(), tam = new THREE.Vector3(), mt = new THREE.Matrix4();
-export function zonaDe(q, F, extra, m0) {
+// piezas que se tienen que caer enteras: sin esto el corte por zona las parte al medio y queda un pedazo en el aire
+const JUNTAS = {
+  24: (x, y, z) => y > 1 && z < -1.5 ? 2 : -1, // alerón del TC 2000
+  31: (x, y, z) => y > .95 && z < -.3 ? 2 : -1, // garrafas de nitro
+  34: (x, y, z) => Math.abs(x) > .6 && y > .9 && z < .5 && z > -2 ? x > 0 ? 4 : 8 : -1, // toldo
+  43: (x, y, z) => y > .95 && z < 0 ? 2 : -1, // turbina
+  45: (x, y, z) => z < -2.1 ? 2 : -1, // rueda de paletas
+};
+export function zonaDe(q, F, extra, m0, id) {
   if (!q.g.boundingBox) q.g.computeBoundingBox(); mt.identity(); if (m0) mt.multiply(m0); if (q.m) mt.multiply(q.m); caj.copy(q.g.boundingBox).applyMatrix4(mt); caj.getCenter(cen); caj.getSize(tam);
   const { x, y, z } = cen, l = x > 0 ? 4 : 8, ax = Math.abs(x);
+  const j = extra && JUNTAS[id] ? JUNTAS[id](x, y, z) : -1; if (j >= 0) return j;
   if (caj.max.z > F.a - .05 && caj.min.z > F.a - .6 && caj.max.y < .52) return 16;
   if (ax > .78 && y > .9 && y < 1.2 && z > .3 && z < 1.1 && tam.y < .3) return l; // espejos
   if (ax > .75 && y > .3 && y < 1 && z < F.puerta[0] && z > F.puerta[1] && tam.z < .5) return l; // manijas y molduras de la puerta
@@ -110,9 +119,9 @@ export function ponerDano(g, code) {
 // ---------- pedazos que vuelan, humo y chispas ----------
 export function crearRestos({ esc, cam, pista, nube }) {
   const NH = 420, NC = 70, pl = new THREE.PlaneGeometry(1, 1), malla = (mat, n) => { const o = new THREE.InstancedMesh(pl, mat, n); o.frustumCulled = false; o.count = n; for (let i = 0; i < n; i++) { o.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); o.setColorAt(i, new THREE.Color(1, 1, 1)); } esc.add(o); return o; };
-  const humo = malla(new THREE.MeshBasicMaterial({ map: nube, transparent: true, opacity: 1, depthWrite: false }), NH), chis = malla(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }), NC), H = Array.from({ length: NH }, () => ({ t: 9, v: 1 })), C = Array.from({ length: NC }, () => ({ t: 9, v: 1 })), L = [];
+  const humo = malla(new THREE.MeshBasicMaterial({ map: nube, transparent: true, opacity: .7, depthWrite: false }), NH), chis = malla(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }), NC), H = Array.from({ length: NH }, () => ({ t: 9, v: 1 })), C = Array.from({ length: NC }, () => ({ t: 9, v: 1 })), L = [];
   let ih = 0, ic = 0; const A = Math.random, mz = new THREE.Matrix4(), q = new THREE.Quaternion(), ez = new THREE.Vector3(0, 0, 1), p = new THREE.Vector3(), k3 = new THREE.Vector3(), col = new THREE.Color(), d3 = new THREE.Vector3();
-  const echarHumo = (x, y, z, vx, vy, vz, s, n) => { const i = ih = (ih + 1) % NH; Object.assign(H[i], { x, y, z, vx, vy, vz, s, t: 0, v: n > 1 ? 1 + A() * .7 : .7 + A() * .5, a: A() * 6 }); const g = n > 1 ? .025 + A() * .05 : .72 + A() * .2; humo.setColorAt(i, col.setRGB(g, g, g * 1.02)); humo.instanceColor.needsUpdate = true; };
+  const echarHumo = (x, y, z, vx, vy, vz, s, n) => { const i = ih = (ih + 1) % NH; Object.assign(H[i], { x, y, z, vx, vy, vz, s, t: 0, v: n > 1 ? .6 + A() * .4 : .5 + A() * .3, a: A() * 6 }); const g = n > 1 ? .025 + A() * .05 : .72 + A() * .2; humo.setColorAt(i, col.setRGB(g, g, g * 1.02)); humo.instanceColor.needsUpdate = true; };
   const chispa = (x, y, z, vx, vy, vz) => { const i = ic = (ic + 1) % NC; Object.assign(C[i], { x, y, z, vx: vx + (A() - .5) * 3, vy: vy + A() * 2.5, vz: vz + (A() - .5) * 3, t: 0, v: .2 + A() * .3 }); chis.setColorAt(i, col.setRGB(1, .55 + A() * .35, .15 + A() * .2)); chis.instanceColor.needsUpdate = true; };
   function soltar(g, G, c, v, lado, abre) { // desprende una copia: sale con la velocidad del auto y rebota
     const cu = g.userData.cuerpo; cu.updateWorldMatrix(true, false); G.position.set(...c).applyMatrix4(cu.matrixWorld); G.quaternion.setFromRotationMatrix(cu.matrixWorld); esc.add(G); if (L.length > 11) quitar(0);
@@ -128,7 +137,7 @@ export function crearRestos({ esc, cam, pista, nube }) {
       if (code !== an) { ponerDano(g, code); if (vivo && d.visto && g.visible) for (let z = 0; z < 4; z++) { const a = nivel(an, z), b = nivel(code, z); if (b < 2 || a > 1) continue; const [m, pz, c] = suelta(d.F, z); soltar(g, copia(g, m, pz, c), c, v, z === 0 ? [.5, 0, .4] : z === 1 ? [0, 0, -1] : [z === 2 ? 1 : -1, 0, 0], z !== 1); } if (vivo && d.visto) for (let i = 0; i < 14; i++) chispa(o.x + s, o.y + .5, o.z + k, v[0] * .4, 1, v[1] * .4); }
       d.visto = true; const n = peor(code), D = cam.position.distanceTo(g.position); if (!n || !(dt > 0) || D > 110 || u.fan) return;
       // humo del capot: sale por los bordes y se abre a los costados, para no tapar el camino
-      const F = d.F, av = F.f1 ? -.6 : F.a - .75, vel = Math.abs(o.vf); d.hu = (d.hu || 0) + dt * (n > 1 ? 36 : 18); while (d.hu > 1) { d.hu--; const l = A() < .5 ? 1 : -1, lx = l * (.35 + A() * .4), y = o.y + (F.f1 ? .8 : .85) + (F.monstruo || 0), sal = .5 + vel * .03; echarHumo(o.x + s * av + k * lx, y, o.z + k * av - s * lx, v[0] * .86 + k * l * sal, 1.5 + A() * .9, v[1] * .86 - s * l * sal, (n > 1 ? .95 : .7) * (.7 + A() * .6), n); }
+      const F = d.F, av = F.f1 ? -.6 : F.a - .75, vel = Math.abs(o.vf); d.hu = (d.hu || 0) + dt * (n > 1 ? 18 : 10); while (d.hu > 1) { d.hu--; const l = A() < .5 ? 1 : -1, lx = l * (.35 + A() * .4), y = o.y + (F.f1 ? .8 : .85) + (F.monstruo || 0), sal = .5 + vel * .03; echarHumo(o.x + s * av + k * lx, y, o.z + k * av - s * lx, v[0] * .86 + k * l * sal, 1 + A() * .5, v[1] * .86 - s * l * sal, (n > 1 ? .6 : .5) * (.7 + A() * .6), n); }
       if (d.cuelga) { const G = d.cuelga, ra = !o.aire && vel > 3; d.camino += vel * dt; G.rotation.z = -.15 - .035 * Math.sin(d.camino * 1.9) * Math.min(1, vel / 8) - .015 * Math.sin(d.camino * 5.3); G.rotation.y = .05 + .02 * Math.sin(d.camino * 2.7);
         if (ra && A() < dt * vel * 2.2) { const x = F.f1 ? .6 : F.w * .75, z = F.f1 ? 2.2 : F.a - .25; chispa(o.x + s * z + k * x, o.y + .06, o.z + k * z - s * x, v[0] * .35, .6, v[1] * .35); }
         if (vivo && d.camino > 420 && !F.f1) { u.cuerpo.remove(G); d.cuelga = null; d.cayo = true; G.position.set(0, 0, 0); soltar(g, G, G.c, v, [.6, 0, .2], false); } }
@@ -137,7 +146,7 @@ export function crearRestos({ esc, cam, pista, nube }) {
       const T = pista(); for (let i = L.length - 1; i >= 0; i--) { const o = L[i], G = o.G; o.t += dt; if (o.t > 6) { quitar(i); continue; } if (o.abre) G.abre(Math.min(1.1, o.t * .9)); o.vy -= 13 * dt; G.position.x += o.vx * dt; G.position.y += o.vy * dt; G.position.z += o.vz * dt; const y = T.height(G.position.x, G.position.z) + .16;
         if (G.position.y < y) { G.position.y = y; const r = Math.abs(o.vy) > 1.2; o.vy = r ? -o.vy * .38 : 0; const f = r ? .7 : Math.exp(-3.5 * dt); o.vx *= f; o.vz *= f; o.wx *= f; o.wy *= f; o.wz *= f; } G.rotation.x += o.wx * dt; G.rotation.y += o.wy * dt; G.rotation.z += o.wz * dt; G.scale.setScalar(Math.min(1, (6 - o.t) * 1.6 + .001)); }
       const pinta = (P, M, f) => { P.forEach((o, i) => { o.t += dt; if (o.t < o.v) f(o, i); else if (!o.no) { o.no = true; M.setMatrixAt(i, mz.makeScale(0, 0, 0)); } }); M.instanceMatrix.needsUpdate = true; };
-      pinta(H, humo, (o, i) => { o.no = false; const t = o.t / o.v, e = Math.exp(-.6 * dt); o.vx *= e; o.vz *= e; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const k = o.s * (.5 + 2.1 * t) * Math.min(1, t * 8 + .2) * Math.min(1, (1 - t) * 2.2); q.setFromAxisAngle(ez, o.a + o.t).premultiply(cam.quaternion); humo.setMatrixAt(i, mz.compose(p.set(o.x, o.y, o.z), q, k3.set(k, k, k))); });
+      pinta(H, humo, (o, i) => { o.no = false; const t = o.t / o.v, e = Math.exp(-.6 * dt); o.vx *= e; o.vz *= e; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const k = o.s * (.5 + 1.5 * t) * Math.max(0, Math.min(1, (Math.hypot(o.x - cam.position.x, o.y - cam.position.y, o.z - cam.position.z) - 4) / 2.5)) /* cerca de la cámara se borra: no tapa la vista */ * Math.min(1, t * 8 + .2) * Math.min(1, (1 - t) * 2.2); q.setFromAxisAngle(ez, o.a + o.t).premultiply(cam.quaternion); humo.setMatrixAt(i, mz.compose(p.set(o.x, o.y, o.z), q, k3.set(k, k, k))); });
       pinta(C, chis, (o, i) => { o.no = false; o.vy -= 9 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const k = .05 * (1 - o.t / o.v) + .012; chis.setMatrixAt(i, mz.compose(p.set(o.x, o.y, o.z), cam.quaternion, k3.set(k, k, k))); });
     },
   };
