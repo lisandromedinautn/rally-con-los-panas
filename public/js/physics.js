@@ -14,8 +14,8 @@ export function reubicar(c, T, s) { const p = T.pose(cl(s, 0, T.n - 1), 0); c.x 
 
 // ---------- daño: solo dibujo, no cambia el manejo ----------
 const anota = (c, F, nx, nz) => { if (F > c.gF) { c.gF = F; c.gx = nx; c.gz = nz; } };
-// Cada golpe suma según la velocidad que se pierde contra el obstáculo (m/s), cada vez más: a 22 km/h un punto, a 43 queda golpeado y a 72 (SECO) pasa de entero a roto de una. Suma en la zona donde pegó (trompa, cola, costado +x, costado -x). LEVE: de ahí para abajo es un roce. Con E1 puntos queda golpeado y con E2, roto
-const LEVE = 3.5, FUERTE = 6, SECO = 20, E1 = 3, E2 = 7;
+// Cada golpe suma según la velocidad que se pierde contra el obstáculo (m/s), cada vez más: a 22 km/h un punto, a 64 queda golpeado y a 120 (SECO) pasa de entero a roto de una. Suma en la zona donde pegó (trompa, cola, costado +x, costado -x). LEVE: de ahí para abajo es un roce. Con E1 puntos queda golpeado y con E2, roto
+const LEVE = 3.5, FUERTE = 6, SECO = 120 / 3.6, E1 = 3, E2 = 7;
 export function danar(c, dt) {
   c.gT -= dt; if (c.ajeno) { anota(c, ...c.ajeno); c.ajeno = null; } const F = c.gF; if (F < LEVE || c.gT > 0) return false; c.gT = .35;
   const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), f = -(c.gx * fx + c.gz * fz), l = -(c.gx * fz - c.gz * fx), z = Math.abs(f) > Math.abs(l) ? f > 0 ? 0 : 1 : l > 0 ? 2 : 3, P = c.pts;
