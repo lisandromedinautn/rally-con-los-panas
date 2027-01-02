@@ -94,16 +94,16 @@ const MODELO = {
 function tirables(T, th, asf, g, tirar, trozos, calidad) {
   const nv = th.sup === 'NIEVE', G = new Map(), geos = new Map(), mt = new THREE.MeshLambertMaterial({ vertexColors: true, map: atlas() }), Z = 200; tirar.push(mt);
   for (const p of T.tirables) { const v = p.tipo === 'publi' || p.tipo === 'flecha' ? p.v : p.tipo === 'gomas' || p.tipo === 'barril' ? p.v & 1 : 0, k = p.tipo + v, q = k + '|' + (p.i / Z | 0); if (!geos.has(k)) { const o = MODELO[p.tipo](asf, nv, v); geos.set(k, o); tirar.push(o); } if (!G.has(q)) G.set(q, [geos.get(k), []]); G.get(q)[1].push(p); }
-  const m4 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ej = new THREE.Vector3(), po = new THREE.Vector3(), es = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0), mallas = [], pone = p => { m4.compose(po.set(p.x, p.y, p.z), q1.setFromAxisAngle(Y, p.rot), es); p.malla.setMatrixAt(p.k, m4); };
+  const m4 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ej = new THREE.Vector3(), po = new THREE.Vector3(), es = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0), mallas = [], pone = p => { m4.compose(po.set(p.x, p.y, p.z), q1.setFromAxisAngle(Y, p.rot), es.setScalar(p.s || 1)); p.malla.setMatrixAt(p.k, m4); };
   for (const [geo, L] of G.values()) { const m = new THREE.InstancedMesh(geo, mt, L.length); L.forEach((p, k) => { p.malla = m; p.k = k; pone(p); }); m.castShadow = calidad > 0; m.receiveShadow = true; m.computeBoundingSphere(); m.boundingSphere.radius += 14; g.add(m); mallas.push(m); trozos.push(m); tirar.push(m); }
   let vivos = [], rep = T.repuesto;
   // caída: sale despedido para donde iba el auto, gira y queda acostado
   return dt => {
-    if (T.repuesto !== rep) { rep = T.repuesto; vivos = []; for (const p of T.tirables) pone(p); for (const m of mallas) m.instanceMatrix.needsUpdate = true; }
+    if (T.repuesto !== rep) { rep = T.repuesto; vivos = []; for (const p of T.tirables) pone(p); for (const p of T.gente) { pone(p); p.malla.instanceMatrix.needsUpdate = true; } for (const m of mallas) m.instanceMatrix.needsUpdate = true; }
     if (T.nuevos.length) { for (const p of T.nuevos) { const c = p.caido, v = Math.hypot(c.vx, c.vz) || 1, pes = p.tipo === 'fardo' || p.tipo === 'gomas' || p.tipo === 'barril' ? .45 : .75; c.dx = c.vx / v; c.dz = c.vz / v; c.v = Math.min(24, v) * pes; c.vy = Math.min(4.6, 1 + v * .13) * (pes < .5 ? .55 : 1); c.x = p.x; c.z = p.z; c.y = p.y; c.a = 0; c.g = (p.k % 7 - 3) * .5; c.giro = 0; vivos.push(p); } T.nuevos.length = 0; }
     if (!vivos.length) return; const d = Math.min(.05, dt); vivos = vivos.filter(p => {
       const c = p.caido; if (!c) return false; c.t += d; c.x += c.dx * c.v * d; c.z += c.dz * c.v * d; c.y += c.vy * d; c.vy -= 12 * d; const h = T.height(c.x, c.z); if (c.y < h) { c.y = h; c.vy = c.vy < -2 ? -c.vy * .3 : 0; c.v *= Math.exp(-5 * d); c.giro *= Math.exp(-6 * d); } else c.giro += c.g * d * 3; c.a = Math.min(1.5, c.a + d * (3 + c.v * .35)); p.giro = (p.giro0 || 0) + c.giro;
-      q1.setFromAxisAngle(ej.set(c.dz, 0, -c.dx), c.a); q2.setFromAxisAngle(Y, p.rot + c.giro); m4.compose(po.set(c.x, c.y + .1 * Math.sin(c.a), c.z), q1.multiply(q2), es); p.malla.setMatrixAt(p.k, m4); p.malla.instanceMatrix.needsUpdate = true; return c.t < 4 && (c.v > .05 || c.a < 1.5 || c.t < 1.5);
+      q1.setFromAxisAngle(ej.set(c.dz, 0, -c.dx), c.a); q2.setFromAxisAngle(Y, p.rot + c.giro); m4.compose(po.set(c.x, c.y + (p.tipo === 'gente' ? .16 : .1) * Math.sin(c.a), c.z), q1.multiply(q2), es.setScalar(p.s || 1)); p.malla.setMatrixAt(p.k, m4); p.malla.instanceMatrix.needsUpdate = true; return c.t < 4 && (c.v > .05 || c.a < 1.5 || c.t < 1.5);
     });
   };
 }
@@ -271,14 +271,15 @@ export function crearMundo(T, calidad) {
     for (const [g2, m] of Lg) for (const L of m.values()) inst(g2, L, g2 === tronco || g2 === tocon);
   }
   // público en largada, llegada y curvas cerradas
-  const gente = PERS.map(() => []), poner = (i, l, y2) => { if (i < 1 || i >= T.n) return; const x = T.px[i] - Math.cos(T.hd[i]) * l + R(), z = T.pz[i] + Math.sin(T.hd[i]) * l + R(); if (T.nearest(x, z, {}).d < HW + 3) return; const cx = T.px[i] - x, cz = T.pz[i] - z; gente[R() * PERS.length | 0].push({ x, y: y2 ?? T.height(x, z), z, s: .95 + R() * .15, rot: Math.atan2(cx, cz), tinte: 0 }); };
-  if (!gp && !th.bajos) for (const b of metas) for (let k = 0; k < (cerr ? 80 : 44); k++) poner(b - 5 + (R() * 22 | 0), (R() < .5 ? -1 : 1) * (HW + 3.6 + R() * 4));
+  // con sorteo propio, para que estén parados en el mismo lugar con cualquier calidad: se los puede atropellar
+  const RG = rng(T.n * 31 + 17), gente = PERS.map(() => []), poner = (i, l, y2) => { if (i < 1 || i >= T.n) return; const x = T.px[i] - Math.cos(T.hd[i]) * l + RG(), z = T.pz[i] + Math.sin(T.hd[i]) * l + RG(); if (T.nearest(x, z, {}).d < HW + 3) return; const cx = T.px[i] - x, cz = T.pz[i] - z; gente[RG() * PERS.length | 0].push({ x, y: y2 ?? T.height(x, z), z, s: .95 + RG() * .15, rot: Math.atan2(cx, cz), tinte: 0 }); };
+  if (!gp && !th.bajos) for (const b of metas) for (let k = 0; k < (cerr ? 80 : 44); k++) poner(b - 5 + (RG() * 22 | 0), (RG() < .5 ? -1 : 1) * (HW + 3.6 + RG() * 4));
   for (const p of paseo) poner(...p);
-  for (const [i, sg] of poner2) for (let k = 0; k < 4; k++) poner(i + (R() * 3 | 0), sg * (12 + R() * 4));
+  for (const [i, sg] of poner2) for (let k = 0; k < 4; k++) poner(i + (RG() * 3 | 0), sg * (12 + RG() * 4));
   if (!gp && !th.bajos) for (const n of T.notes) if (!n.salto && n.sev <= 3) {
-    if (R() < .6) for (let k = 0; k < 9; k++) poner(n.i + (R() * n.n | 0), -n.dir * (HW + 5 + R() * 4));
+    if (RG() < .6) for (let k = 0; k < 9; k++) poner(n.i + (RG() * n.n | 0), -n.dir * (HW + 5 + RG() * 4));
   }
-  gente.forEach((L, i) => inst(PERS[i], L, true));
+  T.ponerGente(gente.flat()); gente.forEach((L, i) => { const m = inst(PERS[i], L, true); if (m) { m.boundingSphere.radius += 14; L.forEach((p, k) => { p.malla = m; p.k = k; }); } });
   // recta principal de los circuitos: damero en la meta, cajones de largada y tribunas llenas
   const recta = () => {
     const pos = [], col = [], cuadro = (i0, l0, i1, l1, c) => { const A = eje(i0, l0, .055), B = eje(i0, l1, .055), D = eje(i1, l0, .055), E = eje(i1, l1, .055); for (const v of [A, D, B, B, D, E]) { pos.push(...v); col.push(c.r, c.g, c.b); } }, negro = new THREE.Color(0x17181c);

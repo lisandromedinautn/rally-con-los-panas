@@ -1,7 +1,7 @@
 // Marcha de Hierro: fortaleza negra en terrazas, estandartes rojos, humo y una ciudadela de torres gemelas al fondo
 import * as THREE from '../lib/three.module.js';
 import { unir, M, caja, cil, cono } from './geo.js';
-import { HW, CS, LAB, PISO , hueco } from './track.js';
+import { HW, CS, LAB, PISO, hueco, rng } from './track.js';
 const PI = Math.PI, NE = 0x2b272a, NE2 = 0x37312f, PI2 = 0x4a403d, HI = 0x1a181b, RO = 0xa8141c, RO2 = 0x6d0d14, BR = 0x8c5f2c, FU = 0xff8a2a, FU2 = 0xffd27a;
 export function marchaDeHierro({ T, g, G, inst, add, trozos, tirar, mat, R, R0, paseo }) {
   const L0 = T.L || T.n - 1, mueve = [], LZ = new THREE.MeshBasicMaterial({ vertexColors: true }); tirar.push(LZ);
@@ -51,6 +51,6 @@ export function marchaDeHierro({ T, g, G, inst, add, trozos, tirar, mat, R, R0, 
   // columnas de humo con su incendio
   { const k = document.createElement('canvas'); k.width = k.height = 64; const x = k.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, '#ffffffcc'); gr.addColorStop(.6, '#ffffff55'); gr.addColorStop(1, '#ffffff00'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); const t2 = new THREE.CanvasTexture(k), ms = [0, 1, 2, 3, 4, 5].map(q => new THREE.SpriteMaterial({ map: t2, color: q ? new THREE.Color(0x2a2421).lerp(new THREE.Color(0x6b6248), q / 6) : 0xff7a2a, transparent: true, depthWrite: false, opacity: q ? .5 - q * .065 : .55 })); tirar.push(t2, ...ms);
     for (let c = 0, n = 0; c < 200 && n < 9; c++) { const i = R() * L0 | 0, s = R() < .5 ? -1 : 1, p = lado(i, s * (50 + R() * 18)), q = T.nearest(p.x, p.z, {}); if (q.i < 0 || q.d < 48) continue; n++; const y = T.gridH(p.x, p.z), L = ms.map((m, j) => { const e = new THREE.Sprite(m); e.scale.setScalar(9 + j * 6); g.add(e); return e; }), f = R() * 6; let t = f; mueve.push(dt => { t += dt; L.forEach((e, j) => { const h = j ? ((j + t * .22) % 5) + .6 : 0; e.position.set(p.x + h * h * 1.3, y + 3 + h * 10, p.z + Math.sin(t * .4 + j) * 1.5); if (j) e.scale.setScalar(9 + h * 7); }); }); mueve.at(-1)(0); } }
-  for (let k = 0; k < 60; k++) paseo.push([T.start - 6 + (R() * 24 | 0), (R() < .5 ? -1 : 1) * (HW + 3.8 + R() * 3)]); if (!T.L) for (let k = 0; k < 50; k++) paseo.push([T.finish - 8 + (R() * 24 | 0), (R() < .5 ? -1 : 1) * (HW + 3.8 + R() * 3)]);
+  const RG = rng(T.n * 17 + 5); for (let k = 0; k < 60; k++) paseo.push([T.start - 6 + (RG() * 24 | 0), (RG() < .5 ? -1 : 1) * (HW + 3.8 + RG() * 3)]); if (!T.L) for (let k = 0; k < 50; k++) paseo.push([T.finish - 8 + (RG() * 24 | 0), (RG() < .5 ? -1 : 1) * (HW + 3.8 + RG() * 3)]);
   return dt => { viento.value += dt; for (const f of mueve) f(dt); };
 }

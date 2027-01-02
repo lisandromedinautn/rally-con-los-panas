@@ -1,7 +1,7 @@
 // Generador determinístico de tramos (sin dependencias: corre en Node y en el navegador)
 import { temaDe, BACHES } from './stages.js';
 import { edificar } from './edificios.js';
-export const PIANO = 1.15, TIRA = { mojon: [.06, .035], flecha: [1.1, .1], publi: [1.5, .17], valla: [1.45, .12], fardo: [.6, .2], gomas: [.5, .22], cono: [.12, .015], barril: [.55, .2] }; // [medio ancho, velocidad que se pierde]
+export const PIANO = 1.15, TIRA = { mojon: [.06, .035], flecha: [1.1, .1], publi: [1.5, .17], valla: [1.45, .12], fardo: [.6, .2], gomas: [.5, .22], cono: [.12, .015], barril: [.55, .2], gente: [.2, .05] }; // [medio ancho, velocidad que se pierde]
 // camino de abajo: bordes sin baranda. LAB: desde dónde cae; PISO: dónde corre el camino de abajo; HONDO: cuánto baja. Todo en metros desde el eje
 export const LAB = 8.5, PISO = [17, 26.5], HONDO = 7.5;
 export const DS = 3, HW = 5, CS = 4, FAR = 72, MURO = 14.8; // MURO: guardarraíl de los de F1, en metros desde el eje
@@ -279,7 +279,9 @@ export function buildTrack(st) {
     t.cercaTira = (x, z, fn) => { const a = x >> 3, b = z >> 3; for (let j = b - 1; j <= b + 1; j++) for (let i = a - 1; i <= a + 1; i++) { const Q = H.get(i + ',' + j); if (Q) for (const p of Q) if (!p.caido) fn(p); } };
     // tumba lo que toca un auto en esa pose; devuelve lo que tiró
     t.tumbar = (x, z, yaw, vx, vz) => { let R = null; const s = Math.sin(yaw), c = Math.cos(yaw); t.cercaTira(x, z, p => { const cr = Math.cos(p.rot), sr = Math.sin(p.rot); for (const e of [1.15, -1.15]) { const dx = x + s * e - p.x, dz = z + c * e - p.z, u = Math.max(0, Math.abs(dx * cr - dz * sr) - p.m), w = dx * sr + dz * cr; if (u * u + w * w < .92) { p.caido = { t: 0, vx, vz }; t.nuevos.push(p); (R ||= []).push(p); break; } } }); return R; };
-    t.nuevos = []; t.reponer = () => { for (const p of D) p.caido = null; t.nuevos.length = 0; t.repuesto = (t.repuesto || 0) + 1; };
+    // el público lo planta el mundo al dibujarse: se voltea igual que las demás cosas, y si se rehace el mundo reemplaza al anterior
+    t.gente = []; t.ponerGente = L => { if (t.gente.length) for (const [c, Q] of H) H.set(c, Q.filter(p => p.tipo !== 'gente')); t.gente = L; for (const p of L) { const key = (p.x >> 3) + ',' + (p.z >> 3); Object.assign(p, { tipo: 'gente', m: TIRA.gente[0], f: TIRA.gente[1], caido: null }); if (!H.has(key)) H.set(key, []); H.get(key).push(p); } };
+    t.nuevos = []; t.reponer = () => { for (const p of D) p.caido = null; for (const p of t.gente) p.caido = null; t.nuevos.length = 0; t.repuesto = (t.repuesto || 0) + 1; };
   }
   // pose sobre el camino
   // lo que frena de verdad al auto: el guardarraíl en los de F1, y en los otros circuitos las tribunas de la recta (cajas con el frente en x,z)
