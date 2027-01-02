@@ -2,10 +2,10 @@
 import { nuevoAuto, paso, piloto, reubicar, rebufo, ventaja, PASO } from './physics.js';
 import { DS } from './track.js';
 import { puntosDe, penas, PENA, reglasCopa } from './reglas.js';
-import { TRAMOS, tramoPorId, claveRec, conReglas, BACHES, N_AUTOS, colorSin } from './stages.js';
+import { TRAMOS, tramoPorId, claveRec, conReglas, sinCopa, BACHES, N_AUTOS, colorSin } from './stages.js';
 const NOM = ['Tano', 'Colo', 'Vasco', 'Rusa', 'Pampa'], HAB = [[.3, .36, .42, .48, .54], [.46, .53, .6, .67, .74], [.8, .9, 1, 1.1, 1.2]], DIF = ['fácil', 'normal', 'difícil'];
 export function crearSolo({ R, yo, lee, guarda, pista }) {
-  const cfg = { tramo: TRAMOS[0].id, choques: true, dif: lee('dif', 1), rebufo: true, ventaja: false, vueltas: 3, baches: BACHES, ...lee('reglas', {}) }, elegir = id => { cfg.tramo = conReglas(id, cfg); }; let C = null, copa = null, li = false, camp = lee('scamp', {}), timers = [];
+  const cfg = { tramo: TRAMOS[0].id, choques: true, dif: lee('dif', 1), rebufo: true, ventaja: false, vueltas: 3, baches: BACHES, ...lee('reglas', {}) }, elegir = id => { cfg.tramo = conReglas(id, copa ? cfg : sinCopa(cfg)); }; let C = null, copa = null, li = false, camp = lee('scamp', {}), timers = [];
   const bots = () => NOM.map((n, i) => ({ id: i + 2, n, c: colorSin(yo.c + 1 + i * 2), a: (yo.a + 1 + i) % N_AUTOS, l: [0, 5, 0, 1, 8][i] }));
   const orden = () => Object.values(camp).sort((a, b) => b.pts - a.pts), recs = t => lee('srec.' + claveRec(t), []);
   const tablaCopa = () => Object.entries(copa.tabla).map(([id, x]) => ({ id: +id, ...x })).sort((a, b) => b.pts - a.pts || b.v - a.v);
@@ -24,7 +24,7 @@ export function crearSolo({ R, yo, lee, guarda, pista }) {
   function terminar() {
     if (!C) return; const c = C, J = [{ id: 1, n: yo.n, c: yo.c }, ...bots()].map(j => ({ ...j, ms: c.ms[j.id] || 0, pen: c.pen[j.id] || 0, vr: c.v[j.id] || 0 })).sort((a, b) => (a.ms || 1e12) - (b.ms || 1e12));
     const filas = J.map((j, i) => { const pts = j.ms ? puntosDe(i, copa && copa.i === copa.tramos.length - 1, copa?.pts, copa?.extra) : 0, k = camp[j.id] ||= { n: j.n, pts: 0 }; k.n = j.n; k.pts += pts; return { ...j, pts, rec: j.id === 1 && c.rec }; });
-    guarda('scamp', camp); cancelar(); let final = null; if (copa) { filas.forEach((f, i) => { const k = copa.tabla[f.id] ||= { n: f.n, pts: 0, v: 0 }; k.n = f.n; k.pts += f.pts; if (f.ms && !i) k.v++; }); copa.gan.push(filas[0].ms ? filas[0].n : ''); copa.ult = { tramo: c.tramo, filas }; copa.i++; if (copa.i >= copa.tramos.length) { final = { tabla: tablaCopa(), tramos: copa.tramos, gan: copa.gan }; copa = null; } else elegir(copa.tramos[copa.i]); }
+    guarda('scamp', camp); cancelar(); let final = null; if (copa) { filas.forEach((f, i) => { const k = copa.tabla[f.id] ||= { n: f.n, pts: 0, v: 0 }; k.n = f.n; k.pts += f.pts; if (f.ms && !i) k.v++; }); copa.gan.push(filas[0].ms ? filas[0].n : ''); copa.ult = { tramo: c.tramo, filas }; copa.i++; if (copa.i >= copa.tramos.length) { final = { tabla: tablaCopa(), tramos: copa.tramos, gan: copa.gan }; copa = null; elegir(cfg.tramo); } else elegir(copa.tramos[copa.i]); }
     li = false; R.resultados({ tramo: c.tramo, filas, copa: !!copa, final }); sala();
   }
   return {
@@ -37,7 +37,7 @@ export function crearSolo({ R, yo, lee, guarda, pista }) {
     pausa(ms) { if (C) { C.t0 += ms; } },
     tx(m) {
       if (m.t === 'hola') { R.bienvenida({ id: 1, ip: [] }); sala(); }
-      else if (m.t === 'cfg') { if (m.tramo && tramoPorId(m.tramo) && !copa) cfg.tramo = m.tramo; for (const k of ['rebufo', 'ventaja', 'vueltas', 'baches']) if (k in m) cfg[k] = m[k]; guarda('reglas', { rebufo: cfg.rebufo, ventaja: cfg.ventaja, vueltas: cfg.vueltas, baches: cfg.baches }); elegir(cfg.tramo); if ('choques' in m) { cfg.dif = (cfg.dif + 1) % 3; guarda('dif', cfg.dif); } sala(); }
+      else if (m.t === 'cfg') { if (m.tramo && tramoPorId(m.tramo) && !copa) cfg.tramo = m.tramo; for (const k of ['rebufo', 'ventaja', 'vueltas', 'baches']) if (k in m && (k !== 'baches' || copa)) cfg[k] = m[k]; guarda('reglas', { rebufo: cfg.rebufo, ventaja: cfg.ventaja, vueltas: cfg.vueltas, baches: cfg.baches }); elegir(cfg.tramo); if ('choques' in m) { cfg.dif = (cfg.dif + 1) % 3; guarda('dif', cfg.dif); } sala(); }
       else if (m.t === 'largar') {
         cancelar(); const t0 = performance.now() + 4500, G = { 1: 5 }, B = bots(); B.forEach((b, i) => G[b.id] = 4 - i); C = { tramo: cfg.tramo, t0, ms: {}, pen: {}, v: {}, r: {}, k: '', b: [], T: null, rebufo: cfg.rebufo, ventaja: cfg.ventaja };
         R.largada({ n: 1, tramo: cfg.tramo, t0, choques: true, rebufo: cfg.rebufo, ventaja: cfg.ventaja, grilla: G }); C.T = pista(); C.t0 = performance.now() + 4000; R.hora(C.t0);
@@ -46,7 +46,7 @@ export function crearSolo({ R, yo, lee, guarda, pista }) {
       else if (m.t === 'marca' && C) { C.r[1] = m.r; if (!m.r) delete C.r[1]; if (m.v && (!C.v[1] || m.v < C.v[1])) C.v[1] = m.v; marcas(); }
       else if (m.t === 'fin' && C) { C.pen[1] = penas(m.r); m = { ...m, ms: m.ms + C.pen[1] }; C.ms[1] = m.ms; C.rec = !C.ventaja && record(C.tramo, m.ms); R.llego({ id: 1, name: yo.n, ms: m.ms, puesto: puesto(m.ms), rec: C.rec, cierre: 0 }); timers.push(setTimeout(() => { if (!C) return; for (const b of C.b) avanzar(b, m.ms + 90000); terminar(); }, 4500)); }
       else if (m.t === 'copa' && !C) { copa = { tramos: m.tramos, ...reglasCopa(m), i: 0, gan: [], ult: null, tabla: {} }; elegir(m.tramos[0]); sala(); }
-      else if (m.t === 'copafin') { copa = null; sala(); }
+      else if (m.t === 'copafin') { copa = null; elegir(cfg.tramo); sala(); }
       else if (m.t === 'listo' && copa && !C) this.tx({ t: 'largar' });
       else if ((m.t === 'abandono' || m.t === 'cortar') && copa && C?.T) { for (const b of C.b) avanzar(b, performance.now() - C.t0 + 300000); terminar(); }
       else if (m.t === 'abandono' || m.t === 'cortar') { cancelar(); sala(); }

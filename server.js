@@ -1,6 +1,6 @@
 import http from 'node:http'; import zlib from 'node:zlib'; import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { TRAMOS, tramoPorId, claveRec, conReglas, valeB, BACHES, MAXV, N_AUTOS, N_COLORES, N_LLANTAS, TRAZADO } from './public/js/stages.js';
+import { TRAMOS, tramoPorId, claveRec, conReglas, sinCopa, valeB, BACHES, MAXV, N_AUTOS, N_COLORES, N_LLANTAS, TRAZADO } from './public/js/stages.js';
 import { buildTrack } from './public/js/track.js';
 import { Grabador, resumen } from './public/js/replay.js';
 import { puntosDe, penas, MAXF, reglasCopa } from './public/js/reglas.js';
@@ -100,10 +100,10 @@ const VER = (() => { const h = crypto.createHash('sha1'); for (const d of [PUB, 
 const J = new Map(); // id -> jugador
 const AFUERA = 5 * 60000, sacados = new Map(); // clave -> hasta cuándo no puede volver a entrar
 const chau = (ws, k) => { ws.send(JSON.stringify({ t: 'sacado', min: Math.ceil((sacados.get(k) - Date.now()) / 60000) })); ws.close(); setTimeout(() => ws.terminate(), 1500); };
-let sig = 1, host = 0, cfg = { tramo: TRAMOS[0].id, choques: true, rebufo: true, ventaja: false, vueltas: 3, baches: BACHES }, carrera = null, nCarrera = 0;
+let sig = 1, host = 0, cfg = { tramo: TRAMOS[0].id, choques: true, rebufo: true, ventaja: false, vueltas: 3, baches: BACHES }, carrera = null, nCarrera = 0, copa = null;
 // Reglas de la carrera: las cambia el que dirige y quedan guardadas
-const siNo = ['choques', 'rebufo', 'ventaja'], valeV = v => Number.isInteger(v) && v >= 1 && v <= MAXV, elegir = id => { cfg.tramo = conReglas(id, cfg); };
-function reglas(m) { for (const k of siNo) if (typeof m?.[k] === 'boolean') cfg[k] = m[k]; if (valeV(m?.vueltas)) cfg.vueltas = m.vueltas; if (valeB(m?.baches)) cfg.baches = m.baches; elegir(cfg.tramo); }
+const siNo = ['choques', 'rebufo', 'ventaja'], valeV = v => Number.isInteger(v) && v >= 1 && v <= MAXV, elegir = id => { cfg.tramo = conReglas(id, copa ? cfg : sinCopa(cfg)); };
+function reglas(m) { for (const k of siNo) if (typeof m?.[k] === 'boolean') cfg[k] = m[k]; if (valeV(m?.vueltas)) cfg.vueltas = m.vueltas; if (valeB(m?.baches) && (copa || m === db.reglas)) cfg.baches = m.baches; elegir(cfg.tramo); }
 reglas(db.reglas);
 const largos = new Map(), largo = id => { if (!largos.has(id)) { if (largos.size > 200) largos.clear(); largos.set(id, buildTrack(tramoPorId(id)).len); } return largos.get(id); };
 const manda = (j, m) => { if (j.ws.readyState === 1) j.ws.send(typeof m === 'string' ? m : JSON.stringify(m)); };
@@ -111,7 +111,7 @@ const todos = m => { const s = JSON.stringify(m); for (const j of J.values()) ma
 const limpio = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n);
 const campeonato = () => Object.values(db.camp).sort((a, b) => b.pts - a.pts || b.v - a.v).slice(0, 20).map(c => ({ n: c.n, pts: c.pts, v: c.v }));
 // Campeonato armado de antemano: hasta MAXF tramos seguidos, con tabla y puntaje propios. Larga solo cuando todos marcaron LISTO
-const fijo = t => TRAMOS.some(x => x.id === t), ordenar = o => Object.entries(o).sort((a, b) => b[1].pts - a[1].pts || b[1].v - a[1].v); let copa = null;
+const fijo = t => TRAMOS.some(x => x.id === t), ordenar = o => Object.entries(o).sort((a, b) => b[1].pts - a[1].pts || b[1].v - a[1].v);
 { const c = db.copa; if (c && Array.isArray(c.tramos) && c.tramos.length > 0 && c.tramos.length <= MAXF && c.tramos.every(fijo) && c.i >= 0 && c.i < c.tramos.length && Object.values(reglasCopa(c)).every(Boolean) && c.tabla) { copa = c; elegir(c.tramos[c.i]); } }
 const tablaCopa = c => ordenar(c.tabla).map(([k, x]) => ({ id: [...J.values()].find(j => j.k === k)?.id || 0, n: x.n, pts: x.pts, v: x.v }));
 const verCopa = () => copa && { tramos: copa.tramos, i: copa.i, gan: copa.gan, ult: copa.ult, tabla: tablaCopa(copa), ...reglasCopa(copa) };
@@ -165,7 +165,7 @@ function terminar() {
   if (copa && c.copa === copa) {
     ps.forEach((p, i) => { const k = copa.tabla[p.j.k] ||= { n: p.j.n, pts: 0, v: 0 }; k.n = p.j.n; k.pts += filas[i].pts; if (p.ms && i === 0) k.v++; });
     copa.gan.push(ps[0]?.ms ? ps[0].j.n : ''); copa.ult = { tramo: c.tramo, rep, filas }; copa.i++;
-    if (copa.i >= copa.tramos.length) { final = { tabla: tablaCopa(copa), tramos: copa.tramos, gan: copa.gan }; guardarCopa(null); } else elegir(copa.tramos[copa.i]);
+    if (copa.i >= copa.tramos.length) { final = { tabla: tablaCopa(copa), tramos: copa.tramos, gan: copa.gan }; guardarCopa(null); elegir(cfg.tramo); } else elegir(copa.tramos[copa.i]);
   }
   guardar(); sala(); todos({ t: 'resultados', rep, tramo: c.tramo, filas, camp: campeonato(), copa: !!copa, final });
 }
@@ -191,8 +191,8 @@ wss.on('connection', ws => {
       case 'p': if (!Array.isArray(m.d) || m.d.length < 9 || m.d.length > 10 || !m.d.every(Number.isFinite)) break; j.pos = m.d.slice(0, 9); j.posT = Date.now(); if (p && Math.hypot(m.d[0] - p.mx, m.d[2] - p.mz) > 3) { p.mx = m.d[0]; p.mz = m.d[2]; p.mt = Math.max(Date.now(), carrera.t0); p.aviso = false; } if (p && m.d.length === 10) { const [x, y, z, yaw, vf, st, , prog, fl, t] = m.d; if (t <= Date.now() - carrera.t0 + 2000 && (!p.ms || t < p.ms - p.pen + 4500)) carrera.g.muestra(j.id, t, x, y, z, yaw, vf, st, prog, fl & 7); } break;
       case 'cfg': if (j.id !== host || carrera) break; if (!copa && typeof m.tramo === 'string' && tramoPorId(m.tramo)) cfg.tramo = m.tramo; reglas(m); db.reglas = { choques: cfg.choques, rebufo: cfg.rebufo, ventaja: cfg.ventaja, vueltas: cfg.vueltas, baches: cfg.baches }; guardar(); sala(); break;
       case 'largar': if (j.id === host && !carrera) largar(); break;
-      case 'copa': if (j.id !== host || carrera || copa || !Array.isArray(m.tramos) || !m.tramos.length || m.tramos.length > MAXF || !m.tramos.every(fijo) || !Object.values(reglasCopa(m)).every(Boolean)) break; desmarcar(); elegir(m.tramos[0]); guardarCopa({ tramos: m.tramos, ...reglasCopa(m), i: 0, gan: [], ult: null, tabla: {} }); sala(); break;
-      case 'copafin': if (j.id !== host || !copa) break; guardarCopa(null); desmarcar(); todos({ t: 'chat', n: '', m: j.n + ' canceló el campeonato' }); sala(); break;
+      case 'copa': if (j.id !== host || carrera || copa || !Array.isArray(m.tramos) || !m.tramos.length || m.tramos.length > MAXF || !m.tramos.every(fijo) || !Object.values(reglasCopa(m)).every(Boolean)) break; desmarcar(); guardarCopa({ tramos: m.tramos, ...reglasCopa(m), i: 0, gan: [], ult: null, tabla: {} }); elegir(m.tramos[0]); sala(); break;
+      case 'copafin': if (j.id !== host || !copa) break; guardarCopa(null); elegir(cfg.tramo); desmarcar(); todos({ t: 'chat', n: '', m: j.n + ' canceló el campeonato' }); sala(); break;
       case 'listo': if (!copa || carrera) break; j.listo = m.v !== false; if (j.listo) j.esp = false; sala(); siListos(); break;
       case 'pausa': if (!copa || carrera || !!m.v === !!resto || m.v && !plazo) break; if (m.v) { resto = Math.max(1, plazo - Date.now()); plazo = 0; } else { plazo = Date.now() + Math.max(resto, Math.min(PLAZO, 10000)); resto = 0; } todos({ t: 'chat', n: '', m: j.n + (m.v ? ' puso en pausa la cuenta para largar' : ' reanudó la cuenta para largar') }); sala(); siListos(); break;
       case 'esp': if (p && !p.listo) break; if (!!j.esp !== !!m.v) aMirar(j, !!m.v); sala(); siListos(); break;

@@ -158,7 +158,7 @@ El que dirige cambia vueltas, baches, choques, rebufo y ventaja con el botón **
 
 - Volver a la pista suma 5 segundos, con R, con el botón o cuando el juego te devuelve solo por alejarte del camino.
 - En los circuitos se dan 3 vueltas, o las que elija el que dirige (de 1 a 10). Cada cantidad de vueltas tiene sus récords. Al pasar por la meta aparece el tiempo de esa vuelta; el récord es de la carrera entera.
-- Baches: un slider va de 0 a 40 por tramo (por vuelta en los circuitos); si no se toca son 2. Cada cantidad tiene sus récords.
+- Baches: un slider va de 0 a 40 por tramo (por vuelta en los circuitos); si no se toca son 2. Se elige solo en campeonato (botón **Reglas** del campeonato); la práctica y las carreras sueltas van siempre con 2. Cada cantidad tiene sus récords.
 - En la tabla de posiciones, el reloj marca quién tiene la vuelta más rápida del circuito y el triángulo a los que tienen penalización (con el número si es más de una).
 - Después de volver a la pista el auto queda fantasma: transparente y sin choques con otros autos, hasta que retoma velocidad y no tiene a nadie encima.
 - Los pianos y las cosas del costado (carteles, conos, fardos, gomas, vallas) frenan: lo que se choca se cae y vuelve a su lugar en la próxima carrera.

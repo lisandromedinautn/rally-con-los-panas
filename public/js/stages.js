@@ -268,6 +268,8 @@ export function conVueltas(id, n) { const b = baseDe(id), t = TRAMOS.find(t => t
 // "f1-caracol~b12" = con 12 baches (en los circuitos, por vuelta), también aparte. Sin nada son BACHES. Con las dos cosas: "gp-monza~5~b12"
 export const BACHES = 2, MAXB = 40, valeB = n => Number.isInteger(n) && n >= 0 && n <= MAXB;
 export const conReglas = (id, g) => conVueltas(id, g.vueltas) + (valeB(g.baches) && g.baches !== BACHES ? '~b' + g.baches : '');
+// los baches se eligen solo en campeonato: la práctica y las carreras sueltas van siempre con BACHES
+export const sinCopa = g => ({ ...g, baches: BACHES });
 const conV = new Map();
 export function tramoPorId(id) {
   const t = TRAMOS.find(t => t.id === id);

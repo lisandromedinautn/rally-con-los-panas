@@ -238,18 +238,19 @@ function pintarSala() {
 }
 // ---------- reglas de la carrera ----------
 let vueltasV = 0; const plural = (n, t) => n + ' ' + t + (n === 1 ? '' : 's');
-function textoReglas(st) { const g = S.cfg, nb = g.baches ?? BACHES; return [...(st.vueltas ? [plural(st.vueltas, 'vuelta')] : []), nb ? plural(nb, 'bache') : 'sin baches', ...(SOLO ? [] : [g.choques ? 'con choques' : 'sin choques']), g.rebufo ? 'con rebufo' : 'sin rebufo', ...(g.ventaja ? ['ventaja al de atrás'] : [])].join(' · '); }
+function textoReglas(st) { const g = S.cfg, nb = S.copa ? g.baches ?? BACHES : BACHES; return [...(st.vueltas ? [plural(st.vueltas, 'vuelta')] : []), nb ? plural(nb, 'bache') : 'sin baches', ...(SOLO ? [] : [g.choques ? 'con choques' : 'sin choques']), g.rebufo ? 'con rebufo' : 'sin rebufo', ...(g.ventaja ? ['ventaja al de atrás'] : [])].join(' · '); }
 function reglasUI() {
   // el slider no se vuelve a crear en cada cambio de la sala (se cortaría el arrastre), y avisa recién cuando se queda quieto: cada cantidad rehace el tramo
   let espera = 0; const verB = () => { nb.textContent = ib.value === '0' ? 'ninguno' : ib.value; }, nb = el('span'), ib = el('input', { type: 'range', min: 0, max: MAXB, step: 1, ariaLabel: 'Baches en la pista', oninput() { verB(); clearTimeout(espera); espera = setTimeout(() => { espera = 0; tx({ t: 'cfg', baches: +ib.value }); }, 350); } });
   const db = el('div', {}, el('b', {}, 'Baches en la pista: ', nb), el('small', { textContent: `De 0 a ${MAXB} por tramo, o por vuelta en los circuitos. Lo normal son ${BACHES}. Cada cantidad tiene sus récords.` }), ib);
-  const d = el('div', { className: 'regs' }), pinta = () => {
-    const g = S.cfg, puede = S.host === id && !S.corriendo; ib.disabled = !puede; if (!espera) { ib.value = g.baches ?? BACHES; verB(); } const si = (k, t, ex) => el('div', {}, el('b', { textContent: t }), el('small', { textContent: ex }), el('div', { className: 'fila', role: 'group', ariaLabel: t }, ...[[true, 'Sí'], [false, 'No']].map(([v, n]) => { const b = boton(n, () => tx({ t: 'cfg', [k]: v }), g[k] === v ? 'on' : ''); b.disabled = !puede; b.setAttribute('aria-pressed', g[k] === v); return b; })));
+  // los baches se eligen solo en campeonato
+  const cb = el('div', { className: 'regs' }, db), d = el('div', { className: 'regs' }), pinta = () => {
+    const g = S.cfg, puede = S.host === id && !S.corriendo; cb.hidden = !S.copa; ib.disabled = !puede; if (!espera) { ib.value = g.baches ?? BACHES; verB(); } const si = (k, t, ex) => el('div', {}, el('b', { textContent: t }), el('small', { textContent: ex }), el('div', { className: 'fila', role: 'group', ariaLabel: t }, ...[[true, 'Sí'], [false, 'No']].map(([v, n]) => { const b = boton(n, () => tx({ t: 'cfg', [k]: v }), g[k] === v ? 'on' : ''); b.disabled = !puede; b.setAttribute('aria-pressed', g[k] === v); return b; })));
     d.replaceChildren(...(puede ? [] : [el('p', { textContent: S.corriendo ? 'Se pueden cambiar cuando termine la carrera.' : 'Las cambia el que dirige.' })]),
       el('div', {}, el('b', { textContent: 'Vueltas en los circuitos' }), el('small', { textContent: 'Los tramos de rally se corren una sola vez. Cada cantidad de vueltas tiene sus récords.' }), el('div', { className: 'fila cuantas', role: 'group', ariaLabel: 'Vueltas en los circuitos' }, ...Array.from({ length: MAXV }, (_, i) => { const b = boton(i + 1, () => tx({ t: 'cfg', vueltas: i + 1 }), g.vueltas === i + 1 ? 'on' : ''); b.disabled = !puede; b.setAttribute('aria-pressed', g.vueltas === i + 1); return b; }))),
       ...(SOLO ? [] : [si('choques', 'Choques', 'Los autos se golpean entre ellos.')]), si('rebufo', 'Rebufo', 'Ir pegado atrás de otro da más velocidad.'),
       si('ventaja', 'Ventaja al de atrás', 'Cuanto más atrás vas, más empuja el motor: el 5º va más rápido que el 4º, el 4º que el 3º, y así hasta el 1º, que no recibe nada. Con esto no se marcan récords.'));
-  }; pinta(); modal(el('h3', { textContent: 'Reglas de la carrera' }), d, el('div', { className: 'regs' }, db), boton('Listo', cerrarModal, 'pri abajo')); vivo = pinta;
+  }; pinta(); modal(el('h3', { textContent: 'Reglas de la carrera' }), d, cb, boton('Listo', cerrarModal, 'pri abajo')); vivo = pinta;
 }
 // ---------- rocola ----------
 let RO = { pend: [], lista: [], paso: '' }, avisoRo = ''; const nombreRo = () => { const n = S?.host === id ? RO.pend.length : 0; return 'Rocola' + (n ? ` (${n})` : ''); };
