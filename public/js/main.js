@@ -2,7 +2,8 @@ import * as THREE from '../lib/three.module.js';
 import { PENA, PUNTOS, POWER, MAXF, listaPuntos } from './reglas.js';
 import { temaDe, FECHAS, TRAMOS, tramoPorId, claveRec, baseDe, MAXV, MAXB, BACHES, N_AUTOS, N_COLORES, N_LLANTAS, colorSin } from './stages.js';
 import { buildTrack, trazado, DS, HW } from './track.js';
-import { nuevoAuto, paso, piloto, reubicar, choque, rebufo, ventaja, PASO } from './physics.js';
+import { nuevoAuto, paso, piloto, reubicar, choque, rebufo, ventaja, danar, PASO } from './physics.js';
+import { crearRestos } from './danos.js';
 import { crearMundo, dirDe } from './world.js';
 import { crearSol, calidadSombras, moverSol } from './luces.js';
 import { crearPiloto, animarPiloto } from './pilotos.js';
@@ -41,6 +42,7 @@ addEventListener('resize', tam);
 function bocanada() { const q = document.createElement('canvas'); q.width = q.height = 128; const x = q.getContext('2d'); let s = 9; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 34; i++) { const a = r() * 6.28, d = r() * 30, R = 16 + r() * 16, X = 64 + Math.cos(a) * d, Y = 64 + Math.sin(a) * d, g = x.createRadialGradient(X, Y, 0, X, Y, R), v = 225 + r() * 30 | 0; g.addColorStop(0, `rgba(${v},${v},${v},.2)`); g.addColorStop(1, `rgba(${v},${v},${v},0)`); x.fillStyle = g; x.fillRect(0, 0, 128, 128); } const t = new THREE.CanvasTexture(q); t.colorSpace = THREE.SRGBColorSpace; return t; }
 const NP = 170, polvo = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.7, 1.7), new THREE.MeshBasicMaterial({ map: bocanada(), transparent: true, opacity: .85, depthWrite: false }), NP), pp = Array.from({ length: NP }, () => ({ t: 9, v: 1 })), mz = new THREE.Matrix4(); let ip = 0; polvo.frustumCulled = false; esc.add(polvo);
 const colP = new THREE.Color(1, 1, 1), colA = new THREE.Color(); function echar(x, y, z, vx, vz, s, gota) { const p = pp[ip = (ip + 1) % NP]; Object.assign(p, { x, y, z, vx: vx + (Math.random() - .5) * 2, vz: vz + (Math.random() - .5) * 2, vy: .8 + Math.random() * 1.6, s: s * (.7 + Math.random() * .7), t: 0, v: .55 + Math.random() * .45 }); if (gota) p.vy += 1.6 + Math.random() * 1.8; polvo.setColorAt(ip, gota ? colA : colP); polvo.instanceColor.needsUpdate = true; }
+const restos = crearRestos({ esc, cam, pista: () => T, nube: polvo.material.map }), banderas = () => (inp.brake ? 1 : 0) | (c.suelo ? 0 : 2) | (fan ? 4 : 0) | c.dan << 3; // freno, en el aire, fantasma y daño
 // agua o hielo que levanta un auto al pasar por un charco; o.moj recuerda el último para que suene una sola vez
 function mojar(o, dt, fuerte) { const v = Math.abs(o.vf); if (v < 4 || !T.pisa) return; const q = T.nearest(o.x, o.z, {}).i, p = q < 0 ? null : T.pisa(o.x, o.z, o.yaw, q); if (!p || p.tipo === 'bache') { o.moj = null; return; } if (o.moj !== p) { o.moj = p; if (fuerte && p.tipo === 'charco') A.salpicar(v); } if (p.tipo !== 'charco' || !dt) return; const s = Math.sin(o.yaw), k = Math.cos(o.yaw); for (let i = 0; i < 4; i++) if (Math.random() < dt * 34) { const l = Math.random() < .5 ? 1 : -1; echar(o.x + s * 1.2 + k * l, (o.py ?? o.y) + .2, o.z + k * 1.2 - s * l, k * l * (2 + v * .13) + s * v * .3, -s * l * (2 + v * .13) + k * v * .3, .2 + v * .007, true); } }
 function animarPolvo(dt) { pp.forEach((p, i) => { p.t += dt; const f = p.t / p.v; if (f < 1) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const k = p.s * .9 * Math.sin(Math.min(1, f * 1.1 + .15) * Math.PI) * (1 + f); mz.makeRotationFromQuaternion(qp.setFromAxisAngle(ejeZ, i * 1.7 + p.t * (i % 2 ? .6 : -.6)).premultiply(cam.quaternion)); mz.scale(tv.set(k, k, k)); mz.setPosition(p.x, p.y, p.z); } else mz.makeScale(0, 0, 0); polvo.setMatrixAt(i, mz); }); polvo.instanceMatrix.needsUpdate = true; }
@@ -104,7 +106,7 @@ function animarClima(dt, t) { if (!nieve.visible) return; const p = cam.position
 const NH = 700, hp = new Float32Array(NH * 18), hg = new THREE.BufferGeometry(), hm = new THREE.MeshBasicMaterial({ color: 0x1a120c, transparent: true, opacity: .34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }), huellas = new THREE.Mesh(hg, hm); hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); huellas.frustumCulled = false; esc.add(huellas); let ih = 0; const hu = [null, null];
 function borrarHuellas() { hp.fill(0); hg.attributes.position.needsUpdate = true; hu[0] = hu[1] = null; }
 function marcar() { const s = Math.sin(c.yaw), k = Math.cos(c.yaw), on = c.suelo && !c.fuera && fase === 'corre' && Math.hypot(c.vf, c.vl) > 5 && (Math.abs(c.vl) > 2.4 || inp.hb || (inp.brake && c.vf > 9)); [.76, -.76].forEach((l, i) => { if (!on) { hu[i] = null; return; } const x = c.x - s * 1.28 + k * l, z = c.z - k * 1.28 - s * l, a = hu[i]; if (a && Math.hypot(a.x - x, a.z - z) < .35) return; const v = Math.atan2(c.vx, c.vz), px = Math.cos(v) * .11, pz = -Math.sin(v) * .11, y = T.height(x, z) + .07, b = { x, z, A: [x + px, y, z + pz], B: [x - px, y, z - pz] }; if (a && Math.hypot(a.x - x, a.z - z) < 3) { hp.set([...a.A, ...b.A, ...a.B, ...a.B, ...b.A, ...b.B], ih * 18); ih = (ih + 1) % NH; hg.attributes.position.needsUpdate = true; } hu[i] = b; }); }
-function ponerMio(p) { if (mio) { esc.remove(mio); mio.liberar(); } mio = crearAuto(yo.a, yo.c, yo.n || 'RALLY', yo.num || (id % 99) || 1, true, yo.l); mio.rotation.order = 'YXZ'; esc.add(mio); c = nuevoAuto(p); c.idx = c.prog = T.primero(T.nearest(c.x, c.z, {}).i); }
+function ponerMio(p) { if (mio) { restos.olvidar(mio); esc.remove(mio); mio.liberar(); } mio = crearAuto(yo.a, yo.c, yo.n || 'RALLY', yo.num || (id % 99) || 1, true, yo.l); mio.rotation.order = 'YXZ'; esc.add(mio); c = nuevoAuto(p); c.idx = c.prog = T.primero(T.nearest(c.x, c.z, {}).i); }
 // el piloto del auto elegido, parado al lado mientras se está en el menú o en el garaje
 let pil = null; function pilotoAlLado(o, dt) {
   const k = yo.a + '.' + yo.c; if (pil && (fase !== 'menu' || pil.k !== k)) { esc.remove(pil.p.g); pil.p.liberar(); pil = null; } if (fase !== 'menu' || BOT) return;
@@ -112,7 +114,7 @@ let pil = null; function pilotoAlLado(o, dt) {
   const m = Math.atan2(cam.position.x - x, cam.position.z - z) - g.rotation.y; pil.t += dt; animarPiloto(pil.p, pil.t, { posa: 1, mira: lim(Math.atan2(Math.sin(m), Math.cos(m)), -.9, .9) }, dt);
 }
 const PIL = [1.62, -2.3, .62], MED = [.3, -.62]; // a cuánto del centro del auto: costado, adelante y giro. MED: hacia dónde se corre el centro de la cámara para que entren los dos
-function sacarOtros() { sacarFants(); for (const o of otros.values()) { esc.remove(o.g); o.g.liberar(); } otros.clear(); }
+function sacarOtros() { restos.limpiar(); sacarFants(); for (const o of otros.values()) { esc.remove(o.g); o.g.liberar(); } otros.clear(); }
 
 // ---------- red ----------
 let ws = null, off = 0, mejor = 1e9; const tx = m => { if (solo) return solo.tx(m); if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
@@ -325,7 +327,7 @@ addEventListener('keydown', e => {
   if (HL) { if (!e.repeat && fase === 'replay' && ['Space', 'Enter'].includes(e.code)) { e.preventDefault(); saltarHL(); } return; }
   if (fase === 'replay') { if (!escribe(e) && !e.ctrlKey && !e.metaKey) teclaReplay(e); return; }
   if (escribe(e) || fase === 'menu' || pausa) return; const k = MAPA[e.code]; if (k) { if (toca) tactil(false); K[k] = 1; e.preventDefault(); }
-  if (e.repeat) return; if (e.code === 'KeyR') volver(); if (e.code === 'KeyC') camara(); if (e.code === 'KeyX') conEspejo(); if (fase === 'fin' && (k === 'izq' || k === 'der')) verA += k === 'der' ? 1 : -1;
+  if (e.repeat) return; if (e.code === 'KeyR') volver(); if (e.code === 'KeyB' && Q.has('danos') && fase === 'corre') { const z = [2, 0, 3, 1][(c.pru = (c.pru || 0) + 1) - 1 & 3], n = c.pru > 4 ? 2 : 1; c.dan = c.pru > 8 ? (c.pru = 0) : c.dan & ~(3 << z * 2) | n << z * 2; A.golpe(9); sacudon = .3; } /* con ?danos en la dirección, la B rompe el auto de a poco, para probar */ if (e.code === 'KeyC') camara(); if (e.code === 'KeyX') conEspejo(); if (fase === 'fin' && (k === 'izq' || k === 'der')) verA += k === 'der' ? 1 : -1;
 });
 addEventListener('keyup', e => { const k = MAPA[e.code]; if (k) K[k] = 0; }); addEventListener('blur', () => { for (const k in K) K[k] = 0; });
 const conPena = p => p ? ` (+${p / 1000} s)` : '';
@@ -382,9 +384,10 @@ function simular(now) {
     if (fan && (fase === 'fin' || simT - ultV > 2000 && c.vf > 8 && ![...otros.values()].some(o => o.p && !o.ms && Math.hypot(o.x - c.x, o.z - c.z) < 5.5))) fan = false;
     if (choques && modo === 'carrera' && fase !== 'fin') for (const o of otros.values()) if (o.p && !o.ms) {
       if (fan || o.p.fl & 4) { o.libre = true; continue; } if (o.libre) { if (Math.hypot(o.x - c.x, o.z - c.z) < 5) continue; o.libre = false; } if (Math.abs(o.x - c.x) + Math.abs(o.z - c.z) >= 9) continue;
-      const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), ox = fx * o.vf, oz = fz * o.vf, a = [c.x, c.z, c.vx, c.vz]; c.vx -= ox; c.vz -= oz; let F = 0; for (const d of [1.15, -1.15]) F = Math.max(F, choque(c, o.x + fx * d, o.z + fz * d, .88, .1)); c.vx += ox; c.vz += oz;
-      c.x = a[0] + (c.x - a[0]) * .6; c.z = a[1] + (c.z - a[1]) * .6; c.vx = a[2] + (c.vx - a[2]) * .6; c.vz = a[3] + (c.vz - a[3]) * .6; if (F > c.golpe) c.golpe = F;
+      const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), ox = fx * o.vf, oz = fz * o.vf, a = [c.x, c.z, c.vx, c.vz], g0 = [c.gF, c.gx, c.gz]; c.gF = 0; c.vx -= ox; c.vz -= oz; let F = 0; for (const d of [1.15, -1.15]) F = Math.max(F, choque(c, o.x + fx * d, o.z + fz * d, .88, .1)); c.vx += ox; c.vz += oz;
+      c.x = a[0] + (c.x - a[0]) * .6; c.z = a[1] + (c.z - a[1]) * .6; c.vx = a[2] + (c.vx - a[2]) * .6; c.vz = a[3] + (c.vz - a[3]) * .6; if (F > c.golpe) c.golpe = F; c.gF *= .6; /* entre autos el golpe se reparte */ if (F) solo?.golpear(o.id, c.gF, c.gx, c.gz); if (g0[0] >= c.gF) [c.gF, c.gx, c.gz] = g0;
     }
+    if (fase === 'corre' && !fan) danar(c, PASO);
     if (c.tiro) { const v = Math.hypot(c.vx, c.vz), p = c.tiro; A.golpe(2 + p.f * 28 * Math.min(1, v / 20)); sacudon = Math.max(sacudon, Math.min(.42, p.f * 2.2)); for (let i = 0; i < 2 + p.f * 30; i++) echar(p.x, p.y + .6, p.z, c.vx * .4, c.vz * .4, .4); }
     if (c.piano) { if ((dPiano += Math.abs(c.vf) * PASO) > .95) { dPiano = 0; A.golpe(1.3 + Math.abs(c.vf) * .035); sacudon = Math.max(sacudon, Math.min(.075, Math.abs(c.vf) * .003)); } }
     if (c.bache) { A.golpe(2 + c.bache * 3.5); sacudon = Math.min(.45, .1 + c.bache * .22); for (let i = 0; i < 4; i++) echar(c.x, c.y + .2, c.z, 0, 0, .45); }
@@ -408,9 +411,9 @@ function barrer(o, x, z, yaw, vf) { const a = o.bx ?? x, b = o.bz ?? z, d = Math
 function seguir(p, a, e) { const i = Math.max(0, Math.min(T.n - 1, Math.round(p.prog))), lat = (T.px[i] - p.x) * Math.cos(T.hd[i]) - (T.pz[i] - p.z) * Math.sin(T.hd[i]); if (Math.abs(lat) > 7 || p.prog >= T.finish) return null; const s = Math.min(T.n - 1.01, p.prog + p.vf * e / DS), k = s | 0, f = s - k, h = T.hd[k]; return [T.px[k] + (T.px[k + 1] - T.px[k]) * f - Math.cos(h) * lat, T.pz[k] + (T.pz[k + 1] - T.pz[k]) * f + Math.sin(h) * lat, h]; }
 function remotos(dt) {
   const now = srv(); for (const o of otros.values()) {
-    if (!jugador(o.id)) { esc.remove(o.g); o.g.liberar(); otros.delete(o.id); continue; } const p = o.p;
+    if (!jugador(o.id)) { restos.olvidar(o.g); esc.remove(o.g); o.g.liberar(); otros.delete(o.id); continue; } const p = o.p;
     if (p) { const e = Math.max(0, (now - p.ts) / 1000 + .03), a = Math.min(.25, e), ym = p.yaw + p.w * a / 2; let tx = p.x + Math.sin(ym) * p.vf * a, tz = p.z + Math.cos(ym) * p.vf * a, ty0 = p.yaw + p.w * a; if (e > .25 && p.vf > 4 && !o.ms) { const s = seguir(p, a, Math.min(1.2, e)); if (s) [tx, tz, ty0] = s; } const far = Math.hypot(tx - o.x, tz - o.z) > 30, q = far ? 1 : 1 - Math.exp(-13 * dt); if (!far) { o.x += Math.sin(o.yaw) * o.vf * dt; o.z += Math.cos(o.yaw) * o.vf * dt; } o.x += (tx - o.x) * q; o.z += (tz - o.z) * q; const gy = T.height(o.x, o.z), ty = p.fl & 2 ? Math.max(gy, p.y) : gy; o.y = p.fl & 2 ? o.y + (ty - o.y) * q : gy; let d = ty0 - o.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); o.yaw += d * q; o.vf = p.vf; o.steer += (p.steer - o.steer) * q; o.w = p.w; o.prog = p.prog; o.fl = p.fl; }
-    estela(o, dt); mojar(o, dt, false); fantasma(o.g, o.fl & 4 && !o.ms); apoyar(o.g, o.x, o.y, o.z, o.yaw, dt, o.fl & 2); animarAuto(o.g, { vf: o.vf, steer: o.steer, w: o.w, brake: o.fl & 1, gas: 0 }, dt); const D = cam.position.distanceTo(o.g.position), t = o.g.userData.tag; t.visible = D < 160 && D > 5; const e = Math.max(1, D / 16); t.scale.set(2.6 * e, .57 * e, 1); if (Math.abs(o.vf) > 8 && D < 90 && !(o.fl & 2) && T.T.sup !== 'ASFALTO' && Math.random() < dt * 25) echar(o.x - Math.sin(o.yaw) * 1.8, o.y + .2, o.z - Math.cos(o.yaw) * 1.8, 0, 0, .8);
+    estela(o, dt); mojar(o, dt, false); fantasma(o.g, o.fl & 4 && !o.ms); apoyar(o.g, o.x, o.y, o.z, o.yaw, dt, o.fl & 2); animarAuto(o.g, { vf: o.vf, steer: o.steer, w: o.w, brake: o.fl & 1, gas: 0 }, dt); if (p) { const k = (p.fl || 0) >> 3 & 255; restos.ver(o.g, k, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, vf: o.vf, aire: o.fl & 2 }, dt, true); } const D = cam.position.distanceTo(o.g.position), t = o.g.userData.tag; t.visible = D < 160 && D > 5; const e = Math.max(1, D / 16); t.scale.set(2.6 * e, .57 * e, 1); if (Math.abs(o.vf) > 8 && D < 90 && !(o.fl & 2) && T.T.sup !== 'ASFALTO' && Math.random() < dt * 25) echar(o.x - Math.sin(o.yaw) * 1.8, o.y + .2, o.z - Math.cos(o.yaw) * 1.8, 0, 0, .8);
   }
 }
 // ---------- cámara ----------
@@ -474,7 +477,7 @@ let th = 0; function hud(now) {
   if (modo === 'carrera') { const L = [...(mira ? [] : [{ id, n: yo.n, a: yo.a, col: yo.c, prog: c.prog, ms: fin?.ms || 0, vf: c.vf }]), ...otros.values()].sort((a, b) => (a.ms || 1e12) - (b.ms || 1e12) || b.prog - a.prog), p = L[0], rap = rapida(marca.v); $('puestos').replaceChildren(...L.slice(0, 16).map((o, i) => el('li', { className: o.id === (mira ? mirado : id) ? 'yo' : '' }, String(i + 1), punto(o.col, o.a), el('span', { textContent: o.n }), ...signos(+rap === o.id && rap !== null ? marca.v[rap] : 0, o.id === id && !mira ? vueltas : marca.r[o.id]), el('small', { textContent: o.ms ? fmt(o.ms) : i && !p.ms ? `+${((p.prog - o.prog) * DS / Math.max(12, o.vf)).toFixed(1)}` : '' })))); if (cierre && fase !== 'menu') { const q = Math.ceil((cierre - now) / 1000); if (q > 0 && q <= 90 && !$('aviso').textContent) aviso(mira ? `Quedan ${q} s para llegar` : fase === 'fin' ? `Esperando a los demás · ${q} s · ◀ ▶ para mirar` : `Quedan ${q} s para llegar`, 950); } } else $('puestos').replaceChildren(...(fants.length ? fants.map(f => el('li', { className: f.mia ? 'fmio' : 'foro' }, el('span', { textContent: f.n }), el('small', { textContent: fmt(f.ms) }), ...(f.dif !== undefined && fase === 'corre' ? [el('small', { className: f.dif > 0 ? 'peor' : 'mejor', textContent: (f.dif > 0 ? '+' : '−') + (Math.abs(f.dif) / 1000).toFixed(1) })] : []))) : lee('mt.' + claveRec(T.st.id), 0) ? [el('li', {}, 'Tu mejor', el('small', { textContent: fmt(lee('mt.' + claveRec(T.st.id), 0)) }))] : []));
 }
 // ---------- replays ----------
-const Re = crearRepro({ esc, cam, pista: () => T, apoyar, echar, mojar }), VEL = [.25, .5, 1, 2, 4]; let ocultaBarra = false;
+const Re = crearRepro({ restos, esc, cam, pista: () => T, apoyar, echar, mojar }), VEL = [.25, .5, 1, 2, 4]; let ocultaBarra = false;
 async function pedirReplay(rid) { try { const r = await fetch('replays/' + rid); if (!r.ok) throw 0; const d = await r.json(); if (fase === 'menu') abrirReplay(d, rid); } catch { msj('', 'No se pudo abrir ese replay.'); } }
 async function listaReplays() {
   let L = []; if (!SOLO) try { L = await (await fetch('replays/lista.json')).json(); } catch {} const vig = r => r.v === undefined || tramoPorId(r.tramo) && claveRec(r.tramo) === (String(r.tramo).startsWith('azar-') ? r.tramo : r.tramo + '@' + r.v);
@@ -525,7 +528,7 @@ let thr = 0; function cuadroReplay(now, dt) {
 let ant = performance.now(), antV = ant, latidos = 0, sinAviso = 0, envio = 0, lentos = 0, cuadros = 0, tq = 0;
 // un paso de carrera sin dibujar. Lo usa cada cuadro y, si el navegador deja de pedir cuadros, también el latido
 function correr(now) { const d = Math.max(0, Math.min(.1, (now - ant) / 1000)); ant = Math.max(ant, now); entrada(); chupar(d); solo?.ver(c); const ex = simular(now); if (fase !== 'menu') { solo?.cuadro(now); remotos(d); } return ex; }
-function posicion(now) { if (modo !== 'carrera' || now - envio <= 48) return; envio = now; const r = x => Math.round(x * 1000) / 1000; tx({ t: 'p', d: [r(c.x), r(c.y), r(c.z), r(c.yaw), r(c.vf), r(c.steer), r(c.w), r(c.prog), (inp.brake ? 1 : 0) | (c.suelo ? 0 : 2) | (fan ? 4 : 0), Math.round(simT)] }); }
+function posicion(now) { if (modo !== 'carrera' || now - envio <= 48) return; envio = now; const r = x => Math.round(x * 1000) / 1000; tx({ t: 'p', d: [r(c.x), r(c.y), r(c.z), r(c.yaw), r(c.vf), r(c.steer), r(c.w), r(c.prog), banderas(), Math.round(simT)] }); }
 // la imagen se puede congelar con la página viva: el auto sigue por su carril y los demás lo siguen viendo andar
 setInterval(() => { const now = performance.now(); if (now - antV < 120 || document.hidden || !T || !c || mira || (fase !== 'corre' && fase !== 'fin') || (pausa && (SOLO || modo === 'practica'))) return; latidos++; correr(now); if (fase !== 'menu') posicion(now); }, 40);
 function cuadro(now) {
@@ -536,7 +539,7 @@ function cuadro(now) {
   if (mira) { cuadroMira(now, dt); return; }
   if (fase !== 'menu') { ex = correr(now); if (fase === 'menu') return; }
   const vis = { x: c.x + c.vx * ex, y: c.y + (c.suelo ? 0 : c.vy * ex), z: c.z + c.vz * ex, yaw: c.yaw + c.w * ex, vf: c.vf, vx: c.vx, vz: c.vz }; if (c.suelo) vis.y = T.height(vis.x, vis.z);
-  const acel = fase === 'corre'; fantasma(mio, fan); apoyar(mio, vis.x, vis.y, vis.z, vis.yaw, dt, !c.suelo); animarAuto(mio, { vf: c.vf, steer: fase === 'menu' ? .5 : c.steer, w: c.w, brake: acel ? inp.brake : fase === 'fin', gas: acel ? inp.gas : 0 }, dt); mio.userData.cuerpo.visible = true;
+  const acel = fase === 'corre'; fantasma(mio, fan); apoyar(mio, vis.x, vis.y, vis.z, vis.yaw, dt, !c.suelo); animarAuto(mio, { vf: c.vf, steer: fase === 'menu' ? .5 : c.steer, w: c.w, brake: acel ? inp.brake : fase === 'fin', gas: acel ? inp.gas : 0 }, dt); restos.ver(mio, c.dan, { ...vis, aire: !c.suelo }, pausa ? 0 : dt, true); mio.userData.cuerpo.visible = true;
   let foc = vis; if (fase === 'fin' && modo === 'carrera' && now - fin.t > 4000) { const L = [...otros.values()].filter(o => !o.ms && jugador(o.id)?.en); if (L.length) foc = L[((verA % L.length) + L.length) % L.length]; }
   mover(foc, dt); mio.visible = !(aBordo() && fase !== 'fin' && fase !== 'menu');
   if (fase !== 'menu') {
@@ -544,9 +547,9 @@ function cuadro(now) {
     const asf = (T.T.sup === 'ASFALTO' || !!T.adoquin?.(c.near.i)) && !c.fuera, v = Math.abs(c.vf), sl = Math.abs(c.vl); if (c.suelo && (v > 6 || sl > 2)) { const q = (asf ? Math.max(0, sl - 3) * 5 : 14 + v * .7 + sl * 6) * dt; for (let i = 0; i < 3; i++) if (Math.random() < q / 3) { const l = Math.random() < .5 ? .75 : -.75; echar(c.x - Math.sin(c.yaw) * 1.6 + Math.cos(c.yaw) * l, c.y + .15, c.z - Math.cos(c.yaw) * 1.6 - Math.sin(c.yaw) * l, c.vx * .15, c.vz * .15, .34 + Math.min(.3, sl * .035)); } }
     A.motor(c.vf, pausa ? 0 : inp.gas, sl, c.suelo, asf, !(pausa && (SOLO || modo === 'practica')), yo.a, c.reb); vecino(c); if (fants.length) moverFants(dt); hud(now);
     posicion(now);
-    if (gf && !fin && !mira && fase === 'corre') gf.muestra(id, simT, c.x, c.y, c.z, c.yaw, c.vf, c.steer, c.prog, (inp.brake ? 1 : 0) | (c.suelo ? 0 : 2) | (fan ? 4 : 0));
-    if (modo === 'practica' && fase === 'corre' && !SOLO && now - envio > 95) { envio = now; const r = x => Math.round(x * 1000) / 1000; tx({ t: 'pp', d: [Math.round(simT), r(c.x), r(c.y), r(c.z), r(c.yaw), r(c.vf), r(c.steer), r(c.prog), (inp.brake ? 1 : 0) | (c.suelo ? 0 : 2) | (fan ? 4 : 0)] }); }
-    if (grab && (!fin || simT < fin.ms - fin.pen + 3500)) grab.muestra(id, simT, c.x, c.y, c.z, c.yaw, c.vf, c.steer, c.prog, (inp.brake ? 1 : 0) | (c.suelo ? 0 : 2) | (fan ? 4 : 0)); if (grab) for (const o of otros.values()) if (o.p && now >= t0) grab.muestra(o.id, now - t0, o.p.x, o.p.y, o.p.z, o.p.yaw, o.p.vf, o.p.steer, o.p.prog, o.p.fl);
+    if (gf && !fin && !mira && fase === 'corre') gf.muestra(id, simT, c.x, c.y, c.z, c.yaw, c.vf, c.steer, c.prog, banderas());
+    if (modo === 'practica' && fase === 'corre' && !SOLO && now - envio > 95) { envio = now; const r = x => Math.round(x * 1000) / 1000; tx({ t: 'pp', d: [Math.round(simT), r(c.x), r(c.y), r(c.z), r(c.yaw), r(c.vf), r(c.steer), r(c.prog), banderas()] }); }
+    if (grab && (!fin || simT < fin.ms - fin.pen + 3500)) grab.muestra(id, simT, c.x, c.y, c.z, c.yaw, c.vf, c.steer, c.prog, banderas()); if (grab) for (const o of otros.values()) if (o.p && now >= t0) grab.muestra(o.id, now - t0, o.p.x, o.p.y, o.p.z, o.p.yaw, o.p.vf, o.p.steer, o.p.prog, o.p.fl);
   }
   marcar(); final(now, dt, foc, vis);
 }
@@ -567,13 +570,13 @@ function calentar(ep) {
 }
 function final(now, dt, f, vis) {
   pilotoAlLado(vis, dt);
-  animarPolvo(dt); animarClima(dt, now); animarLluvia(dt, f); cam.getWorldDirection(mira3); moverSol(sol, dirSol, f, mira3.x, mira3.z);
+  animarPolvo(dt); restos.cuadro(dt); animarClima(dt, now); animarLluvia(dt, f); cam.getWorldDirection(mira3); moverSol(sol, dirSol, f, mira3.x, mira3.z);
   if (foco.intensity) { const s = Math.sin(vis.yaw), k = Math.cos(vis.yaw); const df = mio.userData.foco || 1.6; /* de dónde sale la luz: más adelante en los de trompa larga */ foco.position.set(vis.x + s * df, vis.y + 1.3, vis.z + k * df); foco.target.position.set(vis.x + s * 22, vis.y - .3 - Math.sin(mio.userData.px || 0) * 18, vis.z + k * 22); }
   const gj = costado.matches && enGaraje(); if (gj) cam.setViewOffset(innerWidth, innerHeight, -innerWidth * .23, 0, innerWidth, innerHeight); else if (cam.view?.enabled) cam.clearViewOffset(); // en el garaje, el auto a la derecha
   W.cosas(dt); ren.info.autoReset = false; ren.info.reset(); const ep = espejo(); if (frio) calentar(ep); W.cielo.position.copy(cam.position); W.cielo.position.y -= 12; W.ver(cam.position, DIST[aj.cal] * vista); ren.render(esc, cam); if (ep) pintarEspejo(ep);
   // si la placa no llega, baja la resolución sola
   cuadros++; if (now - tq > 2000) { const fps = cuadros * 1000 / (now - tq); window.__fps = fps; tq = now; cuadros = 0; lentos = fps < 40 && !document.hidden && (fase === 'corre' || fase === 'replay') ? lentos + 1 : 0; if (lentos >= 2 && pr > .6) { pr = Math.max(.6, pr * .8); lentos = 0; tam(); } else if (lentos === 4 && aj.cal && !avisoLento) { avisoLento = true; aviso('Va lento: en Ajustes poné Gráficos en ' + (aj.cal > 1 ? 'Media' : 'Baja'), 5000); } }
 }
-if (BOT || Q.has('test')) window.__rr = { get e() { return { fase, modo, fan, mira, mirado, x: c?.x, z: c?.z, ven: [...otros.values()].map(o => !!o.g.userData.fan), vf: c?.vf, prog: c?.prog, fin: T?.finish, golpe: ultGolpe, otros: otros.size, caidas: T?.tirables.filter(p => p.caido).length, calls: ren.info.render.calls, tris: ren.info.render.triangles, geos: ren.info.memory.geometries, id, host: S?.host, host_: S?.host === id }; }, tx, Re, abrirReplay, destacados, saltarHL, menu: () => alMenu(), get HL() { return HL; }, get PD() { return PD; }, T: () => T, otros, ren, esc, aj, ir(s) { reubicar(c, T, s); c.prog = s; } };
+if (BOT || Q.has('test')) window.__rr = { get e() { return { fase, modo, fan, mira, mirado, x: c?.x, z: c?.z, ven: [...otros.values()].map(o => !!o.g.userData.fan), vf: c?.vf, prog: c?.prog, fin: T?.finish, golpe: ultGolpe, otros: otros.size, caidas: T?.tirables.filter(p => p.caido).length, calls: ren.info.render.calls, tris: ren.info.render.triangles, geos: ren.info.memory.geometries, id, host: S?.host, host_: S?.host === id }; }, tx, Re, restos, get c() { return c; }, get mio() { return mio; }, get cam() { return cam; }, abrirReplay, destacados, saltarHL, menu: () => alMenu(), get HL() { return HL; }, get PD() { return PD; }, T: () => T, otros, ren, esc, aj, ir(s) { reubicar(c, T, s); c.prog = s; } };
 await Promise.race([Promise.all(['600', '800'].map(w => document.fonts.load(w + ' 20px "Saira Condensed"'))), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 calidad(); cargar(TRAMOS[0].id); ponerMio(T.pose(T.start - 4, 0)); $('carga').hidden = true; conectar(); if (yo.n) $('menu').hidden = false; else garaje(true); requestAnimationFrame(cuadro);

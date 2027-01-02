@@ -8,10 +8,20 @@ const LATERAL = 1.75, VOLANTE = 9, FRENO = 1.35;
 const BASE = 1.6, GRAV = 13, PEGA = 1.35;
 const cl = (v, a, b) => v < a ? a : v > b ? b : v;
 export function nuevoAuto(p) {
-  return { x: p.x, y: p.y, z: p.z, yaw: p.yaw, vx: 0, vz: 0, vy: 0, w: 0, steer: 0, suelo: true, vf: 0, vl: 0, idx: 0, prog: 0, lat: 0, fuera: false, golpe: 0, caida: 0, bache: 0, agua: 0, piano: 0, reb: 0, ven: 0, tiro: null, ult: null, perdido: 0, near: {}, nl: {} };
+  return { x: p.x, y: p.y, z: p.z, yaw: p.yaw, vx: 0, vz: 0, vy: 0, w: 0, steer: 0, suelo: true, vf: 0, vl: 0, idx: 0, prog: 0, lat: 0, fuera: false, golpe: 0, caida: 0, bache: 0, agua: 0, piano: 0, reb: 0, ven: 0, tiro: null, ult: null, perdido: 0, near: {}, nl: {}, dan: 0, pts: [0, 0, 0, 0], gF: 0, gx: 0, gz: 0, gT: 0, ajeno: null };
 }
 export function reubicar(c, T, s) { const p = T.pose(cl(s, 0, T.n - 1), 0); c.x = p.x; c.y = p.y; c.z = p.z; c.yaw = p.yaw; c.vx = c.vz = c.vy = c.w = c.vf = c.vl = 0; c.suelo = true; c.perdido = 0; c.idx = Math.round(s); }
 
+// ---------- daño: solo dibujo, no cambia el manejo ----------
+const anota = (c, F, nx, nz) => { if (F > c.gF) { c.gF = F; c.gx = nx; c.gz = nz; } };
+// Cada golpe suma según la velocidad que se pierde contra el obstáculo (m/s), cada vez más: a 22 km/h un punto, a 64 queda golpeado y a 120 (SECO) pasa de entero a roto de una. Suma en la zona donde pegó (trompa, cola, costado +x, costado -x). LEVE: de ahí para abajo es un roce. Con E1 puntos queda golpeado y con E2, roto
+const LEVE = 3.5, FUERTE = 6, SECO = 120 / 3.6, E1 = 3, E2 = 7;
+export function danar(c, dt) {
+  c.gT -= dt; if (c.ajeno) { anota(c, ...c.ajeno); c.ajeno = null; } const F = c.gF; if (F < LEVE || c.gT > 0) return false; c.gT = .35;
+  const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), f = -(c.gx * fx + c.gz * fz), l = -(c.gx * fz - c.gz * fx), z = Math.abs(f) > Math.abs(l) ? f > 0 ? 0 : 1 : l > 0 ? 2 : 3, P = c.pts;
+  P[z] += F < FUERTE ? .35 : 1 + 6 * ((F - FUERTE) / (SECO - FUERTE)) ** 1.3; const E = P[0] + P[1] + P[2] + P[3], e = E >= E2 ? 2 : E >= E1 ? 1 : 0; if (!e) return false;
+  const mas = P.indexOf(Math.max(...P)); let d = 0; for (let i = 0; i < 4; i++) d |= Math.max(c.dan >> i * 2 & 3, i === mas ? e : P[i] >= 2.2 ? e : P[i] >= .7 ? 1 : 0) << i * 2; const cambio = d !== c.dan; c.dan = d; return cambio;
+}
 export function choque(c, ox, oz, or, rebote) {
   // auto = dos círculos (trompa y cola); devuelve la fuerza del impacto
   let F = 0; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
@@ -20,7 +30,7 @@ export function choque(c, ox, oz, or, rebote) {
     if (d >= R) continue; if (d < 1e-4) { dx = 1; dz = 0; } else { dx /= d; dz /= d; }
     c.x += dx * (R - d); c.z += dz * (R - d);
     const vn = c.vx * dx + c.vz * dz;
-    if (vn < 0) { c.vx -= (1 + rebote) * vn * dx; c.vz -= (1 + rebote) * vn * dz; const lev = e * (fz * dx - fx * dz); c.w = cl(c.w + lev * -vn * .16, -4, 4); F = Math.max(F, -vn); }
+    if (vn < 0) { c.vx -= (1 + rebote) * vn * dx; c.vz -= (1 + rebote) * vn * dz; const lev = e * (fz * dx - fx * dz); c.w = cl(c.w + lev * -vn * .16, -4, 4); F = Math.max(F, -vn); anota(c, -vn, dx, dz); }
   }
   return F;
 }
@@ -32,7 +42,7 @@ function pared(c, fn) {
     const q = fn(c.x + fx * e, c.z + fz * e); if (!q) continue; const [nx, nz, m] = q; c.x += nx * m; c.z += nz * m;
     const vn = c.vx * nx + c.vz * nz; if (vn >= 0) continue;
     const tx = -nz, tz = nx, roce = Math.max(.55, 1 + vn * .035), vt = (c.vx * tx + c.vz * tz) * roce, r = -vn * .25; c.vx = tx * vt + nx * r; c.vz = tz * vt + nz * r;
-    c.w = cl(c.w + e * (fz * nx - fx * nz) * -vn * .16, -4, 4); F = Math.max(F, -vn);
+    c.w = cl(c.w + e * (fz * nx - fx * nz) * -vn * .16, -4, 4); F = Math.max(F, -vn); anota(c, -vn, nx, nz);
   }
   return F;
 }
@@ -101,7 +111,7 @@ export function paso(c, inp, T, dt) {
   if (c.suelo && c.abajo && al < PISO[0] - .5) { const s = Math.sign(near.lat), h = T.hd[near.i], ox = -Math.cos(h) * s, oz = Math.sin(h) * s, va = c.vx * ox + c.vz * oz, q = Math.min(1, hon / 4) * dt, d = va < 0 ? -va * Math.min(1, 7 * q) + 8 * q : va < 9 ? 6 * q : 0; c.vx += ox * d; c.vz += oz * d; }
   if (pz && pz.tipo === 'bache' && c.ult !== pz && v > 7) { const F = Math.min(1, v / 34) * (.55 + pz.r * .6); c.bache = F; c.vy = Math.max(c.vy, 0) + 2.5 * F; c.vx *= 1 - .05 * F; c.vz *= 1 - .05 * F; c.w += (Math.sign((pz.x - c.x) * rx + (pz.z - c.z) * rz) || 1) * -.32 * F; c.suelo = false; } if (pz) c.ult = pz;
   c.yaw += c.w * dt; c.x += c.vx * dt; c.z += c.vz * dt;
-  c.golpe = 0; c.caida = 0;
+  c.golpe = 0; c.caida = 0; c.gF = 0;
   T.solidos(c.x, c.z, p => { const F = choque(c, p.x, p.z, p.r, .25); if (F > c.golpe) c.golpe = F; }); if (c.suelo || c.y - near.y < 3) c.golpe = Math.max(c.golpe, paredes(c, T));
   c.bote = 0; T.setaCerca?.(c.x, c.z, p => rebotar(c, p, T));
   for (const f of T.edifCerca?.(c.x, c.z) || []) if (c.y < f.e.y + f.e.alto) c.golpe = Math.max(c.golpe, pared(c, (x, z) => hundido(f, x, z, RA))); // por arriba solo se salta lo bajo
